@@ -26,6 +26,15 @@ public record TutorDogUpdateRequestDto(
 
         LocalDate birthDate,
 
+        @NotNull(message = "La preferencia para incidencias leves es obligatoria")
+        IncidentNotificationPreferenceDto mildIncidentPreference,
+
+        @NotNull(message = "La preferencia para incidencias moderadas es obligatoria")
+        IncidentNotificationPreferenceDto moderateIncidentPreference,
+
+        @NotNull(message = "La preferencia para incidencias graves es obligatoria")
+        IncidentNotificationPreferenceDto severeIncidentPreference,
+
         @NotNull(message = "La lista de alergias es obligatoria; puede estar vacía")
         @Valid
         List<@Valid TutorDogAllergyInputDto> allergies,

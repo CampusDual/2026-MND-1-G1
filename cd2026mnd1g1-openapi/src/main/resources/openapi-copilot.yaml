@@ -291,7 +291,10 @@ paths:
         de base de datos es transaccional. Las personas autorizadas quedan
         vinculadas al tutor para sus perros actuales y futuros. Requiere una
         clave UUID estable para proteger reintentos; repetir la misma clave y
-        datos devuelve el resultado anterior sin crear otro registro.
+        datos devuelve el resultado anterior sin crear otro registro. El
+        protocolo de incidencias se guarda por perro y gravedad; las tres
+        opciones son obligatorias y la interfaz propone NOTIFICACION por
+        defecto.
       operationId: createMyDog
       security:
         - basicAuth: []
@@ -444,9 +447,12 @@ paths:
         Obtiene tutor y centro desde la sesión y bloquea la ficha para evitar
         escrituras concurrentes. Solo actualiza datos básicos, alergias y
         medicación declaradas por el tutor, foto y autorizaciones generales del
-        tutor. La alimentación es de solo lectura y el temperamento no se
-        expone en este portal. Los registros de cuidados creados por recepción
-        se conservan. La lista completa de autorizaciones es obligatoria: las
+        tutor y el protocolo de incidencias del perro. La alimentación es de
+        solo lectura y el temperamento no se expone en este portal. Los cambios
+        del protocolo se aplican a incidencias nuevas; las incidencias
+        existentes conservan la opción capturada al registrarse. Los registros
+        de cuidados creados por recepción se conservan. La lista completa de
+        autorizaciones es obligatoria: las
         filas con ID se actualizan, las filas sin ID se crean y las omitidas se
         revocan lógicamente. La operación de base de datos es transaccional; la
         gestión del archivo de foto se compensa por separado.
@@ -2284,9 +2290,10 @@ paths:
       summary: Lista las novedades disponibles para el tutor autenticado
       description: >
         Devuelve resúmenes publicados de perros propios y avisos de incidencias
-        cuya preferencia persistida para su gravedad es NOTIFICACION. Incluye
-        elementos leídos y no leídos, ordenados por fecha descendente. No expone
-        categorías ni estados de incidencia porque no existen en el modelo.
+        cuya opción capturada al registrar la incidencia es NOTIFICACION. El
+        cambio posterior del protocolo de ficha no altera incidencias previas.
+        Incluye elementos leídos y no leídos, ordenados por fecha descendente.
+        No expone categorías ni estados de incidencia porque no existen en el modelo.
       operationId: getMyNotifications
       security:
         - basicAuth: []
@@ -2326,7 +2333,9 @@ paths:
       summary: Consulta el detalle de un aviso de incidencia propio
       description: >
         Solo devuelve incidencias de perros propios cuya preferencia persistida
-        es NOTIFICACION. El modelo no incluye categoría ni estado de seguimiento.
+        al registrarse fue NOTIFICACION. El cambio posterior del protocolo no
+        altera incidencias previas. El modelo no incluye categoría ni estado de
+        seguimiento.
       operationId: getMyIncidentNotice
       security:
         - basicAuth: []
@@ -2365,7 +2374,8 @@ paths:
       summary: Marca como leído un aviso de incidencia propio
       description: >
         Operación idempotente. La lectura queda asociada al tutor autenticado
-        y solo se permite para incidencias cuya preferencia actual sea NOTIFICACION.
+        y solo se permite para incidencias cuyo protocolo capturado al
+        registrarse fue NOTIFICACION.
       operationId: markMyIncidentNoticeAsRead
       security:
         - basicAuth: []
@@ -2393,7 +2403,7 @@ paths:
       description: >
         El contador se calcula en backend para el tutor autenticado. Suma
         resúmenes publicados no vistos y avisos de incidencia no leídos cuya
-        preferencia persistida por gravedad es NOTIFICACION.
+        opción capturada al registrar la incidencia fue NOTIFICACION.
       operationId: getMyNotificationCount
       security:
         - basicAuth: []
@@ -2617,7 +2627,9 @@ components:
           description: Hay una referencia de foto; su acceso se autoriza en un endpoint privado.
     TutorDogDetailDto:
       type: object
-      required: [id, name, size, photoAvailable, allergies, medications, authorizedPersons]
+      required:
+        [id, name, size, mildIncidentPreference, moderateIncidentPreference,
+         severeIncidentPreference, photoAvailable, allergies, medications, authorizedPersons]
       properties:
         id:
           type: integer
@@ -2634,6 +2646,12 @@ components:
         size:
           type: string
           enum: [PEQUENO, MEDIANO, GRANDE]
+        mildIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
+        moderateIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
+        severeIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
         birthDate:
           type: string
           format: date
@@ -2665,7 +2683,9 @@ components:
             $ref: '#/components/schemas/TutorAuthorizedPersonDto'
     TutorDogCreateRequestDto:
       type: object
-      required: [name, size]
+      required:
+        [name, size, mildIncidentPreference, moderateIncidentPreference,
+         severeIncidentPreference]
       additionalProperties: false
       properties:
         name:
@@ -2679,6 +2699,12 @@ components:
         size:
           type: string
           enum: [PEQUENO, MEDIANO, GRANDE]
+        mildIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
+        moderateIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
+        severeIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
         birthDate:
           type: string
           format: date
@@ -2700,7 +2726,9 @@ components:
             $ref: '#/components/schemas/TutorDogAuthorizedPersonInputDto'
     TutorDogUpdateRequestDto:
       type: object
-      required: [name, size, allergies, medications, authorizedPersons, removePhoto]
+      required:
+        [name, size, mildIncidentPreference, moderateIncidentPreference,
+         severeIncidentPreference, allergies, medications, authorizedPersons, removePhoto]
       additionalProperties: false
       properties:
         name:
@@ -2714,6 +2742,12 @@ components:
         size:
           type: string
           enum: [PEQUENO, MEDIANO, GRANDE]
+        mildIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
+        moderateIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
+        severeIncidentPreference:
+          $ref: '#/components/schemas/IncidentNotificationPreferenceDto'
         birthDate:
           type: string
           format: date
@@ -3872,6 +3906,13 @@ components:
           type: string
           maxLength: 2000
           nullable: true
+    IncidentNotificationPreferenceDto:
+      type: string
+      description: >
+        Opción por gravedad. LLAMADA almacena la preferencia del tutor; no
+        inicia una llamada automática ni genera un aviso interno a recepción
+        en esta entrega.
+      enum: [NOTIFICACION, NADA, LLAMADA]
     IncidentRequestDto:
       type: object
       required: [severity, description]

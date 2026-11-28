@@ -97,6 +97,9 @@ class TutorPortalControllerITTest {
                         .header("Authorization", basicAuthorization(owner.username())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Luna"))
+                .andExpect(jsonPath("$.mildIncidentPreference").value("NOTIFICACION"))
+                .andExpect(jsonPath("$.moderateIncidentPreference").value("NOTIFICACION"))
+                .andExpect(jsonPath("$.severeIncidentPreference").value("NOTIFICACION"))
                 .andExpect(jsonPath("$.feedingInstructions").value("Alimentación compartida"))
                 .andExpect(jsonPath("$.temperament").doesNotExist())
                 .andExpect(jsonPath("$.allergies[0].description").value("Alergia de integración"))
@@ -109,6 +112,27 @@ class TutorPortalControllerITTest {
 
         this.mockMvc.perform(get("/api/tutor/mis-perros/{id}", foreignDogId)
                         .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(multipart("/api/tutor/mis-perros/{id}", foreignDogId)
+                        .file(jsonRequestPart("""
+                                {
+                                  "name": "Intento ajeno",
+                                  "size": "MEDIANO",
+                                  "mildIncidentPreference": "NOTIFICACION",
+                                  "moderateIncidentPreference": "NADA",
+                                  "severeIncidentPreference": "LLAMADA",
+                                  "allergies": [],
+                                  "medications": [],
+                                  "authorizedPersons": [],
+                                  "removePhoto": false
+                                }
+                                """))
+                        .header("If-Match", "\"foreign-version\"")
+                        .header("Authorization", basicAuthorization(owner.username()))
+                        .with(servletRequest -> {
+                            servletRequest.setMethod("PUT");
+                            return servletRequest;
+                        }))
                 .andExpect(status().isNotFound());
         this.mockMvc.perform(get("/api/tutor/mis-perros/{id}/foto", foreignDogId)
                         .header("Authorization", basicAuthorization(owner.username())))
@@ -138,7 +162,13 @@ class TutorPortalControllerITTest {
         int dogsBeforeCreate = this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM perro", Integer.class);
         this.mockMvc.perform(multipart("/api/tutor/mis-perros")
                         .file(jsonRequestPart("""
-                                {"name": "No vinculado", "size": "PEQUENO"}
+                                {
+                                  "name": "No vinculado",
+                                  "size": "PEQUENO",
+                                  "mildIncidentPreference": "NOTIFICACION",
+                                  "moderateIncidentPreference": "NOTIFICACION",
+                                  "severeIncidentPreference": "NOTIFICACION"
+                                }
                                 """))
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .header("Authorization", basicAuthorization("tutor")))
@@ -305,19 +335,19 @@ class TutorPortalControllerITTest {
         );
 
         assertEquals("NOTIFICACION", this.jdbcTemplate.queryForObject(
-                "SELECT preferencia_incidencia_leve FROM tutor WHERE id = ?",
+                "SELECT preferencia_incidencia_leve FROM perro WHERE id = ?",
                 String.class,
-                owner.tutorId()
+                ownDogId
         ));
         assertEquals("NOTIFICACION", this.jdbcTemplate.queryForObject(
-                "SELECT preferencia_incidencia_moderada FROM tutor WHERE id = ?",
+                "SELECT preferencia_incidencia_moderada FROM perro WHERE id = ?",
                 String.class,
-                owner.tutorId()
+                ownDogId
         ));
         assertEquals("NOTIFICACION", this.jdbcTemplate.queryForObject(
-                "SELECT preferencia_incidencia_grave FROM tutor WHERE id = ?",
+                "SELECT preferencia_incidencia_grave FROM perro WHERE id = ?",
                 String.class,
-                owner.tutorId()
+                ownDogId
         ));
 
         this.mockMvc.perform(get("/api/tutor/notificaciones")
@@ -410,25 +440,43 @@ class TutorPortalControllerITTest {
                 reservationId, owner.username(), "MODERADA", "Aviso filtrado", LocalDateTime.now()
         );
         this.jdbcTemplate.update("""
-                UPDATE tutor
+                UPDATE perro
                 SET preferencia_incidencia_moderada = 'NADA'
                 WHERE id = ?
-                """, owner.tutorId());
+                """, ownDogId);
+        long laterIncidentId = createIncident(
+                reservationId, owner.username(), "MODERADA", "Aviso no generado", LocalDateTime.now().plusMinutes(1)
+        );
 
         this.mockMvc.perform(get("/api/tutor/notificaciones")
                         .header("Authorization", basicAuthorization(owner.username())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].itemId").value(incidentId));
         this.mockMvc.perform(get("/api/tutor/notificaciones/contador")
                         .header("Authorization", basicAuthorization(owner.username())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unreadCount").value(0));
+                .andExpect(jsonPath("$.unreadCount").value(1));
         this.mockMvc.perform(get("/api/tutor/avisos/incidencias/{id}", incidentId)
                         .header("Authorization", basicAuthorization(owner.username())))
-                .andExpect(status().isNotFound());
-        this.mockMvc.perform(post("/api/tutor/avisos/incidencias/{id}/lectura", incidentId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("Aviso filtrado"));
+        this.mockMvc.perform(get("/api/tutor/avisos/incidencias/{id}", laterIncidentId)
                         .header("Authorization", basicAuthorization(owner.username())))
                 .andExpect(status().isNotFound());
+        this.mockMvc.perform(post("/api/tutor/avisos/incidencias/{id}/lectura", laterIncidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNotFound());
+        assertEquals("NOTIFICACION", this.jdbcTemplate.queryForObject(
+                "SELECT preferencia_notificacion FROM incidencia WHERE id = ?",
+                String.class,
+                incidentId
+        ));
+        assertEquals("NADA", this.jdbcTemplate.queryForObject(
+                "SELECT preferencia_notificacion FROM incidencia WHERE id = ?",
+                String.class,
+                laterIncidentId
+        ));
         assertEquals(ownDogId, this.jdbcTemplate.queryForObject(
                 "SELECT perro_id FROM reserva WHERE id = ?",
                 Long.class,
@@ -446,6 +494,9 @@ class TutorPortalControllerITTest {
                   "breed": "Mestiza",
                   "size": "MEDIANO",
                   "birthDate": "2022-05-04",
+                  "mildIncidentPreference": "NOTIFICACION",
+                  "moderateIncidentPreference": "NADA",
+                  "severeIncidentPreference": "LLAMADA",
                   "allergies": [{"description": "Reacción declarada"}],
                   "medications": [{
                     "medication": "Tratamiento informado",
@@ -466,6 +517,9 @@ class TutorPortalControllerITTest {
                         .header("Authorization", basicAuthorization(owner.username())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Nube"))
+                .andExpect(jsonPath("$.mildIncidentPreference").value("NOTIFICACION"))
+                .andExpect(jsonPath("$.moderateIncidentPreference").value("NADA"))
+                .andExpect(jsonPath("$.severeIncidentPreference").value("LLAMADA"))
                 .andExpect(jsonPath("$.allergies[0].description").value("Reacción declarada"))
                 .andExpect(jsonPath("$.medications[0].medication").value("Tratamiento informado"))
                 .andExpect(jsonPath("$.authorizedPersons[0].name").value("Persona autorizada"))
@@ -544,7 +598,13 @@ class TutorPortalControllerITTest {
         TutorAccount firstOwner = createTutorAccount();
         TutorAccount secondOwner = createTutorAccount();
         String request = """
-                {"name": "Luna", "size": "MEDIANO"}
+                {
+                  "name": "Luna",
+                  "size": "MEDIANO",
+                  "mildIncidentPreference": "NOTIFICACION",
+                  "moderateIncidentPreference": "NOTIFICACION",
+                  "severeIncidentPreference": "NOTIFICACION"
+                }
                 """;
 
         this.mockMvc.perform(multipart("/api/tutor/mis-perros")
@@ -571,6 +631,47 @@ class TutorPortalControllerITTest {
                 Integer.class,
                 secondOwner.tutorId()
         ));
+        assertEquals("NOTIFICACION", this.jdbcTemplate.queryForObject(
+                """
+                SELECT preferencia_incidencia_leve FROM perro
+                WHERE tutor_id = ? AND nombre = 'Luna'
+                """,
+                String.class,
+                firstOwner.tutorId()
+        ));
+    }
+
+    @Test
+    void tutorCannotCreateDogWithAnUnapprovedIncidentPreference() throws Exception {
+        TutorAccount owner = createTutorAccount();
+        String idempotencyKey = UUID.randomUUID().toString();
+        String invalidRequest = """
+                {
+                  "name": "Protocolo inválido",
+                  "size": "MEDIANO",
+                  "mildIncidentPreference": "NOTIFICACION_AUTOMATICA",
+                  "moderateIncidentPreference": "NADA",
+                  "severeIncidentPreference": "LLAMADA"
+                }
+                """;
+
+        this.mockMvc.perform(multipart("/api/tutor/mis-perros")
+                        .file(jsonRequestPart(invalidRequest))
+                        .header("Idempotency-Key", idempotencyKey)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isBadRequest());
+
+        assertEquals(0, this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM perro WHERE tutor_id = ? AND nombre = 'Protocolo inválido'",
+                Integer.class,
+                owner.tutorId()
+        ));
+        assertEquals(0, this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM tutor_dog_submission WHERE tutor_id = ? AND idempotency_key = ?",
+                Integer.class,
+                owner.tutorId(),
+                idempotencyKey
+        ));
     }
 
     @Test
@@ -581,6 +682,9 @@ class TutorPortalControllerITTest {
                 {
                   "name": "No debe persistir",
                   "size": "PEQUENO",
+                  "mildIncidentPreference": "NOTIFICACION",
+                  "moderateIncidentPreference": "NOTIFICACION",
+                  "severeIncidentPreference": "NOTIFICACION",
                   "authorizedPersons": [{"name": "Nombre sin teléfono", "phone": ""}]
                 }
                 """;
@@ -655,6 +759,9 @@ class TutorPortalControllerITTest {
                   "breed": "Mestiza",
                   "size": "GRANDE",
                   "birthDate": "2021-06-03",
+                  "mildIncidentPreference": "NOTIFICACION",
+                  "moderateIncidentPreference": "NADA",
+                  "severeIncidentPreference": "LLAMADA",
                   "allergies": [{"description": "Alergia tutor nueva"}],
                   "medications": [{
                     "medication": "Medicación tutor nueva",
@@ -680,6 +787,9 @@ class TutorPortalControllerITTest {
                 .andExpect(status().isOk())
                 .andExpect(header().exists("ETag"))
                 .andExpect(jsonPath("$.name").value("Después"))
+                .andExpect(jsonPath("$.mildIncidentPreference").value("NOTIFICACION"))
+                .andExpect(jsonPath("$.moderateIncidentPreference").value("NADA"))
+                .andExpect(jsonPath("$.severeIncidentPreference").value("LLAMADA"))
                 .andExpect(jsonPath("$.temperament").doesNotExist())
                 .andExpect(jsonPath("$.allergies.length()").value(2))
                 .andExpect(jsonPath("$.allergies[0].description").value("Alergia del centro"))
@@ -723,6 +833,17 @@ class TutorPortalControllerITTest {
                 Integer.class,
                 existingAuthorizedId
         ));
+        assertEquals(1, this.jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM perro
+                WHERE id = ? AND actualizado_por_usuario_id =
+                    (SELECT id FROM usuarios WHERE username = ?)
+                  AND actualizado_en IS NOT NULL
+                """,
+                Integer.class,
+                dogId,
+                owner.username()
+        ));
 
         long newAuthorizedId = this.jdbcTemplate.queryForObject(
                 "SELECT id FROM persona_autorizada WHERE tutor_id = ? AND nombre = 'Persona nueva'",
@@ -736,6 +857,9 @@ class TutorPortalControllerITTest {
                   "breed": "Mestiza",
                   "size": "GRANDE",
                   "birthDate": "2021-06-03",
+                  "mildIncidentPreference": "NOTIFICACION",
+                  "moderateIncidentPreference": "NADA",
+                  "severeIncidentPreference": "LLAMADA",
                   "allergies": [{"description": "Alergia tutor nueva"}],
                   "medications": [{
                     "medication": "Medicación tutor nueva",
@@ -903,9 +1027,18 @@ class TutorPortalControllerITTest {
                 username
         );
         this.jdbcTemplate.update("""
-                INSERT INTO incidencia (reserva_id, usuario_id, gravedad, descripcion, fecha_hora)
-                VALUES (?, ?, ?, ?, ?)
-                """, reservationId, userId, severity, description, occurredAt);
+                INSERT INTO incidencia (
+                    reserva_id, usuario_id, gravedad, descripcion, fecha_hora, preferencia_notificacion
+                )
+                SELECT r.id, ?, ?, ?, ?, CASE ?
+                    WHEN 'LEVE' THEN p.preferencia_incidencia_leve
+                    WHEN 'MODERADA' THEN p.preferencia_incidencia_moderada
+                    WHEN 'GRAVE' THEN p.preferencia_incidencia_grave
+                END
+                FROM reserva r
+                JOIN perro p ON p.id = r.perro_id
+                WHERE r.id = ?
+                """, userId, severity, description, occurredAt, severity, reservationId);
         return this.jdbcTemplate.queryForObject(
                 "SELECT MAX(id) FROM incidencia WHERE reserva_id = ? AND descripcion = ?",
                 Long.class,
@@ -939,9 +1072,18 @@ class TutorPortalControllerITTest {
                 username
         );
         this.jdbcTemplate.update("""
-                INSERT INTO incidencia (cita_id, usuario_id, gravedad, descripcion, fecha_hora)
-                VALUES (?, ?, ?, ?, ?)
-                """, appointmentId, userId, severity, description, occurredAt);
+                INSERT INTO incidencia (
+                    cita_id, usuario_id, gravedad, descripcion, fecha_hora, preferencia_notificacion
+                )
+                SELECT c.id, ?, ?, ?, ?, CASE ?
+                    WHEN 'LEVE' THEN p.preferencia_incidencia_leve
+                    WHEN 'MODERADA' THEN p.preferencia_incidencia_moderada
+                    WHEN 'GRAVE' THEN p.preferencia_incidencia_grave
+                END
+                FROM cita_peluqueria c
+                JOIN perro p ON p.id = c.perro_id
+                WHERE c.id = ?
+                """, userId, severity, description, occurredAt, severity, appointmentId);
         return this.jdbcTemplate.queryForObject(
                 "SELECT MAX(id) FROM incidencia WHERE cita_id = ? AND descripcion = ?",
                 Long.class,

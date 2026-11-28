@@ -67,6 +67,32 @@
             <input id="dog-birth-date" name="birthDate" type="date" [max]="today" [(ngModel)]="birthDate">
           </section>
 
+          <section class="detail-card" aria-labelledby="incident-protocol-heading">
+            <h2 id="incident-protocol-heading">Protocolo de incidencias</h2>
+            <p class="empty-note">Elige cómo quieres que se comunique cada gravedad. La llamada telefónica no se realiza automáticamente.</p>
+            <label for="mild-incident-preference">Incidencias leves <span>*</span></label>
+            <select id="mild-incident-preference" name="mildIncidentPreference" required
+                    [(ngModel)]="mildIncidentPreference">
+              @for (option of incidentPreferences; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            <label for="moderate-incident-preference">Incidencias moderadas <span>*</span></label>
+            <select id="moderate-incident-preference" name="moderateIncidentPreference" required
+                    [(ngModel)]="moderateIncidentPreference">
+              @for (option of incidentPreferences; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            <label for="severe-incident-preference">Incidencias graves <span>*</span></label>
+            <select id="severe-incident-preference" name="severeIncidentPreference" required
+                    [(ngModel)]="severeIncidentPreference">
+              @for (option of incidentPreferences; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </section>
+
           <section class="detail-card">
             <h2>Foto (opcional)</h2>
             <label for="dog-photo">Imagen JPEG o PNG, máximo 5 MB</label>
@@ -221,6 +247,16 @@
         } @else {
           <p class="empty-note">No hay pautas de alimentación registradas.</p>
         }
+      </section>
+
+      <section class="detail-card" aria-labelledby="incident-protocol-read-heading">
+        <h2 id="incident-protocol-read-heading">Protocolo de incidencias</h2>
+        <dl>
+          <div><dt>Leves</dt><dd>{{ incidentPreferenceLabel(dog.mildIncidentPreference) }}</dd></div>
+          <div><dt>Moderadas</dt><dd>{{ incidentPreferenceLabel(dog.moderateIncidentPreference) }}</dd></div>
+          <div><dt>Graves</dt><dd>{{ incidentPreferenceLabel(dog.severeIncidentPreference) }}</dd></div>
+        </dl>
+        <p class="empty-note">La llamada telefónica requiere que el personal del centro contacte contigo; no es automática.</p>
       </section>
 
       <section class="detail-card" aria-labelledby="allergies-heading">

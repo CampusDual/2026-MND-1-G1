@@ -1,5 +1,7 @@
 package com.campusdual.cd2026mnd1g1;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,6 +16,7 @@ import java.time.LocalDate;
 import java.util.Base64;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,6 +37,9 @@ class CaregiverPortalControllerITTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Test
     void caregiverListAndDetailAreScopedByAssignedGroup() throws Exception {
@@ -133,6 +139,12 @@ class CaregiverPortalControllerITTest {
                                 """))
                 .andExpect(status().isNotFound());
 
+        this.jdbcTemplate.update("""
+                UPDATE perro
+                SET preferencia_incidencia_moderada = 'NADA'
+                WHERE id = (SELECT perro_id FROM reserva WHERE id = ?)
+                """, reservationId);
+        this.entityManager.clear();
         this.mockMvc.perform(post("/api/cuidador/mis-perros-hoy/{reservationId}/incidencias", reservationId)
                         .header("Authorization", basicAuthorization(caregiver))
                         .contentType("application/json")
@@ -143,6 +155,14 @@ class CaregiverPortalControllerITTest {
                 .andExpect(jsonPath("$.reservationId").value(reservationId))
                 .andExpect(jsonPath("$.severity").value("MODERADA"))
                 .andExpect(jsonPath("$.description").value("Se observó incomodidad durante el paseo"));
+        assertEquals("NADA", this.jdbcTemplate.queryForObject(
+                """
+                SELECT preferencia_notificacion FROM incidencia
+                WHERE reserva_id = ? AND descripcion = 'Se observó incomodidad durante el paseo'
+                """,
+                String.class,
+                reservationId
+        ));
 
         this.mockMvc.perform(get("/api/cuidador/mis-perros-hoy/{reservationId}/incidencias", reservationId)
                         .header("Authorization", basicAuthorization(caregiver)))

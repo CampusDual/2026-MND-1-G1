@@ -1,6 +1,7 @@
 export type CheckRecordType = 'ENTRADA' | 'SALIDA';
 export type DailyRecordType = 'COMIDA' | 'PASEO' | 'JUEGO' | 'DESCANSO' | 'OTRO';
 export type IncidentSeverity = 'LEVE' | 'MODERADA' | 'GRAVE';
+export type IncidentNotificationPreference = 'NOTIFICACION' | 'NADA' | 'LLAMADA';
 export type TutorNotificationType = 'RESUMEN_DIARIO' | 'AVISO_INCIDENCIA';
 export type ReservationModality = 'DIA_COMPLETO' | 'MEDIA_JORNADA' | 'MANANA' | 'TARDE';
 export type ReservationBookingModality = 'DIA_COMPLETO' | 'MANANA' | 'TARDE';
@@ -542,6 +543,9 @@ export interface TutorDogDetail {
   breed: string | null;
   size: DogSize;
   birthDate: string | null;
+  mildIncidentPreference: IncidentNotificationPreference;
+  moderateIncidentPreference: IncidentNotificationPreference;
+  severeIncidentPreference: IncidentNotificationPreference;
   photoAvailable: boolean;
   feedingInstructions: string | null;
   feedingDeclaredByTutor: boolean;
@@ -555,6 +559,9 @@ export interface TutorDogCreateRequest {
   breed: string | null;
   size: DogSize;
   birthDate: string | null;
+  mildIncidentPreference: IncidentNotificationPreference;
+  moderateIncidentPreference: IncidentNotificationPreference;
+  severeIncidentPreference: IncidentNotificationPreference;
   allergies: { description: string }[];
   medications: { medication: string; dosage: string | null; instructions: string }[];
   authorizedPersons: { name: string; phone: string }[];
@@ -565,6 +572,9 @@ export interface TutorDogUpdateRequest {
   breed: string | null;
   size: DogSize;
   birthDate: string | null;
+  mildIncidentPreference: IncidentNotificationPreference;
+  moderateIncidentPreference: IncidentNotificationPreference;
+  severeIncidentPreference: IncidentNotificationPreference;
   allergies: { description: string }[];
   medications: { medication: string; dosage: string | null; instructions: string }[];
   authorizedPersons: { id: number | null; name: string; phone: string }[];

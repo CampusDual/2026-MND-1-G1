@@ -9,6 +9,7 @@ import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { NotificationBellComponent } from '../shared/notification-bell.component';
 import {
   DogSize,
+  IncidentNotificationPreference,
   TutorAuthorizedPerson,
   TutorDogCreateRequest,
   TutorDogDetail,
@@ -50,6 +51,9 @@ export class TutorDogsComponent implements OnDestroy {
   breed: string = '';
   size: DogSize | '' = '';
   birthDate: string = '';
+  mildIncidentPreference: IncidentNotificationPreference = 'NOTIFICACION';
+  moderateIncidentPreference: IncidentNotificationPreference = 'NOTIFICACION';
+  severeIncidentPreference: IncidentNotificationPreference = 'NOTIFICACION';
   allergyRows: string[] = [];
   medicationRows: { medication: string; dosage: string; instructions: string }[] = [];
   authorizedPersonRows: { id: number | null; name: string; phone: string }[] = [];
@@ -64,6 +68,11 @@ export class TutorDogsComponent implements OnDestroy {
     { value: 'PEQUENO', label: 'Pequeño' },
     { value: 'MEDIANO', label: 'Mediano' },
     { value: 'GRANDE', label: 'Grande' }
+  ];
+  readonly incidentPreferences: { value: IncidentNotificationPreference; label: string }[] = [
+    { value: 'NOTIFICACION', label: 'Notificación' },
+    { value: 'NADA', label: 'Nada' },
+    { value: 'LLAMADA', label: 'Llamada telefónica' }
   ];
   readonly today: string = this.getTodayDateInCenterZone();
   totalPages: number = 0;
@@ -86,6 +95,11 @@ export class TutorDogsComponent implements OnDestroy {
         this.loadCurrentView();
       }
     );
+  }
+
+  incidentPreferenceLabel(preference: IncidentNotificationPreference): string {
+    return this.incidentPreferences.find((option) => option.value === preference)?.label
+      ?? 'Opción no disponible';
   }
 
   ngOnDestroy(): void {
@@ -379,6 +393,11 @@ export class TutorDogsComponent implements OnDestroy {
     if (!this.size) {
       return 'Selecciona el tamaño del perro.';
     }
+    if (![this.mildIncidentPreference, this.moderateIncidentPreference, this.severeIncidentPreference]
+      .every((preference: IncidentNotificationPreference) =>
+        this.incidentPreferences.some((option) => option.value === preference))) {
+      return 'Selecciona una opción válida para cada gravedad del protocolo de incidencias.';
+    }
     if (this.birthDate && this.birthDate > this.today) {
       return 'La fecha de nacimiento no puede ser futura.';
     }
@@ -409,6 +428,9 @@ export class TutorDogsComponent implements OnDestroy {
     this.breed = dog.breed ?? '';
     this.size = dog.size;
     this.birthDate = dog.birthDate ?? '';
+    this.mildIncidentPreference = dog.mildIncidentPreference;
+    this.moderateIncidentPreference = dog.moderateIncidentPreference;
+    this.severeIncidentPreference = dog.severeIncidentPreference;
     this.allergyRows = dog.allergies
       .filter((allergy) => allergy.declaredByTutor)
       .map((allergy) => allergy.description);
@@ -445,6 +467,9 @@ export class TutorDogsComponent implements OnDestroy {
       breed: this.breed.trim() || null,
       size: this.size,
       birthDate: this.birthDate || null,
+      mildIncidentPreference: this.mildIncidentPreference,
+      moderateIncidentPreference: this.moderateIncidentPreference,
+      severeIncidentPreference: this.severeIncidentPreference,
       allergies: this.allergyRows.map((description) => ({ description: description.trim() })),
       medications: this.medicationRows.map((item) => ({
         medication: item.medication.trim(),
@@ -493,6 +518,9 @@ export class TutorDogsComponent implements OnDestroy {
       breed: this.breed.trim() || null,
       size: this.size,
       birthDate: this.birthDate || null,
+      mildIncidentPreference: this.mildIncidentPreference,
+      moderateIncidentPreference: this.moderateIncidentPreference,
+      severeIncidentPreference: this.severeIncidentPreference,
       allergies: this.allergyRows.map((description: string) => ({ description: description.trim() })),
       medications: this.medicationRows.map((item) => ({
         medication: item.medication.trim(),

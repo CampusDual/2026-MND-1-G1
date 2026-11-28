@@ -7,11 +7,15 @@ CREATE TABLE IF NOT EXISTS dev_fixture_registry (
     entity_id BIGINT NOT NULL
 );
 
-INSERT INTO incidencia (reserva_id, usuario_id, gravedad, descripcion, fecha_hora)
+INSERT INTO incidencia (
+    reserva_id, usuario_id, gravedad, descripcion, fecha_hora, preferencia_notificacion
+)
 SELECT reservation.entity_id, caregiver.id, 'LEVE',
        'E22 Demo: incidencia leve ya leída.',
-       CURRENT_TIMESTAMP
+       CURRENT_TIMESTAMP, dog.preferencia_incidencia_leve
 FROM dev_fixture_registry reservation
+JOIN reserva ON reserva.id = reservation.entity_id
+JOIN perro dog ON dog.id = reserva.perro_id
 JOIN usuarios caregiver ON caregiver.username = 'cuidador-a'
 WHERE reservation.fixture_key = 'tutor-summary-e21.reservation-seen'
   AND NOT EXISTS (
@@ -36,11 +40,15 @@ WHERE reservation.fixture_key = 'tutor-summary-e21.reservation-seen'
       WHERE fixture_key = 'tutor-incidents-e22.incident-mild'
   );
 
-INSERT INTO incidencia (reserva_id, usuario_id, gravedad, descripcion, fecha_hora)
+INSERT INTO incidencia (
+    reserva_id, usuario_id, gravedad, descripcion, fecha_hora, preferencia_notificacion
+)
 SELECT reservation.entity_id, caregiver.id, 'MODERADA',
        'E22 Demo: incidencia moderada pendiente.',
-       CURRENT_TIMESTAMP
+       CURRENT_TIMESTAMP, dog.preferencia_incidencia_moderada
 FROM dev_fixture_registry reservation
+JOIN reserva ON reserva.id = reservation.entity_id
+JOIN perro dog ON dog.id = reserva.perro_id
 JOIN usuarios caregiver ON caregiver.username = 'cuidador-a'
 WHERE reservation.fixture_key = 'tutor-summary-e21.reservation-unseen'
   AND NOT EXISTS (
@@ -65,11 +73,15 @@ WHERE reservation.fixture_key = 'tutor-summary-e21.reservation-unseen'
       WHERE fixture_key = 'tutor-incidents-e22.incident-moderate'
   );
 
-INSERT INTO incidencia (reserva_id, usuario_id, gravedad, descripcion, fecha_hora)
+INSERT INTO incidencia (
+    reserva_id, usuario_id, gravedad, descripcion, fecha_hora, preferencia_notificacion
+)
 SELECT reservation.entity_id, caregiver.id, 'GRAVE',
        'E22 Demo: incidencia grave pendiente.',
-       CURRENT_TIMESTAMP
+       CURRENT_TIMESTAMP, dog.preferencia_incidencia_grave
 FROM dev_fixture_registry reservation
+JOIN reserva ON reserva.id = reservation.entity_id
+JOIN perro dog ON dog.id = reserva.perro_id
 JOIN usuarios caregiver ON caregiver.username = 'cuidador-a'
 WHERE reservation.fixture_key = 'tutor-summary-e21.reservation-unseen'
   AND NOT EXISTS (
@@ -94,11 +106,15 @@ WHERE reservation.fixture_key = 'tutor-summary-e21.reservation-unseen'
       WHERE fixture_key = 'tutor-incidents-e22.incident-severe'
   );
 
-INSERT INTO incidencia (reserva_id, usuario_id, gravedad, descripcion, fecha_hora)
+INSERT INTO incidencia (
+    reserva_id, usuario_id, gravedad, descripcion, fecha_hora, preferencia_notificacion
+)
 SELECT reservation.entity_id, caregiver.id, 'GRAVE',
        'E22 Demo privada: incidencia de otro tutor.',
-       CURRENT_TIMESTAMP
+       CURRENT_TIMESTAMP, dog.preferencia_incidencia_grave
 FROM dev_fixture_registry reservation
+JOIN reserva ON reserva.id = reservation.entity_id
+JOIN perro dog ON dog.id = reserva.perro_id
 JOIN usuarios caregiver ON caregiver.username = 'cuidador-a'
 WHERE reservation.fixture_key = 'tutor-summary-e21.reservation-other'
   AND NOT EXISTS (

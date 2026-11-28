@@ -285,6 +285,11 @@ public class DaycareOperationsServiceImpl implements DaycareOperationsService {
         incident.setReservation(reservation);
         incident.setUser(user);
         incident.setSeverity(IncidentSeverity.valueOf(request.getSeverity().name()));
+        incident.setNotificationPreference(switch (incident.getSeverity()) {
+            case LEVE -> reservation.getDog().getMildIncidentPreference();
+            case MODERADA -> reservation.getDog().getModerateIncidentPreference();
+            case GRAVE -> reservation.getDog().getSevereIncidentPreference();
+        });
         incident.setDescription(request.getDescription().trim());
         incident.setOccurredAt(LocalDateTime.now());
         return mapIncident(this.incidentRepository.save(incident));

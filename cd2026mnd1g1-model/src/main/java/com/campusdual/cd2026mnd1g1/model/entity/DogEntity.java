@@ -44,6 +44,21 @@ public class DogEntity {
     @Column(name = "tamano", nullable = false, length = 10)
     private DogSize size;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferencia_incidencia_leve", nullable = false, length = 20)
+    private IncidentNotificationPreference mildIncidentPreference =
+            IncidentNotificationPreference.NOTIFICACION;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferencia_incidencia_moderada", nullable = false, length = 20)
+    private IncidentNotificationPreference moderateIncidentPreference =
+            IncidentNotificationPreference.NOTIFICACION;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferencia_incidencia_grave", nullable = false, length = 20)
+    private IncidentNotificationPreference severeIncidentPreference =
+            IncidentNotificationPreference.NOTIFICACION;
+
     @Column(name = "temperamento", length = 1000)
     private String temperament;
 
@@ -89,6 +104,18 @@ public class DogEntity {
     public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
     public DogSize getSize() { return size; }
     public void setSize(DogSize size) { this.size = size; }
+    public IncidentNotificationPreference getMildIncidentPreference() { return mildIncidentPreference; }
+    public void setMildIncidentPreference(IncidentNotificationPreference mildIncidentPreference) {
+        this.mildIncidentPreference = mildIncidentPreference;
+    }
+    public IncidentNotificationPreference getModerateIncidentPreference() { return moderateIncidentPreference; }
+    public void setModerateIncidentPreference(IncidentNotificationPreference moderateIncidentPreference) {
+        this.moderateIncidentPreference = moderateIncidentPreference;
+    }
+    public IncidentNotificationPreference getSevereIncidentPreference() { return severeIncidentPreference; }
+    public void setSevereIncidentPreference(IncidentNotificationPreference severeIncidentPreference) {
+        this.severeIncidentPreference = severeIncidentPreference;
+    }
     public String getTemperament() { return temperament; }
     public void setTemperament(String temperament) { this.temperament = temperament; }
     public String getFeedingInstructions() { return feedingInstructions; }

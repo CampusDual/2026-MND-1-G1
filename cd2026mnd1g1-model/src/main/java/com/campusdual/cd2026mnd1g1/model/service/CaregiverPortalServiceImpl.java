@@ -25,6 +25,7 @@ import com.campusdual.cd2026mnd1g1.model.entity.DailyRecordEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.DailyRecordType;
 import com.campusdual.cd2026mnd1g1.model.entity.DailySummaryEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.IncidentEntity;
+import com.campusdual.cd2026mnd1g1.model.entity.IncidentNotificationPreference;
 import com.campusdual.cd2026mnd1g1.model.entity.IncidentSeverity;
 import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
 import com.campusdual.cd2026mnd1g1.model.exception.OperationalUserNotFoundException;
@@ -282,9 +283,21 @@ public class CaregiverPortalServiceImpl implements CaregiverPortalService {
         incident.setReservation(reservation);
         incident.setUser(caregiver);
         incident.setSeverity(IncidentSeverity.valueOf(request.getSeverity().name()));
+        incident.setNotificationPreference(notificationPreference(
+                reservation.getDog(),
+                incident.getSeverity()
+        ));
         incident.setDescription(request.getDescription().trim());
         incident.setOccurredAt(LocalDateTime.now(this.receptionClock));
         return mapIncident(this.incidentRepository.save(incident));
+    }
+
+    private IncidentNotificationPreference notificationPreference(DogEntity dog, IncidentSeverity severity) {
+        return switch (severity) {
+            case LEVE -> dog.getMildIncidentPreference();
+            case MODERADA -> dog.getModerateIncidentPreference();
+            case GRAVE -> dog.getSevereIncidentPreference();
+        };
     }
 
     private IncidentDto mapIncident(IncidentEntity incident) {

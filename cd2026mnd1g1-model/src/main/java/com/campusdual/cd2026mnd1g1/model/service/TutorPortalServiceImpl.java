@@ -8,6 +8,7 @@ import com.campusdual.cd2026mnd1g1.api.dto.TutorDogAllergyInputDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogAuthorizedPersonInputDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogCreateRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogCreateResultDto;
+import com.campusdual.cd2026mnd1g1.api.dto.IncidentNotificationPreferenceDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogMedicationInputDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogPageDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogSummaryDto;
@@ -392,19 +393,11 @@ public class TutorPortalServiceImpl implements TutorPortalService {
         incidents.addAll(this.incidentRepository.findTutorAppointmentIncidents(tutorId, centerId));
         return incidents.stream()
                 .filter(incident -> incident.getSeverity() != null)
-                .filter(incident -> preferenceFor(account.getTutor(), incident.getSeverity())
+                .filter(incident -> incident.getNotificationPreference()
                         == IncidentNotificationPreference.NOTIFICACION)
                 .sorted(Comparator.comparing(IncidentEntity::getOccurredAt).reversed()
                         .thenComparing(IncidentEntity::getId, Comparator.reverseOrder()))
                 .toList();
-    }
-
-    private IncidentNotificationPreference preferenceFor(TutorEntity tutor, IncidentSeverity severity) {
-        return switch (severity) {
-            case LEVE -> tutor.getMildIncidentPreference();
-            case MODERADA -> tutor.getModerateIncidentPreference();
-            case GRAVE -> tutor.getSevereIncidentPreference();
-        };
     }
 
     private DogEntity findIncidentDog(IncidentEntity incident) {
@@ -475,6 +468,9 @@ public class TutorPortalServiceImpl implements TutorPortalService {
         dog.setBreed(breed);
         dog.setSize(size);
         dog.setBirthDate(request.birthDate());
+        dog.setMildIncidentPreference(toPreference(request.mildIncidentPreference()));
+        dog.setModerateIncidentPreference(toPreference(request.moderateIncidentPreference()));
+        dog.setSevereIncidentPreference(toPreference(request.severeIncidentPreference()));
         dog.setFeedingInstructions(null);
         dog.setFeedingDeclaredByTutor(false);
         dog.setTemperament(null);
@@ -596,6 +592,9 @@ public class TutorPortalServiceImpl implements TutorPortalService {
         dog.setBreed(breed);
         dog.setSize(size);
         dog.setBirthDate(request.birthDate());
+        dog.setMildIncidentPreference(toPreference(request.mildIncidentPreference()));
+        dog.setModerateIncidentPreference(toPreference(request.moderateIncidentPreference()));
+        dog.setSevereIncidentPreference(toPreference(request.severeIncidentPreference()));
         if (request.removePhoto()) {
             dog.setPhotoUrl(null);
         } else if (replacementPhotoReference != null) {
@@ -695,6 +694,9 @@ public class TutorPortalServiceImpl implements TutorPortalService {
                 dog.getBreed(),
                 dog.getSize().name(),
                 dog.getBirthDate(),
+                IncidentNotificationPreferenceDto.valueOf(dog.getMildIncidentPreference().name()),
+                IncidentNotificationPreferenceDto.valueOf(dog.getModerateIncidentPreference().name()),
+                IncidentNotificationPreferenceDto.valueOf(dog.getSevereIncidentPreference().name()),
                 dog.getPhotoUrl() != null && !dog.getPhotoUrl().isBlank(),
                 dog.getFeedingInstructions(),
                 Boolean.TRUE.equals(dog.getFeedingDeclaredByTutor()),
@@ -712,6 +714,13 @@ public class TutorPortalServiceImpl implements TutorPortalService {
         return new TutorAuthorizedPersonDto(person.getId(), person.getName(), person.getPhone());
     }
 
+    private IncidentNotificationPreference toPreference(IncidentNotificationPreferenceDto preference) {
+        if (preference == null) {
+            throw new IllegalArgumentException("Las tres preferencias del protocolo son obligatorias");
+        }
+        return IncidentNotificationPreference.valueOf(preference.name());
+    }
+
     private String dogTag(DogEntity dog) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -720,6 +729,9 @@ public class TutorPortalServiceImpl implements TutorPortalService {
             updateDigest(digest, dog.getBreed());
             updateDigest(digest, dog.getSize().name());
             updateDigest(digest, dog.getBirthDate() == null ? null : dog.getBirthDate().toString());
+            updateDigest(digest, dog.getMildIncidentPreference().name());
+            updateDigest(digest, dog.getModerateIncidentPreference().name());
+            updateDigest(digest, dog.getSevereIncidentPreference().name());
             updateDigest(digest, dog.getFeedingInstructions());
             updateDigest(digest, dog.getPhotoUrl());
             updateDigest(digest, Boolean.TRUE.equals(dog.getFeedingDeclaredByTutor()) ? 1 : 0);

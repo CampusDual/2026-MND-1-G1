@@ -41,6 +41,11 @@ public class IncidentEntity {
     @Column(name = "gravedad", nullable = false, length = 10)
     private IncidentSeverity severity;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferencia_notificacion", nullable = false, length = 20)
+    private IncidentNotificationPreference notificationPreference =
+            IncidentNotificationPreference.NOTIFICACION;
+
     @Column(name = "descripcion", nullable = false, length = 2000)
     private String description;
 
@@ -59,6 +64,10 @@ public class IncidentEntity {
     public void setUser(UserEntity user) { this.user = user; }
     public IncidentSeverity getSeverity() { return severity; }
     public void setSeverity(IncidentSeverity severity) { this.severity = severity; }
+    public IncidentNotificationPreference getNotificationPreference() { return notificationPreference; }
+    public void setNotificationPreference(IncidentNotificationPreference notificationPreference) {
+        this.notificationPreference = notificationPreference;
+    }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
     public LocalDateTime getOccurredAt() { return occurredAt; }

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
 import { roleGuard } from './core/role.guard';
+import { HomeComponent } from './pages/home/home.component';
 import { LoginComponent } from './auth/login.component';
 import { ItWorksComponent } from './main/it-works.component';
 import { ReservationDetailComponent } from './main/reservation-detail.component';
@@ -23,6 +24,7 @@ import { TutorNotificationsComponent } from './main/tutor-notifications.componen
 const receptionRoles: string[] = ['RECEPCIONISTA', 'ADMIN', 'GERENTE'];
 
 export const routes: Routes = [
+	{ path: '', component: HomeComponent, pathMatch: 'full' },
 	{ path: 'login', component: LoginComponent },
 	{ path: 'mis-perros-hoy', component: CaregiverDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['CUIDADOR'] } },
 	{ path: 'mis-perros-hoy/:reservationId', component: CaregiverDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['CUIDADOR'] } },
@@ -53,6 +55,5 @@ export const routes: Routes = [
 	{ path: 'perros/nuevo', component: DogsComponent, canActivate: [authGuard, roleGuard], data: { screen: 'create', roles: receptionRoles } },
 	{ path: 'perros/:id/editar', component: DogsComponent, canActivate: [authGuard, roleGuard], data: { screen: 'edit', roles: receptionRoles } },
 	{ path: 'perros/:id', component: DogsComponent, canActivate: [authGuard, roleGuard], data: { screen: 'detail', roles: receptionRoles } },
-	{ path: '', pathMatch: 'full', redirectTo: 'login' },
 	{ path: '**', redirectTo: 'login' }
 ];

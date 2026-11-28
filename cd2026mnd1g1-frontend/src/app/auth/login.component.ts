@@ -47,11 +47,7 @@ export class LoginComponent {
     this.authService.login(username, password).subscribe({
       next: (isAuthenticated: boolean) => {
         if (isAuthenticated) {
-          const destination: string = this.authService.hasRole('CUIDADOR')
-            ? '/mis-perros-hoy'
-            : this.authService.hasRole('TUTOR')
-              ? '/mis-perros'
-              : this.getSafeReturnUrl();
+          const destination: string = this.getSafeReturnUrl();
           this.router.navigateByUrl(destination);
           return;
         }
@@ -71,6 +67,12 @@ export class LoginComponent {
     const returnUrl: string | null = this.route.snapshot.queryParamMap.get('returnUrl');
     if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.startsWith('/login')) {
       return returnUrl;
+    }
+    if (this.authService.hasRole('CUIDADOR')) {
+      return '/mis-perros-hoy';
+    }
+    if (this.authService.hasRole('TUTOR')) {
+      return '/mis-perros';
     }
     return '/tablero-diario';
   }

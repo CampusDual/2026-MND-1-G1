@@ -2,6 +2,7 @@ package com.campusdual.cd2026mnd1g1.api.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -24,6 +25,15 @@ public record TutorDogCreateRequestDto(
         String size,
 
         LocalDate birthDate,
+
+        @NotNull(message = "La preferencia para incidencias leves es obligatoria")
+        IncidentNotificationPreferenceDto mildIncidentPreference,
+
+        @NotNull(message = "La preferencia para incidencias moderadas es obligatoria")
+        IncidentNotificationPreferenceDto moderateIncidentPreference,
+
+        @NotNull(message = "La preferencia para incidencias graves es obligatoria")
+        IncidentNotificationPreferenceDto severeIncidentPreference,
 
         @Valid
         List<@Valid TutorDogAllergyInputDto> allergies,

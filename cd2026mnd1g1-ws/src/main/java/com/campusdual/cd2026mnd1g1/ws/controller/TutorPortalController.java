@@ -297,6 +297,9 @@ public class TutorPortalController {
             updateDigest(digest, request.breed());
             updateDigest(digest, request.size());
             updateDigest(digest, request.birthDate() == null ? null : request.birthDate().toString());
+            updateDigest(digest, request.mildIncidentPreference().name());
+            updateDigest(digest, request.moderateIncidentPreference().name());
+            updateDigest(digest, request.severeIncidentPreference().name());
             updateDigest(digest, request.allergies() == null ? -1 : request.allergies().size());
             if (request.allergies() != null) {
                 request.allergies().forEach(item ->
