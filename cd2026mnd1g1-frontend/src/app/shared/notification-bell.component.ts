@@ -1,30 +1,30 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 
 /**
- * Muestra el contador interno de novedades sin desplegar un listado.
+ * Muestra el contador y enlaza al listado de novedades del tutor.
  */
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     @if (errorMessage) {
       <button class="notification-bell error" type="button" (click)="refresh()" [attr.title]="errorMessage" aria-label="Error al cargar novedades. Reintentar">
         <span aria-hidden="true">🔔</span><span>!</span>
       </button>
     } @else {
-      <span class="notification-bell" role="status" [attr.aria-label]="ariaLabel">
+      <a class="notification-bell" routerLink="/notificaciones" [attr.aria-label]="ariaLabel" title="Notificaciones">
         <span aria-hidden="true">🔔</span>
         @if (!loading && unreadCount > 0) {
           <span class="notification-badge">{{ unreadCount }}</span>
         }
-      </span>
+      </a>
     }
   `,
   styles: [`
@@ -37,6 +37,7 @@ import { DaycareOperationsService } from '../core/daycare-operations.service';
       min-height: 2.5rem;
       color: #233044;
       font-size: 1.35rem;
+      text-decoration: none;
     }
 
     .notification-bell.error {

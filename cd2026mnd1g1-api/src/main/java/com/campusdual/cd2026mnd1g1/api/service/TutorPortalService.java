@@ -10,6 +10,8 @@ import com.campusdual.cd2026mnd1g1.api.dto.TutorAuthorizedPersonDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDailySummaryDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDailySummaryDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationCountDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorIncidentNoticeDetailDto;
 
 import java.util.List;
 
@@ -98,6 +100,31 @@ public interface TutorPortalService {
      * @return contador calculado desde los datos persistidos
      */
     TutorNotificationCountDto getMyNotificationCount(String username);
+
+    /**
+     * Lista resúmenes y avisos de incidencia visibles para el tutor autenticado.
+     *
+     * @param username usuario autenticado
+     * @return novedades ordenadas de más reciente a más antigua
+     */
+    List<TutorNotificationDto> findMyNotifications(String username);
+
+    /**
+     * Consulta una incidencia comunicable perteneciente a un perro propio.
+     *
+     * @param incidentId identificador de incidencia
+     * @param username usuario autenticado
+     * @return detalle del aviso
+     */
+    TutorIncidentNoticeDetailDto findMyIncidentNotice(Long incidentId, String username);
+
+    /**
+     * Marca de forma idempotente un aviso propio como leído.
+     *
+     * @param incidentId identificador de incidencia
+     * @param username usuario autenticado
+     */
+    void markMyIncidentNoticeAsRead(Long incidentId, String username);
 
     /**
      * Registra un perro y sus datos declarados por el tutor autenticado.

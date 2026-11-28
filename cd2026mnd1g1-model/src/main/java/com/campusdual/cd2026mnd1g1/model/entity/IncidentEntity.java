@@ -29,6 +29,10 @@ public class IncidentEntity {
     @Column(name = "cita_id")
     private Long appointmentId;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cita_id", insertable = false, updatable = false)
+    private GroomingAppointmentEntity appointment;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "usuario_id", nullable = false)
     private UserEntity user;
@@ -49,6 +53,8 @@ public class IncidentEntity {
     public void setReservation(ReservationEntity reservation) { this.reservation = reservation; }
     public Long getAppointmentId() { return appointmentId; }
     public void setAppointmentId(Long appointmentId) { this.appointmentId = appointmentId; }
+    public GroomingAppointmentEntity getAppointment() { return appointment; }
+    public void setAppointment(GroomingAppointmentEntity appointment) { this.appointment = appointment; }
     public UserEntity getUser() { return user; }
     public void setUser(UserEntity user) { this.user = user; }
     public IncidentSeverity getSeverity() { return severity; }

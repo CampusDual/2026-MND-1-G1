@@ -43,6 +43,22 @@ public interface DailySummaryRepository extends JpaRepository<DailySummaryEntity
             SELECT summary FROM DailySummaryEntity summary
             JOIN FETCH summary.reservation reservation
             JOIN FETCH reservation.dog dog
+            WHERE dog.tutor.id = :tutorId
+              AND dog.center.id = :centerId
+              AND dog.tutor.center.id = :centerId
+              AND summary.recipient = 'TUTOR'
+              AND summary.status = 'PUBLICADO'
+            ORDER BY COALESCE(summary.publishedAt, summary.generatedAt) DESC, summary.id DESC
+            """)
+    List<DailySummaryEntity> findPublishedTutorNotifications(
+            @Param("tutorId") Long tutorId,
+            @Param("centerId") Long centerId
+    );
+
+    @Query("""
+            SELECT summary FROM DailySummaryEntity summary
+            JOIN FETCH summary.reservation reservation
+            JOIN FETCH reservation.dog dog
             WHERE summary.id = :summaryId
               AND dog.id = :dogId
               AND dog.tutor.id = :tutorId

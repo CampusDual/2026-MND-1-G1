@@ -1,6 +1,7 @@
 export type CheckRecordType = 'ENTRADA' | 'SALIDA';
 export type DailyRecordType = 'COMIDA' | 'PASEO' | 'JUEGO' | 'DESCANSO' | 'OTRO';
 export type IncidentSeverity = 'LEVE' | 'MODERADA' | 'GRAVE';
+export type TutorNotificationType = 'RESUMEN_DIARIO' | 'AVISO_INCIDENCIA';
 export type ReservationModality = 'DIA_COMPLETO' | 'MEDIA_JORNADA' | 'MANANA' | 'TARDE';
 export type ReservationBookingModality = 'DIA_COMPLETO' | 'MANANA' | 'TARDE';
 
@@ -586,4 +587,24 @@ export interface TutorDailySummaryDetail extends TutorDailySummary {
 
 export interface TutorNotificationCount {
   unreadCount: number;
+}
+
+export interface TutorNotification {
+  type: TutorNotificationType;
+  itemId: number;
+  dogId: number;
+  dogName: string;
+  occurredAt: string;
+  read: boolean;
+  severity: IncidentSeverity | null;
+}
+
+export interface TutorIncidentNoticeDetail {
+  id: number;
+  dogId: number;
+  dogName: string;
+  occurredAt: string;
+  severity: IncidentSeverity;
+  description: string;
+  read: boolean;
 }

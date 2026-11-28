@@ -1,0 +1,84 @@
+<main class="tutor-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/mis-perros" aria-label="PawCare, mis perros">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Portal tutor</strong></span>
+    </a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a routerLink="/mis-perros">Mis perros</a>
+      <a routerLink="/notificaciones" aria-current="page">Notificaciones</a>
+    </nav>
+    <app-notification-bell />
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    @if (loading) {
+      <div class="state-card" role="status">Cargando notificaciones...</div>
+    } @else if (configurationMessage) {
+      <div class="notice error" role="alert">{{ configurationMessage }}</div>
+    } @else if (errorMessage) {
+      <div class="notice error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
+        <button type="button" class="secondary-button" (click)="returnToNotifications()">Volver</button>
+      </div>
+    } @else if (notFound) {
+      <div class="notice error" role="alert">
+        <p>El aviso no está disponible para esta cuenta o ya no genera notificación.</p>
+        <button type="button" class="secondary-button" (click)="returnToNotifications()">
+          Volver a notificaciones
+        </button>
+      </div>
+    } @else if (incident) {
+      <button class="back-button" type="button" (click)="returnToNotifications()">← Volver a notificaciones</button>
+      <article class="incident-card" [ngClass]="'severity-' + incident.severity.toLowerCase()">
+        <p class="eyebrow">AVISO DE INCIDENCIA · {{ incident.occurredAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        <h1>{{ incident.dogName }}</h1>
+        <p class="severity-label">Gravedad: {{ severityLabel(incident.severity) }}</p>
+        <div class="incident-description">{{ incident.description }}</div>
+      </article>
+    } @else {
+      <button class="back-button" type="button" routerLink="/mis-perros">← Volver a Mis perros</button>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">ACTUALIZACIONES DE TUS PERROS</p>
+          <h1>Notificaciones</h1>
+        </div>
+      </div>
+      @if (notifications.length === 0) {
+        <div class="state-card">No tienes notificaciones disponibles.</div>
+      } @else {
+        <div class="notification-list">
+          @for (item of notifications; track item.type + '-' + item.itemId) {
+            @if (item.type === 'RESUMEN_DIARIO') {
+              <a class="notification-item" [class.unread]="!item.read"
+                 [routerLink]="['/mis-perros', item.dogId, 'resumenes', item.itemId]">
+                <span class="notification-icon summary-icon" aria-hidden="true">R</span>
+                <span class="notification-copy">
+                  <strong>Resumen diario · {{ item.dogName }}</strong>
+                  <span>{{ item.occurredAt | date:'dd/MM/yyyy HH:mm' }}</span>
+                </span>
+                <span class="read-state">{{ item.read ? 'Leído' : 'Nuevo' }}</span>
+              </a>
+            } @else {
+              <a class="notification-item" [class.unread]="!item.read"
+                 [ngClass]="'severity-' + (item.severity ?? 'leve').toLowerCase()"
+                 [routerLink]="['/notificaciones/incidencias', item.itemId]">
+                <span class="notification-icon incident-icon" aria-hidden="true">!</span>
+                <span class="notification-copy">
+                  <strong>Incidencia · {{ item.dogName }}</strong>
+                  <span>{{ item.occurredAt | date:'dd/MM/yyyy HH:mm' }}</span>
+                  @if (item.severity) {
+                    <span class="severity-label">Gravedad: {{ severityLabel(item.severity) }}</span>
+                  }
+                </span>
+                <span class="read-state">{{ item.read ? 'Leído' : 'Nuevo' }}</span>
+              </a>
+            }
+          }
+        </div>
+      }
+    }
+  </section>
+</main>

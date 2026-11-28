@@ -2278,13 +2278,122 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/tutor/notificaciones:
+    get:
+      tags: [Tutors]
+      summary: Lista las novedades disponibles para el tutor autenticado
+      description: >
+        Devuelve resúmenes publicados de perros propios y avisos de incidencias
+        cuya preferencia persistida para su gravedad es NOTIFICACION. Incluye
+        elementos leídos y no leídos, ordenados por fecha descendente. No expone
+        categorías ni estados de incidencia porque no existen en el modelo.
+      operationId: getMyNotifications
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Novedades visibles, o lista vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TutorNotificationDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/tutor/avisos/incidencias/{incidentId}:
+    parameters:
+      - in: path
+        name: incidentId
+        required: true
+        description: Identificador de una incidencia que genera aviso para este tutor.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+    get:
+      tags: [Tutors]
+      summary: Consulta el detalle de un aviso de incidencia propio
+      description: >
+        Solo devuelve incidencias de perros propios cuya preferencia persistida
+        es NOTIFICACION. El modelo no incluye categoría ni estado de seguimiento.
+      operationId: getMyIncidentNotice
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Detalle de la incidencia comunicable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutorIncidentNoticeDetailDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/tutor/avisos/incidencias/{incidentId}/lectura:
+    parameters:
+      - in: path
+        name: incidentId
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+    post:
+      tags: [Tutors]
+      summary: Marca como leído un aviso de incidencia propio
+      description: >
+        Operación idempotente. La lectura queda asociada al tutor autenticado
+        y solo se permite para incidencias cuya preferencia actual sea NOTIFICACION.
+      operationId: markMyIncidentNoticeAsRead
+      security:
+        - basicAuth: []
+      responses:
+        '204':
+          description: El aviso quedó marcado como leído.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/tutor/notificaciones/contador:
     get:
       tags: [Tutors]
-      summary: Cuenta resúmenes publicados aún no vistos por el tutor
+      summary: Cuenta resúmenes y avisos de incidencia sin leer
       description: >
-        El contador se calcula en backend para el tutor autenticado e incluye
-        exclusivamente resúmenes publicados con destinatario TUTOR.
+        El contador se calcula en backend para el tutor autenticado. Suma
+        resúmenes publicados no vistos y avisos de incidencia no leídos cuya
+        preferencia persistida por gravedad es NOTIFICACION.
       operationId: getMyNotificationCount
       security:
         - basicAuth: []
@@ -3963,3 +4072,25 @@ components:
       required: [unreadCount]
       properties:
         unreadCount: { type: integer, format: int64, minimum: 0 }
+    TutorNotificationDto:
+      type: object
+      required: [type, itemId, dogId, dogName, occurredAt, read]
+      properties:
+        type: { type: string, enum: [RESUMEN_DIARIO, AVISO_INCIDENCIA] }
+        itemId: { type: integer, format: int64, minimum: 0 }
+        dogId: { type: integer, format: int64, minimum: 0 }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        occurredAt: { type: string, format: date-time }
+        read: { type: boolean }
+        severity: { type: string, enum: [LEVE, MODERADA, GRAVE], nullable: true }
+    TutorIncidentNoticeDetailDto:
+      type: object
+      required: [id, dogId, dogName, occurredAt, severity, description, read]
+      properties:
+        id: { type: integer, format: int64, minimum: 0 }
+        dogId: { type: integer, format: int64, minimum: 0 }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        occurredAt: { type: string, format: date-time }
+        severity: { type: string, enum: [LEVE, MODERADA, GRAVE] }
+        description: { type: string, minLength: 1, maxLength: 2000 }
+        read: { type: boolean }

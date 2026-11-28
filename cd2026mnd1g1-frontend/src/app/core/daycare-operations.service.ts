@@ -59,7 +59,9 @@ import {
   TutorDogUpdateRequest,
   TutorDailySummary,
   TutorDailySummaryDetail,
-  TutorNotificationCount
+  TutorNotificationCount,
+  TutorNotification,
+  TutorIncidentNoticeDetail
 } from './operational.models';
 import { AuthService } from './auth.service';
 
@@ -123,6 +125,27 @@ export class DaycareOperationsService {
     return this.http.get<TutorNotificationCount>('/api/tutor/notificaciones/contador', {
       headers: this.getAuthHeaders()
     });
+  }
+
+  getMyNotifications(): Observable<TutorNotification[]> {
+    return this.http.get<TutorNotification[]>('/api/tutor/notificaciones', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getMyIncidentNotice(incidentId: number): Observable<TutorIncidentNoticeDetail> {
+    return this.http.get<TutorIncidentNoticeDetail>(
+      `/api/tutor/avisos/incidencias/${incidentId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  markMyIncidentNoticeAsRead(incidentId: number): Observable<void> {
+    return this.http.post<void>(
+      `/api/tutor/avisos/incidencias/${incidentId}/lectura`,
+      {},
+      { headers: this.getAuthHeaders() }
+    );
   }
 
   getCaregiverTodayDogs(page: number, size: number): Observable<CaregiverDogPage> {

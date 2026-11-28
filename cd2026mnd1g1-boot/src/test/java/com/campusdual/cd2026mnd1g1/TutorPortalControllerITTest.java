@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.UUID;
 
@@ -266,6 +267,172 @@ class TutorPortalControllerITTest {
                 Integer.class,
                 newerSummaryId,
                 owner.tutorId()
+        ));
+    }
+
+    @Test
+    void tutorNotificationsCombineSummariesAndIncidentsAndMarkIncidentsRead() throws Exception {
+        TutorAccount owner = createTutorAccount();
+        TutorAccount otherOwner = createTutorAccount();
+        long ownDogId = createDog(owner.tutorId(), "Avisos propios", null);
+        long foreignDogId = createDog(otherOwner.tutorId(), "Avisos ajenos", null);
+        long ownReservationId = createReservation(ownDogId, LocalDate.now().minusDays(1));
+        long appointmentId = createGroomingAppointment(ownDogId);
+        long foreignReservationId = createReservation(foreignDogId, LocalDate.now().minusDays(1));
+        long summaryId = createDailySummary(ownReservationId, "PUBLICADO", "Resumen para notificaciones");
+        long mildIncidentId = createIncident(
+                ownReservationId, owner.username(), "LEVE", "Incidencia leve", LocalDateTime.now().minusHours(3)
+        );
+        createIncident(
+                ownReservationId, owner.username(), "MODERADA", "Incidencia moderada", LocalDateTime.now().minusHours(2)
+        );
+        createIncident(
+                ownReservationId, owner.username(), "GRAVE", "Incidencia grave", LocalDateTime.now().minusHours(1)
+        );
+        long foreignIncidentId = createIncident(
+                foreignReservationId,
+                otherOwner.username(),
+                "GRAVE",
+                "Incidencia ajena",
+                LocalDateTime.now()
+        );
+        long appointmentIncidentId = createAppointmentIncident(
+                appointmentId,
+                owner.username(),
+                "LEVE",
+                "Incidencia ligada a cita",
+                LocalDateTime.now().minusHours(4)
+        );
+
+        assertEquals("NOTIFICACION", this.jdbcTemplate.queryForObject(
+                "SELECT preferencia_incidencia_leve FROM tutor WHERE id = ?",
+                String.class,
+                owner.tutorId()
+        ));
+        assertEquals("NOTIFICACION", this.jdbcTemplate.queryForObject(
+                "SELECT preferencia_incidencia_moderada FROM tutor WHERE id = ?",
+                String.class,
+                owner.tutorId()
+        ));
+        assertEquals("NOTIFICACION", this.jdbcTemplate.queryForObject(
+                "SELECT preferencia_incidencia_grave FROM tutor WHERE id = ?",
+                String.class,
+                owner.tutorId()
+        ));
+
+        this.mockMvc.perform(get("/api/tutor/notificaciones")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].type").value("RESUMEN_DIARIO"))
+                .andExpect(jsonPath("$[1].type").value("AVISO_INCIDENCIA"))
+                .andExpect(jsonPath("$[1].severity").value("GRAVE"))
+                .andExpect(jsonPath("$[2].severity").value("MODERADA"))
+                .andExpect(jsonPath("$[3].severity").value("LEVE"))
+                .andExpect(jsonPath("$[3].dogName").value("Avisos propios"))
+                .andExpect(jsonPath("$[4].severity").value("LEVE"))
+                .andExpect(jsonPath("$[1].status").doesNotExist());
+        this.mockMvc.perform(get("/api/tutor/notificaciones/contador")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(5));
+        this.mockMvc.perform(get("/api/tutor/avisos/incidencias/{id}", appointmentIncidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dogId").value(ownDogId))
+                .andExpect(jsonPath("$.description").value("Incidencia ligada a cita"));
+
+        this.mockMvc.perform(get("/api/tutor/avisos/incidencias/{id}", mildIncidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dogId").value(ownDogId))
+                .andExpect(jsonPath("$.severity").value("LEVE"))
+                .andExpect(jsonPath("$.description").value("Incidencia leve"))
+                .andExpect(jsonPath("$.read").value(false))
+                .andExpect(jsonPath("$.status").doesNotExist());
+        this.mockMvc.perform(get("/api/tutor/avisos/incidencias/{id}", foreignIncidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(post("/api/tutor/avisos/incidencias/{id}/lectura", foreignIncidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNotFound());
+
+        this.mockMvc.perform(post("/api/tutor/avisos/incidencias/{id}/lectura", mildIncidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNoContent());
+        this.mockMvc.perform(post("/api/tutor/avisos/incidencias/{id}/lectura", mildIncidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNoContent());
+        this.mockMvc.perform(get("/api/tutor/avisos/incidencias/{id}", mildIncidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.read").value(true));
+        this.mockMvc.perform(get("/api/tutor/notificaciones/contador")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(4));
+        assertEquals(1, this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM incidencia_lectura WHERE incidencia_id = ? AND tutor_id = ?",
+                Integer.class,
+                mildIncidentId,
+                owner.tutorId()
+        ));
+        assertEquals("Incidencia leve", this.jdbcTemplate.queryForObject(
+                "SELECT descripcion FROM incidencia WHERE id = ?",
+                String.class,
+                mildIncidentId
+        ));
+
+        this.mockMvc.perform(post(
+                                "/api/tutor/mis-perros/{dogId}/resumenes/{summaryId}/lectura",
+                                ownDogId,
+                                summaryId
+                        )
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNoContent());
+        this.mockMvc.perform(get("/api/tutor/notificaciones/contador")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(3));
+        this.mockMvc.perform(get("/api/tutor/notificaciones"))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get("/api/tutor/notificaciones")
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void notificationFilteringUsesTheStoredPreferenceForEachSeverity() throws Exception {
+        TutorAccount owner = createTutorAccount();
+        long ownDogId = createDog(owner.tutorId(), "Preferencia persistida", null);
+        long reservationId = createReservation(ownDogId, LocalDate.now().minusDays(1));
+        long incidentId = createIncident(
+                reservationId, owner.username(), "MODERADA", "Aviso filtrado", LocalDateTime.now()
+        );
+        this.jdbcTemplate.update("""
+                UPDATE tutor
+                SET preferencia_incidencia_moderada = 'NADA'
+                WHERE id = ?
+                """, owner.tutorId());
+
+        this.mockMvc.perform(get("/api/tutor/notificaciones")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        this.mockMvc.perform(get("/api/tutor/notificaciones/contador")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(0));
+        this.mockMvc.perform(get("/api/tutor/avisos/incidencias/{id}", incidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(post("/api/tutor/avisos/incidencias/{id}/lectura", incidentId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNotFound());
+        assertEquals(ownDogId, this.jdbcTemplate.queryForObject(
+                "SELECT perro_id FROM reserva WHERE id = ?",
+                Long.class,
+                reservationId
         ));
     }
 
@@ -720,6 +887,66 @@ class TutorPortalControllerITTest {
                 "SELECT MAX(id) FROM resumen_diario WHERE reserva_id = ? AND destinatario = 'TUTOR'",
                 Long.class,
                 reservationId
+        );
+    }
+
+    private long createIncident(
+            long reservationId,
+            String username,
+            String severity,
+            String description,
+            LocalDateTime occurredAt
+    ) {
+        Long userId = this.jdbcTemplate.queryForObject(
+                "SELECT id FROM usuarios WHERE username = ?",
+                Long.class,
+                username
+        );
+        this.jdbcTemplate.update("""
+                INSERT INTO incidencia (reserva_id, usuario_id, gravedad, descripcion, fecha_hora)
+                VALUES (?, ?, ?, ?, ?)
+                """, reservationId, userId, severity, description, occurredAt);
+        return this.jdbcTemplate.queryForObject(
+                "SELECT MAX(id) FROM incidencia WHERE reserva_id = ? AND descripcion = ?",
+                Long.class,
+                reservationId,
+                description
+        );
+    }
+
+    private long createGroomingAppointment(long dogId) {
+        this.jdbcTemplate.update("""
+                INSERT INTO cita_peluqueria (perro_id, inicio, duracion_min, estado)
+                VALUES (?, CURRENT_TIMESTAMP, 30, 'PENDIENTE_ASIGNACION')
+                """, dogId);
+        return this.jdbcTemplate.queryForObject(
+                "SELECT MAX(id) FROM cita_peluqueria WHERE perro_id = ?",
+                Long.class,
+                dogId
+        );
+    }
+
+    private long createAppointmentIncident(
+            long appointmentId,
+            String username,
+            String severity,
+            String description,
+            LocalDateTime occurredAt
+    ) {
+        Long userId = this.jdbcTemplate.queryForObject(
+                "SELECT id FROM usuarios WHERE username = ?",
+                Long.class,
+                username
+        );
+        this.jdbcTemplate.update("""
+                INSERT INTO incidencia (cita_id, usuario_id, gravedad, descripcion, fecha_hora)
+                VALUES (?, ?, ?, ?, ?)
+                """, appointmentId, userId, severity, description, occurredAt);
+        return this.jdbcTemplate.queryForObject(
+                "SELECT MAX(id) FROM incidencia WHERE cita_id = ? AND descripcion = ?",
+                Long.class,
+                appointmentId,
+                description
         );
     }
 

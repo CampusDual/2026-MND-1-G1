@@ -14,7 +14,11 @@ import com.campusdual.cd2026mnd1g1.api.dto.TutorDogSummaryDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorAuthorizedPersonDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDailySummaryDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDailySummaryDetailDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorIncidentNoticeDetailDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationTypeDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationCountDto;
+import com.campusdual.cd2026mnd1g1.api.dto.IncidentSeverityDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorMedicationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogUpdateRequestDto;
 import com.campusdual.cd2026mnd1g1.api.service.TutorPortalService;
@@ -24,6 +28,10 @@ import com.campusdual.cd2026mnd1g1.model.entity.DailySummaryEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.DailySummaryReadEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.DogEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.DogSize;
+import com.campusdual.cd2026mnd1g1.model.entity.IncidentEntity;
+import com.campusdual.cd2026mnd1g1.model.entity.IncidentNotificationPreference;
+import com.campusdual.cd2026mnd1g1.model.entity.IncidentReadEntity;
+import com.campusdual.cd2026mnd1g1.model.entity.IncidentSeverity;
 import com.campusdual.cd2026mnd1g1.model.entity.MedicationEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.TutorEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.TutorDogSubmissionEntity;
@@ -37,6 +45,8 @@ import com.campusdual.cd2026mnd1g1.model.repository.AuthorizedPersonRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.DogRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.DailySummaryReadRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.DailySummaryRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.IncidentReadRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.IncidentRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.MedicationRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.TutorDogSubmissionRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.TutorRepository;
@@ -64,6 +74,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.Comparator;
 
 @Service
 @Transactional(readOnly = true)
@@ -81,6 +92,8 @@ public class TutorPortalServiceImpl implements TutorPortalService {
     private final TutorDogSubmissionRepository submissionRepository;
     private final DailySummaryRepository dailySummaryRepository;
     private final DailySummaryReadRepository dailySummaryReadRepository;
+    private final IncidentRepository incidentRepository;
+    private final IncidentReadRepository incidentReadRepository;
     private final Clock receptionClock;
 
     public TutorPortalServiceImpl(
@@ -93,6 +106,8 @@ public class TutorPortalServiceImpl implements TutorPortalService {
             TutorDogSubmissionRepository submissionRepository,
             DailySummaryRepository dailySummaryRepository,
             DailySummaryReadRepository dailySummaryReadRepository,
+            IncidentRepository incidentRepository,
+            IncidentReadRepository incidentReadRepository,
             Clock receptionClock
     ) {
         this.userRepository = userRepository;
@@ -104,6 +119,8 @@ public class TutorPortalServiceImpl implements TutorPortalService {
         this.submissionRepository = submissionRepository;
         this.dailySummaryRepository = dailySummaryRepository;
         this.dailySummaryReadRepository = dailySummaryReadRepository;
+        this.incidentRepository = incidentRepository;
+        this.incidentReadRepository = incidentReadRepository;
         this.receptionClock = receptionClock;
     }
 
@@ -247,10 +264,163 @@ public class TutorPortalServiceImpl implements TutorPortalService {
     @Override
     public TutorNotificationCountDto getMyNotificationCount(String username) {
         UserEntity account = findLinkedAccount(username);
+        List<IncidentEntity> incidents = findNotifyableIncidents(account);
+        long unreadIncidentCount = countUnreadIncidents(account, incidents);
         return new TutorNotificationCountDto(this.dailySummaryRepository.countUnreadTutorSummaries(
                 account.getTutor().getId(),
                 account.getCenter().getId()
-        ));
+        ) + unreadIncidentCount);
+    }
+
+    @Override
+    public List<TutorNotificationDto> findMyNotifications(String username) {
+        UserEntity account = findLinkedAccount(username);
+        Long tutorId = account.getTutor().getId();
+        List<DailySummaryEntity> summaries = this.dailySummaryRepository.findPublishedTutorNotifications(
+                tutorId,
+                account.getCenter().getId()
+        );
+        List<Long> summaryIds = summaries.stream().map(DailySummaryEntity::getId).toList();
+        Set<Long> readSummaryIds = summaryIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(this.dailySummaryReadRepository
+                        .findByTutor_IdAndSummary_IdIn(tutorId, summaryIds)
+                        .stream()
+                        .map(read -> read.getSummary().getId())
+                        .toList());
+
+        List<IncidentEntity> incidents = findNotifyableIncidents(account);
+        List<Long> incidentIds = incidents.stream().map(IncidentEntity::getId).toList();
+        Set<Long> readIncidentIds = incidentIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(this.incidentReadRepository
+                        .findByTutor_IdAndIncident_IdIn(tutorId, incidentIds)
+                        .stream()
+                        .map(read -> read.getIncident().getId())
+                        .toList());
+
+        List<TutorNotificationDto> notifications = new ArrayList<>();
+        summaries.forEach(summary -> notifications.add(new TutorNotificationDto(
+                TutorNotificationTypeDto.RESUMEN_DIARIO,
+                summary.getId(),
+                summary.getReservation().getDog().getId(),
+                summary.getReservation().getDog().getName(),
+                summary.getPublishedAt() == null ? summary.getGeneratedAt() : summary.getPublishedAt(),
+                readSummaryIds.contains(summary.getId()),
+                null
+        )));
+        incidents.forEach(incident -> {
+            DogEntity dog = findIncidentDog(incident);
+            notifications.add(new TutorNotificationDto(
+                    TutorNotificationTypeDto.AVISO_INCIDENCIA,
+                    incident.getId(),
+                    dog.getId(),
+                    dog.getName(),
+                    incident.getOccurredAt(),
+                    readIncidentIds.contains(incident.getId()),
+                    IncidentSeverityDto.valueOf(incident.getSeverity().name())
+            ));
+        });
+        notifications.sort(Comparator.comparing(TutorNotificationDto::occurredAt).reversed()
+                .thenComparing(TutorNotificationDto::type)
+                .thenComparing(Comparator.comparingLong(TutorNotificationDto::itemId).reversed()));
+        return List.copyOf(notifications);
+    }
+
+    @Override
+    public TutorIncidentNoticeDetailDto findMyIncidentNotice(Long incidentId, String username) {
+        validateIncidentId(incidentId);
+        UserEntity account = findLinkedAccount(username);
+        IncidentEntity incident = findNotifyableIncidents(account).stream()
+                .filter(item -> item.getId().equals(incidentId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("El aviso de incidencia no está disponible"));
+        boolean read = this.incidentReadRepository
+                .findByIncident_IdAndTutor_Id(incidentId, account.getTutor().getId())
+                .isPresent();
+        DogEntity dog = findIncidentDog(incident);
+        return new TutorIncidentNoticeDetailDto(
+                incident.getId(),
+                dog.getId(),
+                dog.getName(),
+                incident.getOccurredAt(),
+                IncidentSeverityDto.valueOf(incident.getSeverity().name()),
+                incident.getDescription(),
+                read
+        );
+    }
+
+    @Override
+    @Transactional
+    public void markMyIncidentNoticeAsRead(Long incidentId, String username) {
+        validateIncidentId(incidentId);
+        IncidentEntity incident = this.incidentRepository.findByIdForUpdate(incidentId)
+                .orElseThrow(() -> new ResourceNotFoundException("El aviso de incidencia no está disponible"));
+        UserEntity account = findLinkedAccount(username);
+        boolean isVisible = findNotifyableIncidents(account).stream()
+                .anyMatch(item -> item.getId().equals(incidentId));
+        if (!isVisible) {
+            throw new ResourceNotFoundException("El aviso de incidencia no está disponible");
+        }
+        if (this.incidentReadRepository
+                .findByIncident_IdAndTutor_Id(incidentId, account.getTutor().getId())
+                .isEmpty()) {
+            IncidentReadEntity read = new IncidentReadEntity();
+            read.setIncident(incident);
+            read.setTutor(account.getTutor());
+            read.setReadAt(LocalDateTime.now(this.receptionClock));
+            this.incidentReadRepository.save(read);
+        }
+    }
+
+    private long countUnreadIncidents(UserEntity account, List<IncidentEntity> incidents) {
+        if (incidents.isEmpty()) {
+            return 0;
+        }
+        List<Long> incidentIds = incidents.stream().map(IncidentEntity::getId).toList();
+        return incidents.size() - this.incidentReadRepository
+                .findByTutor_IdAndIncident_IdIn(account.getTutor().getId(), incidentIds)
+                .size();
+    }
+
+    private List<IncidentEntity> findNotifyableIncidents(UserEntity account) {
+        Long tutorId = account.getTutor().getId();
+        Long centerId = account.getCenter().getId();
+        List<IncidentEntity> incidents = new ArrayList<>(
+                this.incidentRepository.findTutorReservationIncidents(tutorId, centerId)
+        );
+        incidents.addAll(this.incidentRepository.findTutorAppointmentIncidents(tutorId, centerId));
+        return incidents.stream()
+                .filter(incident -> incident.getSeverity() != null)
+                .filter(incident -> preferenceFor(account.getTutor(), incident.getSeverity())
+                        == IncidentNotificationPreference.NOTIFICACION)
+                .sorted(Comparator.comparing(IncidentEntity::getOccurredAt).reversed()
+                        .thenComparing(IncidentEntity::getId, Comparator.reverseOrder()))
+                .toList();
+    }
+
+    private IncidentNotificationPreference preferenceFor(TutorEntity tutor, IncidentSeverity severity) {
+        return switch (severity) {
+            case LEVE -> tutor.getMildIncidentPreference();
+            case MODERADA -> tutor.getModerateIncidentPreference();
+            case GRAVE -> tutor.getSevereIncidentPreference();
+        };
+    }
+
+    private DogEntity findIncidentDog(IncidentEntity incident) {
+        if (incident.getReservation() != null && incident.getReservation().getDog() != null) {
+            return incident.getReservation().getDog();
+        }
+        if (incident.getAppointment() != null && incident.getAppointment().getDog() != null) {
+            return incident.getAppointment().getDog();
+        }
+        throw new TutorAccountInconsistentException();
+    }
+
+    private void validateIncidentId(Long incidentId) {
+        if (incidentId == null || incidentId < 0) {
+            throw new IllegalArgumentException("El identificador de incidencia no es válido");
+        }
     }
 
     private void validateDailySummaryIds(Long dogId, Long summaryId) {
