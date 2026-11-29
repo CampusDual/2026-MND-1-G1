@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -229,6 +230,11 @@ class ReceptionGroomingRequestControllerITTest {
                 .andExpect(jsonPath("$.status").value("CONFIRMADA"))
                 .andExpect(jsonPath("$.notes").value("Observación conservada"));
 
+        this.mockMvc.perform(post("/api/recepcion/solicitudes-peluqueria/{id}/confirmar", b2bRequestId)
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("GROOMING_REQUEST_NOT_PENDING"));
+
         this.mockMvc.perform(post("/api/recepcion/solicitudes-peluqueria/{id}/rechazar", b2bRequestId)
                         .header("Authorization", basicAuthorization("recepcionista")))
                 .andExpect(status().isOk())
@@ -276,6 +282,136 @@ class ReceptionGroomingRequestControllerITTest {
                 appointmentCountBefore,
                 this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cita_peluqueria", Long.class)
         );
+    }
+
+    @Test
+    void b2bRequestCreatesLinkedAppointmentAndConfirmsAtomically() throws Exception {
+        long providerCenterId = centerId(CENTER_CIF);
+        long clientCenterId = createCenter("B00000150", "CLIENTE", "Guardería cita atómica");
+        long foreignProviderCenterId = createCenter("B00000151", "PROPIA", "Centro ajeno cita atómica");
+        createClientUser(clientCenterId, "client-appointment-atomic");
+        long clientDogId = createDog(clientCenterId, null, "Perro cita atómica");
+        long clientServiceId = createService(providerCenterId, "Baño cita atómica");
+        long secondClientServiceId = createService(providerCenterId, "Corte cita atómica");
+        long inactiveServiceId = createService(providerCenterId, "Servicio inactivo cita atómica");
+        long foreignServiceId = createService(foreignProviderCenterId, "Servicio ajeno cita atómica");
+        long requestId = createRequest(
+                clientCenterId, clientDogId, clientServiceId, REQUEST_DATE, "SOLICITADA", "Observaciones origen"
+        );
+        this.jdbcTemplate.update(
+                "INSERT INTO solicitud_peluqueria_servicio (solicitud_id, servicio_id) VALUES (?, ?)",
+                requestId,
+                secondClientServiceId
+        );
+        long foreignRequestId = createRequest(
+                clientCenterId, clientDogId, foreignServiceId, REQUEST_DATE, "SOLICITADA", "Servicio ajeno"
+        );
+        long inactiveRequestId = createRequest(
+                clientCenterId, clientDogId, inactiveServiceId, REQUEST_DATE, "SOLICITADA", "Servicio inactivo"
+        );
+        this.jdbcTemplate.update(
+                "UPDATE servicio_peluqueria SET activo = FALSE WHERE id = ?",
+                inactiveServiceId
+        );
+        long appointmentCountBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cita_peluqueria",
+                Long.class
+        );
+
+        this.mockMvc.perform(post("/api/recepcion/solicitudes-peluqueria/{id}/confirmar", requestId)
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isConflict());
+        this.mockMvc.perform(post("/api/recepcion/citas-peluqueria/desde-solicitud/{requestId}", foreignRequestId)
+                        .header("Authorization", basicAuthorization("recepcionista"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date":"2026-12-10","time":"10:30","notes":"Cita"}
+                                """))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(post(
+                                "/api/recepcion/citas-peluqueria/desde-solicitud/{requestId}",
+                                inactiveRequestId
+                        )
+                        .header("Authorization", basicAuthorization("recepcionista"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date":"2026-12-10","time":"10:30","notes":"Cita"}
+                                """))
+                .andExpect(status().isNotFound());
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "SOLICITADA",
+                this.jdbcTemplate.queryForObject(
+                        "SELECT estado FROM solicitud_peluqueria WHERE id = ?",
+                        String.class,
+                        inactiveRequestId
+                )
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                appointmentCountBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cita_peluqueria", Long.class)
+        );
+        this.mockMvc.perform(post("/api/recepcion/citas-peluqueria/desde-solicitud/{requestId}", requestId)
+                        .header("Authorization", basicAuthorization("tutor"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date":"2026-12-10","time":"10:30","notes":"Cita"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        this.mockMvc.perform(post("/api/recepcion/citas-peluqueria/desde-solicitud/{requestId}", requestId)
+                        .header("Authorization", basicAuthorization("recepcionista"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date":"2026-12-10","time":"10:30","notes":"Observaciones de cita"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dogName").value("Perro cita atómica"))
+                .andExpect(jsonPath("$.customerName").value("Guardería cita atómica"))
+                .andExpect(jsonPath("$.serviceNames.length()").value(2))
+                .andExpect(jsonPath("$.date").value("2026-12-10"))
+                .andExpect(jsonPath("$.time").value("10:30:00"))
+                .andExpect(jsonPath("$.durationMinutes").value(120))
+                .andExpect(jsonPath("$.location").value(nullValue()))
+                .andExpect(jsonPath("$.groomerId").value(nullValue()))
+                .andExpect(jsonPath("$.status").value("PENDIENTE_ASIGNACION"))
+                .andExpect(jsonPath("$.origin").value("B2B"));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "CONFIRMADA",
+                this.jdbcTemplate.queryForObject(
+                        "SELECT estado FROM solicitud_peluqueria WHERE id = ?",
+                        String.class,
+                        requestId
+                )
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                1L,
+                this.jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM cita_peluqueria WHERE solicitud_id = ? AND perro_id = ?",
+                        Long.class,
+                        requestId,
+                        clientDogId
+                )
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                appointmentCountBefore + 1,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cita_peluqueria", Long.class)
+        );
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", requestId)
+                        .header("Authorization", basicAuthorization("client-appointment-atomic")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.appointments.length()").value(1))
+                .andExpect(jsonPath("$.appointments[0].date").value("2026-12-10"))
+                .andExpect(jsonPath("$.appointments[0].time").value("10:30:00"))
+                .andExpect(jsonPath("$.appointments[0].status").value("PENDIENTE_ASIGNACION"));
+        this.mockMvc.perform(post("/api/recepcion/citas-peluqueria/desde-solicitud/{requestId}", requestId)
+                        .header("Authorization", basicAuthorization("recepcionista"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date":"2026-12-11","time":"11:30"}
+                                """))
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -659,6 +795,305 @@ class ReceptionGroomingRequestControllerITTest {
         this.mockMvc.perform(get("/api/recepcion/peluqueros/{id}/agenda", groomerId)
                         .header("Authorization", basicAuthorization("recepcionista")))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void clientGroomingCatalogAndRequestCreationStayWithinClientAndProviderScope() throws Exception {
+        LocalDate proposedDate = LocalDate.now(ZoneId.of("Europe/Madrid")).plusDays(3);
+        long providerCenterId = centerId(CENTER_CIF);
+        long clientCenterId = createCenter("B00000143", "CLIENTE", "Guardería cliente catálogo");
+        long foreignClientCenterId = createCenter("B00000144", "CLIENTE", "Otra guardería cliente");
+        long internalCenterId = createCenter("B00000145", "PROPIA", "Centro interno ajeno");
+        long clientUserId = createClientUser(clientCenterId, "client-grooming-a");
+        createClientUser(foreignClientCenterId, "client-grooming-b");
+        createClientUser(internalCenterId, "client-grooming-internal");
+        createDog(internalCenterId, null, "Perro base para identidad");
+        long ownDogId = createDog(clientCenterId, null, "Rizo catálogo cliente");
+        long foreignDogId = createDog(foreignClientCenterId, null, "Perro otra guardería");
+        createService(providerCenterId, "Servicio base para identidad");
+        long activeServiceId = createService(providerCenterId, "Baño B2B catálogo");
+        long inactiveServiceId = createService(providerCenterId, "Servicio dado de baja B2B");
+        this.jdbcTemplate.update(
+                "UPDATE servicio_peluqueria SET activo = FALSE WHERE id = ?",
+                inactiveServiceId
+        );
+        long requestCountBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM solicitud_peluqueria",
+                Long.class
+        );
+        long appointmentCountBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cita_peluqueria",
+                Long.class
+        );
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/servicios")
+                        .header("Authorization", basicAuthorization("client-grooming-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id==" + activeServiceId + ")].name").value("Baño B2B catálogo"));
+        this.mockMvc.perform(get("/api/guarderia-cliente/servicios/{id}", activeServiceId)
+                        .header("Authorization", basicAuthorization("client-grooming-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Baño B2B catálogo"));
+        this.mockMvc.perform(get("/api/guarderia-cliente/servicios/{id}", inactiveServiceId)
+                        .header("Authorization", basicAuthorization("client-grooming-a")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/guarderia-cliente/perros")
+                        .header("Authorization", basicAuthorization("client-grooming-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(ownDogId));
+
+        this.mockMvc.perform(post("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-grooming-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "serviceId": %d,
+                                  "dogId": %d,
+                                  "date": "%s",
+                                  "time": "10:30",
+                                  "notes": "  Cepillado previo suave  ",
+                                  "status": "COMPLETADA",
+                                  "centerId": %d
+                                }
+                                """.formatted(
+                                        activeServiceId,
+                                        ownDogId,
+                                        proposedDate,
+                                        providerCenterId
+                                )))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dogName").value("Rizo catálogo cliente"))
+                .andExpect(jsonPath("$.customerName").value("Guardería cliente catálogo"))
+                .andExpect(jsonPath("$.serviceNames[0]").value("Baño B2B catálogo"))
+                .andExpect(jsonPath("$.requestedDate").value(proposedDate.toString()))
+                .andExpect(jsonPath("$.requestedTime").value("10:30:00"))
+                .andExpect(jsonPath("$.status").value("SOLICITADA"))
+                .andExpect(jsonPath("$.origin").value("B2B"))
+                .andExpect(jsonPath("$.notes").value("Cepillado previo suave"));
+
+        this.mockMvc.perform(post("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-grooming-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"serviceId": %d, "dogId": %d, "date": "%s"}
+                                """.formatted(
+                                        activeServiceId,
+                                        ownDogId,
+                                        proposedDate.plusDays(1)
+                                )))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.requestedTime").isEmpty())
+                .andExpect(jsonPath("$.status").value("SOLICITADA"));
+
+        this.mockMvc.perform(post("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-grooming-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"serviceId\": " + inactiveServiceId
+                                + ", \"dogId\": " + ownDogId
+                                + ", \"date\": \"" + proposedDate.plusDays(2) + "\"}"))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(post("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-grooming-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"serviceId\": " + activeServiceId
+                                + ", \"dogId\": " + foreignDogId
+                                + ", \"date\": \"" + REQUEST_DATE.plusDays(5) + "\"}"))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(post("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-grooming-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"serviceId\": " + activeServiceId
+                                + ", \"dogId\": " + ownDogId
+                                + ", \"date\": \"2020-01-01\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("DATE_NOT_ALLOWED"));
+        this.mockMvc.perform(post("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-grooming-internal"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"serviceId\": " + activeServiceId
+                                + ", \"dogId\": " + ownDogId
+                                + ", \"date\": \"" + REQUEST_DATE.plusDays(5) + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED"));
+        this.mockMvc.perform(post("/api/guarderia-cliente/solicitudes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"serviceId\": " + activeServiceId
+                                + ", \"dogId\": " + ownDogId
+                                + ", \"date\": \"" + REQUEST_DATE.plusDays(5) + "\"}"))
+                .andExpect(status().isUnauthorized());
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                requestCountBefore + 2,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM solicitud_peluqueria", Long.class)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                appointmentCountBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cita_peluqueria", Long.class)
+        );
+    }
+
+    @Test
+    void clientGroomingRequestsAreReadOnlyAndIsolatedByAuthenticatedCenter() throws Exception {
+        long providerCenterId = centerId(CENTER_CIF);
+        long clientCenterId = createCenter("B00000146", "CLIENTE", "Guardería cliente solicitudes");
+        long foreignClientCenterId = createCenter("B00000147", "CLIENTE", "Otra guardería solicitudes");
+        long internalCenterId = createCenter("B00000148", "PROPIA", "Guardería interna solicitudes");
+        long emptyClientCenterId = createCenter("B00000149", "CLIENTE", "Guardería cliente sin solicitudes");
+        createClientUser(clientCenterId, "client-requests-a");
+        createClientUser(foreignClientCenterId, "client-requests-b");
+        createClientUser(internalCenterId, "client-requests-internal");
+        createClientUser(emptyClientCenterId, "client-requests-empty");
+
+        long clientDogId = createDog(clientCenterId, null, "Rizo solicitudes");
+        long foreignDogId = createDog(foreignClientCenterId, null, "Perro ajeno solicitudes");
+        long internalDogId = createDog(internalCenterId, null, "Perro interno solicitudes");
+        long serviceId = createService(providerCenterId, "Baño solicitudes");
+        long pendingRequestId = createRequest(
+                clientCenterId, clientDogId, serviceId, REQUEST_DATE, "SOLICITADA", "Pendiente propio"
+        );
+        long confirmedRequestId = createRequest(
+                clientCenterId, clientDogId, serviceId, REQUEST_DATE.plusDays(1), "CONFIRMADA", "Aceptada propia"
+        );
+        long rejectedRequestId = createRequest(
+                clientCenterId, clientDogId, serviceId, REQUEST_DATE.plusDays(2), "RECHAZADA", "Rechazada propia"
+        );
+        long foreignRequestId = createRequest(
+                foreignClientCenterId, foreignDogId, serviceId, REQUEST_DATE, "CONFIRMADA", "Solicitud ajena"
+        );
+        long internalRequestId = createRequest(
+                internalCenterId, internalDogId, serviceId, REQUEST_DATE, "SOLICITADA", "Solicitud interna"
+        );
+        long groomerId = createGroomer(providerCenterId, "client-requests-groomer", "Ada", "Peluquera");
+        long laterAppointmentId = createAppointment(
+                clientDogId,
+                groomerId,
+                confirmedRequestId,
+                serviceId,
+                REQUEST_DATE.plusDays(3).atTime(12, 0),
+                "COMPLETADA"
+        );
+        long earlierAppointmentId = createAppointment(
+                clientDogId,
+                groomerId,
+                confirmedRequestId,
+                serviceId,
+                REQUEST_DATE.plusDays(3).atTime(10, 0),
+                "CONFIRMADA"
+        );
+        this.jdbcTemplate.update(
+                "UPDATE solicitud_peluqueria SET creada_en = ? WHERE id = ?",
+                LocalDateTime.of(2026, 11, 24, 9, 0),
+                pendingRequestId
+        );
+        this.jdbcTemplate.update(
+                "UPDATE solicitud_peluqueria SET creada_en = ? WHERE id = ?",
+                LocalDateTime.of(2026, 11, 26, 9, 0),
+                confirmedRequestId
+        );
+        this.jdbcTemplate.update(
+                "UPDATE solicitud_peluqueria SET creada_en = ? WHERE id = ?",
+                LocalDateTime.of(2026, 11, 28, 9, 0),
+                rejectedRequestId
+        );
+        long requestCountBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM solicitud_peluqueria",
+                Long.class
+        );
+        long appointmentCountBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cita_peluqueria",
+                Long.class
+        );
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-requests-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].id").value(rejectedRequestId))
+                .andExpect(jsonPath("$[0].dogName").value("Rizo solicitudes"))
+                .andExpect(jsonPath("$[0].serviceNames[0]").value("Baño solicitudes"))
+                .andExpect(jsonPath("$[0].status").value("RECHAZADA"))
+                .andExpect(jsonPath("$[0].appointmentCreated").value(false))
+                .andExpect(jsonPath("$[1].id").value(confirmedRequestId))
+                .andExpect(jsonPath("$[1].status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$[1].appointmentCreated").value(true))
+                .andExpect(jsonPath("$[2].id").value(pendingRequestId))
+                .andExpect(jsonPath("$[2].status").value("SOLICITADA"));
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", confirmedRequestId)
+                        .header("Authorization", basicAuthorization("client-requests-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(confirmedRequestId))
+                .andExpect(jsonPath("$.createdAt").exists())
+                .andExpect(jsonPath("$.requestedDate").value(REQUEST_DATE.plusDays(1).toString()))
+                .andExpect(jsonPath("$.requestedTime").value("10:30:00"))
+                .andExpect(jsonPath("$.notes").value("Aceptada propia"))
+                .andExpect(jsonPath("$.appointments.length()").value(2))
+                .andExpect(jsonPath("$.appointments[0].date").value(REQUEST_DATE.plusDays(3).toString()))
+                .andExpect(jsonPath("$.appointments[0].time").value("10:00:00"))
+                .andExpect(jsonPath("$.appointments[0].status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.appointments[1].time").value("12:00:00"))
+                .andExpect(jsonPath("$.appointments[1].status").value("COMPLETADA"))
+                .andExpect(jsonPath("$.appointments[0].groomerName").doesNotExist())
+                .andExpect(jsonPath("$.appointments[0].location").doesNotExist())
+                .andExpect(jsonPath("$.customerCenterId").doesNotExist())
+                .andExpect(jsonPath("$.rejectionReason").doesNotExist());
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", pendingRequestId)
+                        .header("Authorization", basicAuthorization("client-requests-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLICITADA"))
+                .andExpect(jsonPath("$.appointments.length()").value(0));
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", rejectedRequestId)
+                        .header("Authorization", basicAuthorization("client-requests-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECHAZADA"));
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", internalRequestId)
+                        .header("Authorization", basicAuthorization("client-requests-a")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", confirmedRequestId)
+                        .header("Authorization", basicAuthorization("client-requests-b")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", confirmedRequestId)
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isForbidden());
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", confirmedRequestId))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/0")
+                        .header("Authorization", basicAuthorization("client-requests-a")))
+                .andExpect(status().isBadRequest());
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-requests-b")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(foreignRequestId));
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-requests-empty")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes")
+                        .header("Authorization", basicAuthorization("client-requests-internal")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED"));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                requestCountBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM solicitud_peluqueria", Long.class)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                appointmentCountBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cita_peluqueria", Long.class)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "CONFIRMADA",
+                this.jdbcTemplate.queryForObject(
+                        "SELECT estado FROM solicitud_peluqueria WHERE id = ?",
+                        String.class,
+                        confirmedRequestId
+                )
+        );
+        org.junit.jupiter.api.Assertions.assertNotEquals(earlierAppointmentId, laterAppointmentId);
     }
 
     @Test
@@ -2016,6 +2451,29 @@ class ReceptionGroomingRequestControllerITTest {
                 firstName,
                 lastName,
                 "GA" + UUID.randomUUID().toString().replace("-", "").substring(0, 16),
+                username + "@example.test",
+                username
+        );
+        return this.jdbcTemplate.queryForObject(
+                "SELECT id FROM usuarios WHERE username = ?",
+                Long.class,
+                username
+        );
+    }
+
+    private long createClientUser(long centerId, String username) {
+        this.jdbcTemplate.update("""
+                INSERT INTO usuarios (
+                    centro_id, rol_id, nombre, apellidos, dni, email, username, password_hash, activo, creado_en
+                )
+                SELECT ?, role.id, 'Guardería', 'Cliente', ?, ?, ?, receptionist.password_hash,
+                       TRUE, CURRENT_TIMESTAMP
+                FROM rol role
+                JOIN usuarios receptionist ON receptionist.username = 'recepcionista'
+                WHERE role.nombre = 'TUTOR'
+                """,
+                centerId,
+                "GC" + UUID.randomUUID().toString().replace("-", "").substring(0, 16),
                 username + "@example.test",
                 username
         );

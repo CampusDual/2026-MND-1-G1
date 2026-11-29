@@ -15,6 +15,20 @@ FROM centro propio
 WHERE propio.cif = 'B00000000'
   AND NOT EXISTS (SELECT 1 FROM centro WHERE cif = 'B00000001');
 
+INSERT INTO centro (nombre, tipo, cif, direccion, codigo_postal, localidad, telefono, email, activo)
+SELECT 'Otra Guarderia Cliente Demo', 'CLIENTE', 'B00000003', 'Calle Ficticia 4', '15004',
+       'A Coruna', '981000004', 'otro-cliente@guarderiademo.test', TRUE
+FROM centro propio
+WHERE propio.cif = 'B00000000'
+  AND NOT EXISTS (SELECT 1 FROM centro WHERE cif = 'B00000003');
+
+INSERT INTO centro (nombre, tipo, cif, direccion, codigo_postal, localidad, telefono, email, activo)
+SELECT 'Guarderia Cliente Vacia Demo', 'CLIENTE', 'B00000004', 'Calle Ficticia 5', '15005',
+       'A Coruna', '981000005', 'cliente-vacio@guarderiademo.test', TRUE
+FROM centro propio
+WHERE propio.cif = 'B00000000'
+  AND NOT EXISTS (SELECT 1 FROM centro WHERE cif = 'B00000004');
+
 INSERT INTO usuarios (centro_id, rol_id, nombre, apellidos, dni, email, username, password_hash, activo)
 SELECT c.id, r.id, 'Gerente', 'Demo', 'DEMO-REC-GER', 'gerente@guarderiademo.test',
        'gerente', admin.password_hash, TRUE
@@ -32,6 +46,24 @@ JOIN rol r ON r.nombre = 'TUTOR'
 JOIN usuarios tutor ON tutor.username = 'tutor'
 WHERE c.cif = 'B00000001'
   AND NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'cliente-b2b');
+
+INSERT INTO usuarios (centro_id, rol_id, nombre, apellidos, dni, email, username, password_hash, activo)
+SELECT c.id, r.id, 'Otro Cliente', 'B2B Demo', 'DEMO-B2B-003', 'cliente-b2b-otro@guarderiademo.test',
+       'cliente-b2b-otro', tutor.password_hash, TRUE
+FROM centro c
+JOIN rol r ON r.nombre = 'TUTOR'
+JOIN usuarios tutor ON tutor.username = 'tutor'
+WHERE c.cif = 'B00000003'
+  AND NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'cliente-b2b-otro');
+
+INSERT INTO usuarios (centro_id, rol_id, nombre, apellidos, dni, email, username, password_hash, activo)
+SELECT c.id, r.id, 'Cliente Vacio', 'B2B Demo', 'DEMO-B2B-004', 'cliente-b2b-vacio@guarderiademo.test',
+       'cliente-b2b-vacio', tutor.password_hash, TRUE
+FROM centro c
+JOIN rol r ON r.nombre = 'TUTOR'
+JOIN usuarios tutor ON tutor.username = 'tutor'
+WHERE c.cif = 'B00000004'
+  AND NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'cliente-b2b-vacio');
 
 INSERT INTO tutor (centro_id, nombre, apellidos, dni, email, telefono)
 SELECT c.id, 'Ana', 'Núñez Demo', 'DEMO-REC-01', 'ana.demo@guarderiademo.test', '981000101'

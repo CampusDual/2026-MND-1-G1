@@ -3,6 +3,7 @@ package com.campusdual.cd2026mnd1g1.model.service;
 import com.campusdual.cd2026mnd1g1.api.dto.AssignGroomingAppointmentRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.CancelGroomingAppointmentRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.CreateGroomingAppointmentRequestDto;
+import com.campusdual.cd2026mnd1g1.api.dto.CreateGroomingAppointmentFromRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentPageDto;
@@ -20,15 +21,19 @@ import com.campusdual.cd2026mnd1g1.model.entity.DogEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingAppointmentEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingAppointmentStatus;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingServiceEntity;
+import com.campusdual.cd2026mnd1g1.model.entity.GroomingRequestEntity;
+import com.campusdual.cd2026mnd1g1.model.entity.GroomingRequestStatus;
 import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentAssignmentConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentManagementConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.OperationalUserNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
+import com.campusdual.cd2026mnd1g1.model.exception.GroomingRequestTransitionConflictException;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentServiceNameProjection;
 import com.campusdual.cd2026mnd1g1.model.repository.DogRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingServiceRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.GroomingRequestRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -58,17 +63,20 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
     private final GroomingAppointmentRepository appointmentRepository;
     private final DogRepository dogRepository;
     private final GroomingServiceRepository serviceRepository;
+    private final GroomingRequestRepository requestRepository;
 
     public ReceptionGroomingAppointmentServiceImpl(
             UserRepository userRepository,
             GroomingAppointmentRepository appointmentRepository,
             DogRepository dogRepository,
-            GroomingServiceRepository serviceRepository
+            GroomingServiceRepository serviceRepository,
+            GroomingRequestRepository requestRepository
     ) {
         this.userRepository = userRepository;
         this.appointmentRepository = appointmentRepository;
         this.dogRepository = dogRepository;
         this.serviceRepository = serviceRepository;
+        this.requestRepository = requestRepository;
     }
 
     @Override
@@ -148,6 +156,62 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         appointment.setServices(new LinkedHashSet<>(List.of(groomingService)));
         GroomingAppointmentEntity saved = this.appointmentRepository.saveAndFlush(appointment);
         return toDetailDto(saved, List.of(groomingService.getName()));
+    }
+
+    @Override
+    @Transactional
+    public GroomingAppointmentDetailDto createAppointmentFromRequest(
+            Long requestId,
+            CreateGroomingAppointmentFromRequestDto request,
+            String username
+    ) {
+        validateAppointmentFromRequest(requestId, request);
+        UserEntity receptionist = findActiveReceptionist(username);
+        validateReceptionCenter(receptionist);
+        Long centerId = receptionist.getCenter().getId();
+        GroomingRequestEntity groomingRequest = this.requestRepository.findVisibleClientRequestForUpdate(
+                        requestId,
+                        centerId,
+                        CenterType.CLIENTE
+                )
+                .orElseThrow(() -> new ResourceNotFoundException("No existe la solicitud B2B indicada"));
+        if (groomingRequest.getStatus() != GroomingRequestStatus.SOLICITADA) {
+            throw new GroomingRequestTransitionConflictException(
+                    "La solicitud ya no está pendiente de crear una cita"
+            );
+        }
+        if (groomingRequest.getDog() == null
+                || !Boolean.TRUE.equals(groomingRequest.getDog().getActive())
+                || !Boolean.TRUE.equals(groomingRequest.getCustomerCenter().getActive())
+                || groomingRequest.getServices().isEmpty()
+                || groomingRequest.getServices().stream().anyMatch(service ->
+                        !Boolean.TRUE.equals(service.getActive())
+                                || service.getCenter() == null
+                                || !centerId.equals(service.getCenter().getId()))) {
+            throw new ResourceNotFoundException(
+                    "El perro, la guardería o los servicios de la solicitud ya no están disponibles"
+            );
+        }
+
+        GroomingAppointmentEntity appointment = new GroomingAppointmentEntity();
+        appointment.setDog(groomingRequest.getDog());
+        appointment.setRequest(groomingRequest);
+        appointment.setCreatedBy(receptionist);
+        appointment.setStartAt(LocalDateTime.of(request.date(), request.time()));
+        appointment.setDurationMinutes(groomingRequest.getServices().stream()
+                .mapToInt(GroomingServiceEntity::getDurationMinutes)
+                .sum());
+        appointment.setStatus(GroomingAppointmentStatus.PENDIENTE_ASIGNACION);
+        appointment.setNotes(normalizeNotes(request.notes()));
+        appointment.setServices(new LinkedHashSet<>(groomingRequest.getServices()));
+
+        GroomingAppointmentEntity saved = this.appointmentRepository.saveAndFlush(appointment);
+        groomingRequest.setStatus(GroomingRequestStatus.CONFIRMADA);
+        this.requestRepository.saveAndFlush(groomingRequest);
+
+        List<String> serviceNames = findServiceNames(List.of(saved), centerId)
+                .getOrDefault(saved.getId(), List.of());
+        return toDetailDto(saved, serviceNames);
     }
 
     @Override
@@ -492,6 +556,19 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
                 || request.serviceId() == null || request.serviceId() < 0
                 || request.date() == null || request.time() == null) {
             throw new IllegalArgumentException("Perro, servicio, fecha y hora son obligatorios");
+        }
+        if (request.notes() != null && request.notes().length() > 2000) {
+            throw new IllegalArgumentException("Las observaciones no pueden superar 2000 caracteres");
+        }
+    }
+
+    private void validateAppointmentFromRequest(
+            Long requestId,
+            CreateGroomingAppointmentFromRequestDto request
+    ) {
+        if (requestId == null || requestId < 1 || request == null
+                || request.date() == null || request.time() == null) {
+            throw new IllegalArgumentException("Solicitud, fecha y hora son obligatorias");
         }
         if (request.notes() != null && request.notes().length() > 2000) {
             throw new IllegalArgumentException("Las observaciones no pueden superar 2000 caracteres");

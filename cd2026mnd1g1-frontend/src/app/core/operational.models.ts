@@ -254,6 +254,47 @@ export interface GroomingServiceCompletion {
   status: 'COMPLETADA';
 }
 
+export interface ClientGroomingService {
+  id: number;
+  name: string;
+  durationMinutes: number;
+}
+
+export interface ClientGroomingDog {
+  id: number;
+  name: string;
+}
+
+export interface ClientGroomingRequest {
+  id: number;
+  createdAt: string;
+  dogName: string;
+  serviceNames: string[];
+  status: GroomingRequestStatus;
+  appointmentCreated: boolean;
+}
+
+export interface ClientGroomingAppointment {
+  date: string;
+  time: string;
+  status: GroomingAppointmentStatus;
+}
+
+export interface ClientGroomingRequestDetail extends ClientGroomingRequest {
+  requestedDate: string;
+  requestedTime: string | null;
+  notes: string | null;
+  appointments: ClientGroomingAppointment[];
+}
+
+export interface CreateClientGroomingRequest {
+  serviceId: number;
+  dogId: number;
+  date: string;
+  time: string | null;
+  notes: string | null;
+}
+
 export interface GroomerDogGroomingProfile {
   dogName: string;
   coatType: string | null;
@@ -283,6 +324,12 @@ export interface GroomingServiceOption {
 export interface CreateGroomingAppointmentRequest {
   dogId: number;
   serviceId: number;
+  date: string;
+  time: string;
+  notes: string | null;
+}
+
+export interface CreateGroomingAppointmentFromRequest {
   date: string;
   time: string;
   notes: string | null;

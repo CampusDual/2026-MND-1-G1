@@ -9,6 +9,9 @@ public class UserDto {
     private String username;
     private Boolean enabled;
     private Set<String> roles = new HashSet<>();
+    private Long centerId;
+    private String centerName;
+    private String centerType;
 
     public UserDto() {
     }
@@ -20,6 +23,21 @@ public class UserDto {
         if (roles != null) {
             this.roles = new HashSet<>(roles);
         }
+    }
+
+    public UserDto(
+            Long id,
+            String username,
+            Boolean enabled,
+            Set<String> roles,
+            Long centerId,
+            String centerName,
+            String centerType
+    ) {
+        this(id, username, enabled, roles);
+        this.centerId = centerId;
+        this.centerName = centerName;
+        this.centerType = centerType;
     }
 
     public Long getId() {
@@ -53,5 +71,11 @@ public class UserDto {
     public void setRoles(Set<String> roles) {
         this.roles = roles == null ? new HashSet<>() : new HashSet<>(roles);
     }
-}
 
+    public Long getCenterId() { return centerId; }
+    public void setCenterId(Long centerId) { this.centerId = centerId; }
+    public String getCenterName() { return centerName; }
+    public void setCenterName(String centerName) { this.centerName = centerName; }
+    public String getCenterType() { return centerType; }
+    public void setCenterType(String centerType) { this.centerType = centerType; }
+}

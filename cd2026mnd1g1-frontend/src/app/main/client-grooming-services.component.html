@@ -1,0 +1,126 @@
+<main class="client-services-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/servicios-peluqueria" aria-label="PawCare, servicios de peluquería">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Guardería cliente</strong></span>
+    </a>
+    <a class="nav-link" routerLink="/mis-solicitudes">Mis solicitudes</a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+    <h1>Servicios disponibles</h1>
+
+    @if (hasAccessError) {
+      <section class="state-card error" role="alert">
+        <h2>Sección no autorizada</h2>
+        <p>Solo una guardería cliente puede solicitar servicios de peluquería.</p>
+      </section>
+    } @else if (configurationMessage) {
+      <section class="state-card error" role="alert">
+        <h2>Cuenta sin configurar</h2>
+        <p>{{ configurationMessage }}</p>
+      </section>
+    } @else if (loading) {
+      <div class="state-card" role="status">Cargando servicios disponibles...</div>
+    } @else if (errorMessage && !selectedService) {
+      <section class="state-card error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+      </section>
+    } @else {
+      @if (successRequest) {
+        <section class="success-card" role="status">
+          <h2>Solicitud creada</h2>
+          <p>La solicitud queda pendiente de revisión por recepción.</p>
+          <p><strong>Perro:</strong> {{ successRequest.dogName }}</p>
+          <p><strong>Servicio:</strong> {{ successRequest.serviceNames.join(', ') }}</p>
+          <p><strong>Fecha propuesta:</strong> {{ successRequest.requestedDate }}
+            @if (successRequest.requestedTime) { · {{ successRequest.requestedTime.slice(0, 5) }} }</p>
+          <p><strong>Estado:</strong> SOLICITADA</p>
+          <button class="secondary-button" type="button" (click)="closeDetail()">Volver al catálogo</button>
+        </section>
+      } @else if (selectedService) {
+        <article class="detail-card">
+          <button class="back-button" type="button" (click)="closeDetail()">← Volver al catálogo</button>
+          <h2>{{ selectedService.name }}</h2>
+          <p>Duración estimada: {{ selectedService.durationMinutes }} minutos</p>
+
+          @if (loadingDetail) {
+            <p role="status">Cargando detalle...</p>
+          } @else if (dogs.length === 0) {
+            <section class="state-card empty-state">
+              <h3>No hay perros elegibles</h3>
+              <p>No hay perros activos registrados en tu guardería cliente.</p>
+            </section>
+          } @else if (!reviewing) {
+            <h3>Solicitar cita</h3>
+            <label>
+              Perro
+              <select [(ngModel)]="selectedDogId" name="dogId">
+                <option [ngValue]="null">Selecciona un perro</option>
+                @for (dog of dogs; track dog.id) {
+                  <option [ngValue]="dog.id">{{ dog.name }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              Fecha propuesta
+              <input type="date" [(ngModel)]="proposedDate" name="date">
+            </label>
+            <label>
+              Hora propuesta <span>(opcional)</span>
+              <input type="time" [(ngModel)]="proposedTime" name="time">
+            </label>
+            <label>
+              Observaciones <span>(opcional)</span>
+              <textarea [(ngModel)]="notes" name="notes" maxlength="2000" rows="4"></textarea>
+              <small>{{ notes.length }}/2000 caracteres</small>
+            </label>
+            @if (errorMessage) {
+              <p class="error-message" role="alert">{{ errorMessage }}</p>
+            }
+            <button class="primary-button" type="button" (click)="beginReview()">Revisar solicitud</button>
+          } @else {
+            <section class="confirmation-card" role="alertdialog" aria-modal="true" aria-label="Confirmar solicitud">
+              <h3>Confirma la solicitud</h3>
+              <p><strong>Servicio:</strong> {{ selectedService.name }}</p>
+              <p><strong>Perro:</strong> {{ dogName(selectedDogId) }}</p>
+              <p><strong>Fecha propuesta:</strong> {{ proposedDate }}
+                @if (proposedTime) { · {{ proposedTime }} }</p>
+              <p><strong>Observaciones:</strong> {{ notes.trim() || 'Sin observaciones' }}</p>
+              <p><strong>Estado inicial:</strong> SOLICITADA</p>
+              @if (errorMessage) {
+                <p class="error-message" role="alert">{{ errorMessage }}</p>
+              }
+              <button class="primary-button" type="button" [disabled]="submitInProgress" (click)="confirmRequest()">
+                {{ submitInProgress ? 'Enviando...' : 'Confirmar solicitud' }}
+              </button>
+              <button class="secondary-button" type="button" [disabled]="submitInProgress" (click)="cancelReview()">
+                Volver sin guardar
+              </button>
+            </section>
+          }
+        </article>
+      } @else if (services.length === 0) {
+        <section class="state-card empty-state">
+          <h2>No hay servicios disponibles</h2>
+          <p>No hay servicios activos de peluquería en este momento.</p>
+        </section>
+      } @else {
+        <section class="service-grid" aria-label="Catálogo de servicios">
+          @for (service of services; track service.id) {
+            <article class="service-card">
+              <h2>{{ service.name }}</h2>
+              <p>Duración estimada: {{ service.durationMinutes }} minutos</p>
+              <button class="detail-button" type="button" (click)="openService(service)">
+                Ver detalle y solicitar
+              </button>
+            </article>
+          }
+        </section>
+      }
+    }
+  </section>
+</main>

@@ -1084,6 +1084,48 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/recepcion/citas-peluqueria/desde-solicitud/{requestId}:
+    post:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Crea una cita B2B y confirma atómicamente la solicitud
+      description: >
+        Solo Recepcionista. La solicitud debe estar pendiente, pertenecer al centro
+        autenticado y ser de una guardería cliente. Perro y todos los servicios se obtienen
+        de la solicitud, no del cuerpo. En una transacción crea la cita enlazada en estado
+        PENDIENTE_ASIGNACION y confirma la solicitud; si falla, no persiste ninguno de los
+        dos cambios. La cita queda sin peluquero ni modalidad. La validación de franjas
+        bloqueadas queda pendiente de la Entrega 32.
+      operationId: createReceptionGroomingAppointmentFromRequest
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroomingAppointmentFromRequestDto'
+      responses:
+        '201':
+          description: Cita enlazada creada; Location apunta al detalle de la cita.
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroomingAppointmentDetailDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria/perros:
     get:
       security:
@@ -1318,6 +1360,201 @@ paths:
                 error: Conflict
                 code: GROOMER_ACCOUNT_NOT_CONFIGURED
                 message: La cuenta de peluquero no está vinculada a un centro interno activo
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/servicios:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Lista servicios activos para una guardería cliente
+      description: >
+        Solo una cuenta TUTOR vinculada a una guardería cliente activa. Devuelve servicios
+        activos de centros proveedores internos activos, ordenados por nombre.
+        No incluye servicios dados de baja ni datos de otras relaciones operativas.
+      operationId: listClientGroomingServices
+      responses:
+        '200':
+          description: Catálogo disponible; la lista puede estar vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClientGroomingServiceDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo operativo válido a una guardería cliente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: '2026-11-29T15:00:00Z'
+                status: 409
+                error: Conflict
+                code: CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED
+                message: La cuenta no está vinculada a una guardería cliente activa
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/servicios/{id}:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Consulta el detalle de un servicio disponible
+      operationId: getClientGroomingService
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: Detalle del servicio activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientGroomingServiceDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/perros:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Lista perros activos de la guardería cliente autenticada
+      operationId: listClientGroomingDogs
+      responses:
+        '200':
+          description: Perros elegibles; la lista puede estar vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClientGroomingDogDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/solicitudes:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Lista las solicitudes de la guardería cliente autenticada
+      description: >
+        Devuelve exclusivamente las solicitudes de la guardería asociada a la identidad
+        autenticada, ordenadas por fecha de creación descendente. No modifica datos.
+      operationId: listMyClientGroomingRequests
+      responses:
+        '200':
+          description: Solicitudes propias; la lista puede estar vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClientGroomingRequestDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo operativo válido a una guardería cliente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: '2026-11-29T15:00:00Z'
+                status: 409
+                error: Conflict
+                code: CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED
+                message: La cuenta no está vinculada a una guardería cliente activa
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    post:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Crea una solicitud de cita B2B
+      description: >
+        Solo una guardería cliente autenticada. Crea una solicitud SOLICITADA para
+        un servicio activo y un perro activo propio. No crea una cita ni permite enviar
+        guardería, centro, estado, peluquero ni datos de auditoría.
+      operationId: createClientGroomingRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClientGroomingRequestDto'
+      responses:
+        '201':
+          description: Solicitud creada y pendiente de revisión por recepción.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroomingRequestDetailDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/solicitudes/{id}:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Consulta el detalle de una solicitud propia
+      description: >
+        Solo devuelve solicitudes de la guardería cliente autenticada. Una solicitud
+        ajena o interna se trata como no encontrada. El detalle incluye únicamente los
+        campos del portal y, si existen, las citas enlazadas ordenadas por fecha.
+      operationId: getMyClientGroomingRequest
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: Detalle de una solicitud propia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientGroomingRequestDetailDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo operativo válido a una guardería cliente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: '2026-11-29T15:00:00Z'
+                status: 409
+                error: Conflict
+                code: CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED
+                message: La cuenta no está vinculada a una guardería cliente activa
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria/servicios:
@@ -1681,9 +1918,10 @@ paths:
       summary: Confirma una solicitud de peluquería pendiente
       description: >
         Solo Recepcionista, Admin y Gerente. El centro se deriva del usuario autenticado.
-        Solo cambia SOLICITADA a CONFIRMADA. No acepta cuerpo ni modifica otros campos,
-        crea citas, asigna peluquero o envía notificaciones. Una solicitud fuera del ámbito
-        responde como no encontrada; un estado distinto de SOLICITADA responde como conflicto.
+        Esta transición directa se conserva para solicitudes internas legadas. Las solicitudes
+        B2B deben confirmarse creando la cita mediante
+        POST /api/recepcion/citas-peluqueria/desde-solicitud/{requestId}; este endpoint
+        devuelve conflicto para solicitudes B2B. No envía notificaciones.
       operationId: confirmReceptionGroomingRequest
       parameters:
         - in: path
@@ -1692,7 +1930,7 @@ paths:
           schema: { type: integer, format: int64, minimum: 0 }
       responses:
         '200':
-          description: Solicitud confirmada; se devuelve su detalle actualizado.
+          description: Solicitud interna confirmada; se devuelve su detalle actualizado.
           content:
             application/json:
               schema:
@@ -1702,7 +1940,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: La solicitud ya no está pendiente.
+          description: La solicitud ya no está pendiente o requiere crear cita B2B.
           content:
             application/json:
               schema:
@@ -3548,6 +3786,77 @@ components:
       properties:
         id: { type: integer, format: int64, minimum: 0 }
         name: { type: string, minLength: 1, maxLength: 120 }
+    ClientGroomingServiceDto:
+      type: object
+      required: [id, name, durationMinutes]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        durationMinutes: { type: integer, minimum: 1 }
+    ClientGroomingDogDto:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+    ClientGroomingRequestDto:
+      type: object
+      required: [id, createdAt, dogName, serviceNames, status, appointmentCreated]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        serviceNames:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 120 }
+        status:
+          type: string
+          enum: [SOLICITADA, CONFIRMADA, RECHAZADA, COMPLETADA, CANCELADA]
+        appointmentCreated: { type: boolean }
+    ClientGroomingAppointmentDto:
+      type: object
+      required: [date, time, status]
+      additionalProperties: false
+      properties:
+        date: { type: string, format: date }
+        time: { type: string, format: time }
+        status:
+          type: string
+          enum: [PENDIENTE_ASIGNACION, SOLICITADA, CONFIRMADA, COMPLETADA, CANCELADA]
+    ClientGroomingRequestDetailDto:
+      type: object
+      required: [id, createdAt, dogName, serviceNames, requestedDate, status, appointments]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        serviceNames:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 120 }
+        requestedDate: { type: string, format: date }
+        requestedTime: { type: string, format: time, nullable: true }
+        notes: { type: string, nullable: true, maxLength: 2000 }
+        status:
+          type: string
+          enum: [SOLICITADA, CONFIRMADA, RECHAZADA, COMPLETADA, CANCELADA]
+        appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientGroomingAppointmentDto'
+    CreateClientGroomingRequestDto:
+      type: object
+      additionalProperties: false
+      required: [serviceId, dogId, date]
+      properties:
+        serviceId: { type: integer, format: int64, minimum: 1 }
+        dogId: { type: integer, format: int64, minimum: 1 }
+        date: { type: string, format: date }
+        time: { type: string, format: time, nullable: true }
+        notes: { type: string, nullable: true, maxLength: 2000 }
     CreateGroomingAppointmentRequestDto:
       type: object
       additionalProperties: false
@@ -3555,6 +3864,14 @@ components:
       properties:
         dogId: { type: integer, format: int64, minimum: 0 }
         serviceId: { type: integer, format: int64, minimum: 0 }
+        date: { type: string, format: date }
+        time: { type: string, format: time }
+        notes: { type: string, nullable: true, maxLength: 2000 }
+    CreateGroomingAppointmentFromRequestDto:
+      type: object
+      additionalProperties: false
+      required: [date, time]
+      properties:
         date: { type: string, format: date }
         time: { type: string, format: time }
         notes: { type: string, nullable: true, maxLength: 2000 }
@@ -4261,6 +4578,9 @@ components:
             minLength: 1
             maxLength: 80
             example: ROLE_ADMIN
+        centerId: { type: integer, format: int64, nullable: true }
+        centerName: { type: string, nullable: true, maxLength: 120 }
+        centerType: { type: string, enum: [PROPIA, CLIENTE], nullable: true }
     UserUpsertRequestDto:
       type: object
       required:
@@ -4370,6 +4690,7 @@ components:
             - TUTOR_ACCOUNT_INCONSISTENT
             - GROOMER_ACCOUNT_NOT_CONFIGURED
             - GROOMING_APPOINTMENT_NOT_FINALIZABLE
+            - CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED
         currentStatus:
           allOf:
             - $ref: '#/components/schemas/GroomingAppointmentStatusDto'

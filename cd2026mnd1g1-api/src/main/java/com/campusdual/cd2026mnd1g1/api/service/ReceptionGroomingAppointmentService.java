@@ -3,6 +3,7 @@ package com.campusdual.cd2026mnd1g1.api.service;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentPageDto;
 import com.campusdual.cd2026mnd1g1.api.dto.CreateGroomingAppointmentRequestDto;
+import com.campusdual.cd2026mnd1g1.api.dto.CreateGroomingAppointmentFromRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.AssignGroomingAppointmentRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.CancelGroomingAppointmentRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.RescheduleGroomingAppointmentRequestDto;
@@ -48,6 +49,20 @@ public interface ReceptionGroomingAppointmentService {
      * @return detalle persistido de la cita
      */
     GroomingAppointmentDetailDto createAppointment(CreateGroomingAppointmentRequestDto request, String username);
+
+    /**
+     * Crea una cita B2B y confirma su solicitud en una única transacción.
+     *
+     * @param requestId identificador de solicitud pendiente
+     * @param request fecha, hora y observaciones de la cita
+     * @param username usuario autenticado
+     * @return cita creada y solicitud confirmada
+     */
+    GroomingAppointmentDetailDto createAppointmentFromRequest(
+            Long requestId,
+            CreateGroomingAppointmentFromRequestDto request,
+            String username
+    );
 
     /**
      * Busca citas limitadas al centro del usuario autenticado.

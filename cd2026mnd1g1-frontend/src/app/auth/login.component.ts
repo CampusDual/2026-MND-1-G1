@@ -72,6 +72,10 @@ export class LoginComponent {
       return '/mis-perros-hoy';
     }
     if (this.authService.hasRole('TUTOR')) {
+      const user = this.authService.getCurrentUser();
+      if (user?.centerType === 'CLIENTE') {
+        return '/servicios-peluqueria';
+      }
       return '/mis-perros';
     }
     if (this.authService.hasRole('PELUQUERO')) {

@@ -1,0 +1,79 @@
+<main class="client-request-detail-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/servicios-peluqueria" aria-label="PawCare, guardería cliente">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Guardería cliente</strong></span>
+    </a>
+    <a class="nav-link" routerLink="/mis-solicitudes">Mis solicitudes</a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    <a class="back-link" routerLink="/mis-solicitudes">← Volver a mis solicitudes</a>
+    @if (isLoading) {
+      <div class="state-card" role="status">Cargando el detalle de la solicitud...</div>
+    } @else if (hasAccessError) {
+      <div class="state-card error" role="alert">Tu cuenta no tiene permiso para consultar esta solicitud.</div>
+    } @else if (configurationMessage) {
+      <div class="state-card error" role="alert">{{ configurationMessage }}</div>
+    } @else if (errorMessage) {
+      <section class="state-card error" role="alert">
+        <p>{{ errorMessage }}</p>
+        @if (errorMessage.includes('No se pudo')) {
+          <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+        }
+      </section>
+    } @else {
+      @if (request; as item) {
+      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+      <h1>Solicitud #{{ item.id }}</h1>
+
+      <section class="detail-card">
+        <h2>Estado de la solicitud</h2>
+        <p><span class="status-badge" [class]="`status-${item.status.toLowerCase()}`">
+          {{ requestStatusLabel(item.status) }}
+        </span></p>
+        <dl>
+          <div><dt>Fecha de solicitud</dt><dd>{{ formatDate(item.createdAt.slice(0, 10)) }}</dd></div>
+          <div>
+            <dt>Fecha propuesta</dt>
+            <dd>{{ formatDate(item.requestedDate) }}
+              @if (item.requestedTime) { · {{ item.requestedTime.slice(0, 5) }} }
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="detail-card">
+        <h2>Perro y servicio</h2>
+        <dl>
+          <div><dt>Perro</dt><dd>{{ item.dogName }}</dd></div>
+          <div><dt>Servicio(s)</dt><dd>{{ item.serviceNames.join(', ') }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="detail-card">
+        <h2>Observaciones</h2>
+        <p class="notes">{{ item.notes || 'Sin observaciones.' }}</p>
+      </section>
+
+      @if (item.appointments.length > 0) {
+        <section class="detail-card">
+          <h2>Citas enlazadas</h2>
+          @for (appointment of item.appointments; track $index) {
+            <article class="appointment-card">
+              <p><strong>Fecha y hora:</strong> {{ formatDate(appointment.date) }} · {{ appointment.time.slice(0, 5) }}</p>
+              <p><strong>Estado de la cita:</strong> {{ appointmentStatusLabel(appointment.status) }}</p>
+            </article>
+          }
+        </section>
+      } @else if (item.status === 'CONFIRMADA') {
+        <section class="state-card">
+          <h2>Cita pendiente de enlace</h2>
+          <p>La solicitud figura aceptada, pero todavía no hay una cita enlazada registrada.</p>
+        </section>
+      }
+      }
+    }
+  </section>
+</main>

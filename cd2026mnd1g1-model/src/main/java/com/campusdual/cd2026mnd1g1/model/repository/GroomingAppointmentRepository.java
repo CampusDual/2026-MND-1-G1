@@ -21,6 +21,17 @@ import java.util.Collection;
 @Repository
 public interface GroomingAppointmentRepository extends JpaRepository<GroomingAppointmentEntity, Long> {
 
+    @EntityGraph(attributePaths = {"request", "request.dog", "dog"})
+    @Query("""
+            SELECT appointment FROM GroomingAppointmentEntity appointment
+            JOIN appointment.request request
+            WHERE request.id IN :requestIds
+            ORDER BY appointment.startAt, appointment.id
+            """)
+    List<GroomingAppointmentEntity> findLinkedClientAppointments(
+            @Param("requestIds") Collection<Long> requestIds
+    );
+
     @EntityGraph(attributePaths = {
             "dog", "dog.tutor", "dog.center", "groomer", "groomer.center", "request",
             "request.customerCenter", "request.dog"

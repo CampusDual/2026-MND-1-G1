@@ -32,8 +32,9 @@ export class GroomerAgendaComponent implements OnInit {
   isLoadingAgenda: boolean = false;
   hasAccessError: boolean = false;
   errorMessage: string = '';
-  private returnTo: 'create' | 'appointment' | 'assignment' | 'reschedule' | 'list' = 'list';
+  private returnTo: 'create' | 'create-request' | 'appointment' | 'assignment' | 'reschedule' | 'list' = 'list';
   private sourceAppointmentId: number | null = null;
+  private sourceRequestId: number | null = null;
 
   constructor(
     private readonly authService: AuthService,
@@ -46,6 +47,7 @@ export class GroomerAgendaComponent implements OnInit {
     this.date = this.route.snapshot.queryParamMap.get('date') || this.localDate();
     this.returnTo = this.readReturnTo(this.route.snapshot.queryParamMap.get('returnTo'));
     this.sourceAppointmentId = this.readId(this.route.snapshot.queryParamMap.get('sourceAppointmentId'));
+    this.sourceRequestId = this.readId(this.route.snapshot.queryParamMap.get('sourceRequestId'));
     const requestedGroomerId: number | null = this.readId(
       this.route.snapshot.queryParamMap.get('groomerId')
     );
@@ -82,7 +84,8 @@ export class GroomerAgendaComponent implements OnInit {
         agendaGroomerId: this.selectedGroomerId,
         agendaDate: this.date,
         returnTo: this.returnTo,
-        sourceAppointmentId: this.sourceAppointmentId
+        sourceAppointmentId: this.sourceAppointmentId,
+        sourceRequestId: this.sourceRequestId
       }
     });
   }
@@ -95,6 +98,12 @@ export class GroomerAgendaComponent implements OnInit {
     }
     if (this.returnTo === 'create') {
       this.router.navigate(['/citas-peluqueria/nueva']);
+      return;
+    }
+    if (this.returnTo === 'create-request' && this.sourceRequestId !== null) {
+      this.router.navigate(['/citas-peluqueria/nueva'], {
+        queryParams: { solicitudId: this.sourceRequestId }
+      });
       return;
     }
     this.router.navigate(['/citas-peluqueria']);
@@ -174,8 +183,11 @@ export class GroomerAgendaComponent implements OnInit {
       : message;
   }
 
-  private readReturnTo(value: string | null): 'create' | 'appointment' | 'assignment' | 'reschedule' | 'list' {
-    if (value === 'create' || value === 'appointment' || value === 'assignment' || value === 'reschedule') {
+  private readReturnTo(
+    value: string | null
+  ): 'create' | 'create-request' | 'appointment' | 'assignment' | 'reschedule' | 'list' {
+    if (value === 'create' || value === 'create-request' || value === 'appointment'
+        || value === 'assignment' || value === 'reschedule') {
       return value;
     }
     return 'list';

@@ -52,6 +52,9 @@ public class GroomingRequestEntity {
     @Column(name = "notas", length = 2000)
     private String notes;
 
+    @Column(name = "modalidad", nullable = false, length = 20)
+    private String location = "EN_INSTALACIONES";
+
     @Column(name = "creada_en", nullable = false)
     private LocalDateTime createdAt;
 
@@ -77,6 +80,8 @@ public class GroomingRequestEntity {
     public void setStatus(GroomingRequestStatus status) { this.status = status; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public Set<GroomingServiceEntity> getServices() { return services; }

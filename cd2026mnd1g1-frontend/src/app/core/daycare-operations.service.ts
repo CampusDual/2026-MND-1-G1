@@ -32,6 +32,7 @@ import {
   GroomingAppointmentStatus,
   GroomingAppointmentDetail,
   CreateGroomingAppointmentRequest,
+  CreateGroomingAppointmentFromRequest,
   AssignGroomingAppointmentRequest,
   CancelGroomingAppointmentRequest,
   GroomingDogOptionPage,
@@ -50,6 +51,11 @@ import {
   GroomingRequestDetail,
   GroomingRequestPage,
   GroomingRequestStatus,
+  ClientGroomingService,
+  ClientGroomingDog,
+  ClientGroomingRequest,
+  ClientGroomingRequestDetail,
+  CreateClientGroomingRequest,
   Incident,
   IncidentSeverity,
   Tutor,
@@ -359,6 +365,17 @@ export class DaycareOperationsService {
     });
   }
 
+  createReceptionGroomingAppointmentFromRequest(
+    requestId: number,
+    request: CreateGroomingAppointmentFromRequest
+  ): Observable<GroomingAppointmentDetail> {
+    return this.http.post<GroomingAppointmentDetail>(
+      `${this.groomingAppointmentsPath}/desde-solicitud/${requestId}`,
+      request,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
   assignReceptionGroomingAppointment(
     appointmentId: number,
     request: AssignGroomingAppointmentRequest
@@ -434,6 +451,48 @@ export class DaycareOperationsService {
   getMyAssignedDogGroomingProfile(appointmentId: number): Observable<GroomerDogGroomingProfile> {
     return this.http.get<GroomerDogGroomingProfile>(
       `/api/peluquero/servicios/${appointmentId}/ficha`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getClientGroomingServices(): Observable<ClientGroomingService[]> {
+    return this.http.get<ClientGroomingService[]>('/api/guarderia-cliente/servicios', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getClientGroomingService(serviceId: number): Observable<ClientGroomingService> {
+    return this.http.get<ClientGroomingService>(
+      `/api/guarderia-cliente/servicios/${serviceId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getClientGroomingDogs(): Observable<ClientGroomingDog[]> {
+    return this.http.get<ClientGroomingDog[]>('/api/guarderia-cliente/perros', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getMyClientGroomingRequests(): Observable<ClientGroomingRequest[]> {
+    return this.http.get<ClientGroomingRequest[]>('/api/guarderia-cliente/solicitudes', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getMyClientGroomingRequest(requestId: number): Observable<ClientGroomingRequestDetail> {
+    return this.http.get<ClientGroomingRequestDetail>(
+      `/api/guarderia-cliente/solicitudes/${requestId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  createClientGroomingRequest(
+    request: CreateClientGroomingRequest
+  ): Observable<GroomingRequestDetail> {
+    return this.http.post<GroomingRequestDetail>(
+      '/api/guarderia-cliente/solicitudes',
+      request,
       { headers: this.getAuthHeaders() }
     );
   }

@@ -145,6 +145,12 @@ public class ReceptionGroomingRequestServiceImpl implements ReceptionGroomingReq
                     "Solo se pueden confirmar o rechazar solicitudes pendientes"
             );
         }
+        if (targetStatus == GroomingRequestStatus.CONFIRMADA
+                && request.getDog().getCenter().getType() == CenterType.CLIENTE) {
+            throw new GroomingRequestTransitionConflictException(
+                    "Las solicitudes B2B se confirman al crear y guardar su cita"
+            );
+        }
         request.setStatus(targetStatus);
         this.groomingRequestRepository.saveAndFlush(request);
         List<String> services = findServiceNames(List.of(request), user.getCenter().getId())

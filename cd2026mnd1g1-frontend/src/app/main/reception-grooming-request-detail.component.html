@@ -69,14 +69,20 @@
 
       @if (item.status === 'SOLICITADA') {
         <section class="decision-actions" aria-label="Decidir solicitud">
-          <button class="confirm-button" type="button" [disabled]="isSubmitting"
-                  (click)="askForDecision('CONFIRMAR')">Confirmar</button>
+          @if (item.origin === 'B2B') {
+            <button class="confirm-button" type="button" (click)="startAppointmentCreation()">
+              Aceptar y crear cita
+            </button>
+          } @else {
+            <button class="confirm-button" type="button" [disabled]="isSubmitting"
+                    (click)="askForDecision('CONFIRMAR')">Confirmar</button>
+          }
           <button class="reject-button" type="button" [disabled]="isSubmitting"
                   (click)="askForDecision('RECHAZAR')">Rechazar</button>
         </section>
       }
 
-      @if (pendingAction) {
+      @if (pendingAction && !(pendingAction === 'CONFIRMAR' && item.origin === 'B2B')) {
         <section class="decision-confirmation" role="alertdialog" aria-modal="true"
                  aria-labelledby="decision-title" aria-describedby="decision-description">
           <h2 id="decision-title">{{ pendingAction === 'CONFIRMAR' ? 'Confirmar solicitud' : 'Rechazar solicitud' }}</h2>

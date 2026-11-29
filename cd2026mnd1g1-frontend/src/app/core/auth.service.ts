@@ -7,6 +7,9 @@ export interface AuthenticatedUser {
   username: string;
   enabled: boolean;
   roles: string[];
+  centerId: number | null;
+  centerName: string | null;
+  centerType: 'PROPIA' | 'CLIENTE' | null;
 }
 
 /**
@@ -141,6 +144,10 @@ export class AuthService {
       && typeof user['username'] === 'string'
       && typeof user['enabled'] === 'boolean'
       && Array.isArray(user['roles'])
-      && user['roles'].every((role: unknown) => typeof role === 'string');
+      && user['roles'].every((role: unknown) => typeof role === 'string')
+      && (user['centerId'] === null || user['centerId'] === undefined || typeof user['centerId'] === 'number')
+      && (user['centerName'] === null || user['centerName'] === undefined || typeof user['centerName'] === 'string')
+      && (user['centerType'] === null || user['centerType'] === undefined
+          || user['centerType'] === 'PROPIA' || user['centerType'] === 'CLIENTE');
   }
 }

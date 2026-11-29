@@ -20,6 +20,37 @@ import java.util.Optional;
 @Repository
 public interface GroomingRequestRepository extends JpaRepository<GroomingRequestEntity, Long> {
 
+    @EntityGraph(attributePaths = {"dog", "services"})
+    @Query("""
+            SELECT DISTINCT request FROM GroomingRequestEntity request
+            JOIN request.dog dog
+            JOIN request.services service
+            WHERE request.customerCenter.id = :centerId
+              AND dog.center.id = :centerId
+              AND dog.center.type = :clientType
+            ORDER BY request.createdAt DESC, request.id DESC
+            """)
+    List<GroomingRequestEntity> findClientRequests(
+            @Param("centerId") Long centerId,
+            @Param("clientType") CenterType clientType
+    );
+
+    @EntityGraph(attributePaths = {"dog", "services"})
+    @Query("""
+            SELECT DISTINCT request FROM GroomingRequestEntity request
+            JOIN request.dog dog
+            JOIN request.services service
+            WHERE request.id = :requestId
+              AND request.customerCenter.id = :centerId
+              AND dog.center.id = :centerId
+              AND dog.center.type = :clientType
+            """)
+    Optional<GroomingRequestEntity> findClientRequest(
+            @Param("requestId") Long requestId,
+            @Param("centerId") Long centerId,
+            @Param("clientType") CenterType clientType
+    );
+
     @EntityGraph(attributePaths = {"dog", "dog.tutor", "dog.center", "customerCenter"})
     @Query(
             value = """
@@ -100,6 +131,28 @@ public interface GroomingRequestRepository extends JpaRepository<GroomingRequest
     Optional<GroomingRequestEntity> findVisibleRequestForUpdate(
             @Param("requestId") Long requestId,
             @Param("serviceCenterId") Long serviceCenterId
+    );
+
+    @EntityGraph(attributePaths = {"dog", "dog.center", "customerCenter", "services", "services.center"})
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT DISTINCT request FROM GroomingRequestEntity request
+            JOIN request.dog dog
+            JOIN request.services service
+            WHERE request.id = :requestId
+              AND service.center.id = :serviceCenterId
+              AND request.customerCenter.id = dog.center.id
+              AND dog.center.type = :clientType
+              AND NOT EXISTS (
+                  SELECT otherService.id FROM GroomingServiceEntity otherService
+                  WHERE otherService MEMBER OF request.services
+                    AND otherService.center.id <> :serviceCenterId
+              )
+            """)
+    Optional<GroomingRequestEntity> findVisibleClientRequestForUpdate(
+            @Param("requestId") Long requestId,
+            @Param("serviceCenterId") Long serviceCenterId,
+            @Param("clientType") CenterType clientType
     );
 
     @Query("""

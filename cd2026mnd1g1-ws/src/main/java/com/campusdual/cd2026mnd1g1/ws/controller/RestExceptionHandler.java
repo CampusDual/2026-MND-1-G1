@@ -15,6 +15,7 @@ import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentAssignment
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentManagementConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentNotFinalizableException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomerAccountNotConfiguredException;
+import com.campusdual.cd2026mnd1g1.model.exception.ClientGroomingAccountNotConfiguredException;
 import com.campusdual.cd2026mnd1g1.model.exception.ReservationDateNotAllowedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -128,6 +129,23 @@ public class RestExceptionHandler {
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
                 "GROOMER_ACCOUNT_NOT_CONFIGURED",
+                exception.getMessage()
+        );
+    }
+
+    /**
+     * Distingue una cuenta de guardería cliente sin vínculo operativo válido.
+     *
+     * @param exception cuenta no configurada
+     * @return respuesta de configuración requerida
+     */
+    @ExceptionHandler(ClientGroomingAccountNotConfiguredException.class)
+    public ResponseEntity<Map<String, Object>> handleClientGroomingAccountNotConfigured(
+            ClientGroomingAccountNotConfiguredException exception
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED",
                 exception.getMessage()
         );
     }

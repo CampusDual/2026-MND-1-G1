@@ -1,0 +1,102 @@
+import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../core/auth.service';
+import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { ClientGroomingRequest, GroomingRequestStatus } from '../core/operational.models';
+
+/**
+ * Muestra las solicitudes de peluquería propias de una guardería cliente.
+ */
+@Component({
+  selector: 'app-client-grooming-requests',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './client-grooming-requests.component.html',
+  styleUrl: './client-grooming-requests.component.scss'
+})
+export class ClientGroomingRequestsComponent implements OnInit {
+  requests: ClientGroomingRequest[] = [];
+  isLoading: boolean = true;
+  hasAccessError: boolean = false;
+  configurationMessage: string = '';
+  errorMessage: string = '';
+
+  constructor(
+    private readonly authService: AuthService,
+    private readonly operationsService: DaycareOperationsService,
+    private readonly router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.loadRequests();
+  }
+
+  loadRequests(): void {
+    this.isLoading = true;
+    this.hasAccessError = false;
+    this.configurationMessage = '';
+    this.errorMessage = '';
+    this.operationsService.getMyClientGroomingRequests().subscribe({
+      next: (requests: ClientGroomingRequest[]) => {
+        this.requests = requests;
+        this.isLoading = false;
+      },
+      error: (error: HttpErrorResponse) => this.handleError(error)
+    });
+  }
+
+  statusLabel(status: GroomingRequestStatus): string {
+    const labels: Record<GroomingRequestStatus, string> = {
+      SOLICITADA: 'Pendiente de revisión',
+      CONFIRMADA: 'Aceptada',
+      RECHAZADA: 'Rechazada',
+      COMPLETADA: 'Completada',
+      CANCELADA: 'Cancelada'
+    };
+    return labels[status];
+  }
+
+  formatDateTime(value: string): string {
+    const [date, time] = value.split('T');
+    return `${this.formatDate(date)}${time ? ` · ${time.slice(0, 5)}` : ''}`;
+  }
+
+  formatDate(value: string): string {
+    return new Intl.DateTimeFormat('es-ES', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(new Date(`${value}T12:00:00Z`));
+  }
+
+  retry(): void {
+    this.loadRequests();
+  }
+
+  logout(): void {
+    this.authService.logout();
+    void this.router.navigate(['/login']);
+  }
+
+  private handleError(error: HttpErrorResponse): void {
+    this.isLoading = false;
+    if (error.status === 401) {
+      const returnUrl: string = this.router.url;
+      this.authService.logout();
+      void this.router.navigate(['/login'], { queryParams: { returnUrl } });
+      return;
+    }
+    if (error.status === 403) {
+      this.hasAccessError = true;
+      return;
+    }
+    if (error.status === 409) {
+      this.configurationMessage = 'Tu cuenta no está vinculada a una guardería cliente activa.';
+      return;
+    }
+    this.errorMessage = 'No se pudieron cargar las solicitudes. Inténtalo de nuevo.';
+  }
+}

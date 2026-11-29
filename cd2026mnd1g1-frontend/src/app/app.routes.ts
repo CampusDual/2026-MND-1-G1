@@ -21,6 +21,9 @@ import { GroomerAgendaComponent } from './main/groomer-agenda.component';
 import { GroomerAssignedServicesComponent } from './main/groomer-assigned-services.component';
 import { GroomerAssignedServiceDetailComponent } from './main/groomer-assigned-service-detail.component';
 import { GroomerDogGroomingProfileComponent } from './main/groomer-dog-grooming-profile.component';
+import { ClientGroomingServicesComponent } from './main/client-grooming-services.component';
+import { ClientGroomingRequestsComponent } from './main/client-grooming-requests.component';
+import { ClientGroomingRequestDetailComponent } from './main/client-grooming-request-detail.component';
 import { TutorDailySummariesComponent } from './main/tutor-daily-summaries.component';
 import { TutorNotificationsComponent } from './main/tutor-notifications.component';
 
@@ -30,6 +33,9 @@ export const routes: Routes = [
 	{ path: '', component: HomeComponent, pathMatch: 'full' },
 	{ path: 'login', component: LoginComponent },
 	{ path: 'mis-perros-hoy', component: CaregiverDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['CUIDADOR'] } },
+	{ path: 'servicios-peluqueria', component: ClientGroomingServicesComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
+	{ path: 'mis-solicitudes', component: ClientGroomingRequestsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
+	{ path: 'mis-solicitudes/:id', component: ClientGroomingRequestDetailComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
 	{ path: 'mis-perros-hoy/:reservationId', component: CaregiverDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['CUIDADOR'] } },
 	{ path: 'mis-perros/nuevo', component: TutorDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },
 	{ path: 'mis-perros/:id/editar', component: TutorDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },

@@ -1,0 +1,61 @@
+<main class="client-requests-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/servicios-peluqueria" aria-label="PawCare, guardería cliente">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Guardería cliente</strong></span>
+    </a>
+    <a class="nav-link" routerLink="/servicios-peluqueria">Servicios disponibles</a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+    <h1>Mis solicitudes</h1>
+
+    @if (hasAccessError) {
+      <section class="state-card error" role="alert">
+        <h2>Sección no autorizada</h2>
+        <p>Solo una guardería cliente puede consultar estas solicitudes.</p>
+      </section>
+    } @else if (configurationMessage) {
+      <section class="state-card error" role="alert">
+        <h2>Cuenta sin configurar</h2>
+        <p>{{ configurationMessage }}</p>
+      </section>
+    } @else if (isLoading) {
+      <div class="state-card" role="status">Cargando tus solicitudes...</div>
+    } @else if (errorMessage) {
+      <section class="state-card error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+      </section>
+    } @else if (requests.length === 0) {
+      <section class="state-card empty-state">
+        <h2>Aún no tienes solicitudes</h2>
+        <p>Cuando solicites un servicio, podrás consultar aquí su estado y detalle.</p>
+        <a class="primary-button" routerLink="/servicios-peluqueria">Ver servicios disponibles</a>
+      </section>
+    } @else {
+      <section class="request-list" aria-label="Mis solicitudes de peluquería">
+        @for (request of requests; track request.id) {
+          <article class="request-card">
+            <header class="request-heading">
+              <div>
+                <h2>{{ request.dogName }}</h2>
+                <p>{{ formatDateTime(request.createdAt) }}</p>
+              </div>
+              <span class="status-badge" [class]="`status-${request.status.toLowerCase()}`">
+                {{ statusLabel(request.status) }}
+              </span>
+            </header>
+            <p><strong>Servicio:</strong> {{ request.serviceNames.join(', ') }}</p>
+            @if (request.appointmentCreated) {
+              <p class="appointment-indicator">Cita creada</p>
+            }
+            <a class="detail-link" [routerLink]="['/mis-solicitudes', request.id]">Ver detalle</a>
+          </article>
+        }
+      </section>
+    }
+  </section>
+</main>

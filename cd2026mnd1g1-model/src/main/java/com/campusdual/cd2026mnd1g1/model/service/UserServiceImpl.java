@@ -138,7 +138,15 @@ public class UserServiceImpl implements UserService {
         Set<String> roles = new LinkedHashSet<>();
         String roleName = userEntity.getRole().getName();
         roles.add(roleName.startsWith("ROLE_") ? roleName : "ROLE_" + roleName);
-        return new UserDto(userEntity.getId(), userEntity.getUsername(), userEntity.getActive(), roles);
+        return new UserDto(
+                userEntity.getId(),
+                userEntity.getUsername(),
+                userEntity.getActive(),
+                roles,
+                userEntity.getCenter() == null ? null : userEntity.getCenter().getId(),
+                userEntity.getCenter() == null ? null : userEntity.getCenter().getName(),
+                userEntity.getCenter() == null ? null : userEntity.getCenter().getType().name()
+        );
     }
 
     private RoleEntity resolveRole(String roleName) {

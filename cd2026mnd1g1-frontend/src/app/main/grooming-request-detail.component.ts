@@ -68,6 +68,7 @@ export class GroomingRequestDetailComponent implements OnInit {
   private agendaDate: string | null = null;
   private agendaReturnTo: string | null = null;
   private sourceAppointmentId: number | null = null;
+  private sourceRequestId: number | null = null;
 
   constructor(
     private readonly authService: AuthService,
@@ -87,6 +88,7 @@ export class GroomingRequestDetailComponent implements OnInit {
     this.agendaDate = this.route.snapshot.queryParamMap.get('agendaDate');
     this.agendaReturnTo = this.route.snapshot.queryParamMap.get('returnTo');
     this.sourceAppointmentId = this.readId(this.route.snapshot.queryParamMap.get('sourceAppointmentId'));
+    this.sourceRequestId = this.readId(this.route.snapshot.queryParamMap.get('sourceRequestId'));
     this.loadAppointment();
   }
 
@@ -281,7 +283,8 @@ export class GroomingRequestDetailComponent implements OnInit {
           groomerId: this.agendaGroomerId,
           date: this.agendaDate,
           returnTo: this.agendaReturnTo,
-          sourceAppointmentId: this.sourceAppointmentId
+          sourceAppointmentId: this.sourceAppointmentId,
+          sourceRequestId: this.sourceRequestId
         }
       });
       return;

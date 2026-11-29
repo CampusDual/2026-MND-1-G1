@@ -158,6 +158,33 @@ public interface DogRepository extends JpaRepository<DogEntity, Long> {
             @Param("centerId") Long centerId
     );
 
+    @EntityGraph(attributePaths = "center")
+    @Query("""
+            SELECT dog FROM DogEntity dog
+            WHERE dog.center.id = :centerId
+              AND dog.center.type = com.campusdual.cd2026mnd1g1.model.entity.CenterType.CLIENTE
+              AND dog.center.active = TRUE
+              AND dog.active = TRUE
+            ORDER BY LOWER(dog.name), dog.id
+            """)
+    List<DogEntity> findActiveClientGroomingDogs(
+            @Param("centerId") Long centerId
+    );
+
+    @EntityGraph(attributePaths = "center")
+    @Query("""
+            SELECT dog FROM DogEntity dog
+            WHERE dog.id = :dogId
+              AND dog.center.id = :centerId
+              AND dog.center.type = com.campusdual.cd2026mnd1g1.model.entity.CenterType.CLIENTE
+              AND dog.center.active = TRUE
+              AND dog.active = TRUE
+            """)
+    Optional<DogEntity> findActiveClientGroomingDog(
+            @Param("dogId") Long dogId,
+            @Param("centerId") Long centerId
+    );
+
     @EntityGraph(attributePaths = "tutor")
     @Query("""
             SELECT dog FROM DogEntity dog

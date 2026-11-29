@@ -1,6 +1,7 @@
 package com.campusdual.cd2026mnd1g1.ws.controller;
 
 import com.campusdual.cd2026mnd1g1.api.dto.CreateGroomingAppointmentRequestDto;
+import com.campusdual.cd2026mnd1g1.api.dto.CreateGroomingAppointmentFromRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.AssignGroomingAppointmentRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.CancelGroomingAppointmentRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentDetailDto;
@@ -102,6 +103,35 @@ public class ReceptionGroomingAppointmentController {
             UriComponentsBuilder uriBuilder
     ) {
         GroomingAppointmentDetailDto created = this.appointmentService.createAppointment(
+                request,
+                principal.getName()
+        );
+        HttpHeaders headers = new HttpHeaders();
+        headers.setLocation(uriBuilder.path("/api/recepcion/citas-peluqueria/{id}")
+                .buildAndExpand(created.id())
+                .toUri());
+        return ResponseEntity.created(headers.getLocation()).headers(headers).body(created);
+    }
+
+    /**
+     * Crea una cita pendiente y confirma atómicamente una solicitud B2B.
+     *
+     * @param requestId identificador de solicitud pendiente
+     * @param request fecha, hora y observaciones de cita
+     * @param principal usuario autenticado
+     * @param uriBuilder constructor de URI
+     * @return cita creada y vinculada a la solicitud
+     */
+    @PostMapping("/desde-solicitud/{requestId}")
+    @PreAuthorize("hasRole('RECEPCIONISTA')")
+    public ResponseEntity<GroomingAppointmentDetailDto> createAppointmentFromRequest(
+            @PathVariable @Min(1) Long requestId,
+            @Valid @RequestBody CreateGroomingAppointmentFromRequestDto request,
+            Principal principal,
+            UriComponentsBuilder uriBuilder
+    ) {
+        GroomingAppointmentDetailDto created = this.appointmentService.createAppointmentFromRequest(
+                requestId,
                 request,
                 principal.getName()
         );

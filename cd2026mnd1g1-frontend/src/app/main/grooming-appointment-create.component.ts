@@ -2,18 +2,20 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import {
   CreateGroomingAppointmentRequest,
+  CreateGroomingAppointmentFromRequest,
   GroomingDogOption,
   GroomingDogOptionPage,
+  GroomingRequestDetail,
   GroomingServiceOption
 } from '../core/operational.models';
 
 /**
- * Formulario de recepción para crear una cita interna de peluquería.
+ * Formulario de recepción para crear citas directas o desde solicitudes B2B.
  */
 @Component({
   selector: 'app-grooming-appointment-create',
@@ -44,14 +46,30 @@ export class GroomingAppointmentCreateComponent implements OnInit {
   dogsError: string = '';
   servicesError: string = '';
   submitError: string = '';
+  requestDraft: GroomingRequestDetail | null = null;
+  isLoadingRequest: boolean = false;
+  invalidRequestParameter: boolean = false;
+  requestId: number | null = null;
 
   constructor(
     private readonly authService: AuthService,
     private readonly daycareOperationsService: DaycareOperationsService,
+    private readonly route: ActivatedRoute,
     private readonly router: Router
   ) {}
 
   ngOnInit(): void {
+    const requestIdParameter: string | null = this.route.snapshot.queryParamMap.get('solicitudId');
+    this.requestId = this.readRequestId(requestIdParameter);
+    if (requestIdParameter !== null && this.requestId === null) {
+      this.invalidRequestParameter = true;
+      this.submitError = 'El identificador de solicitud no es válido.';
+      return;
+    }
+    if (this.requestId !== null) {
+      this.loadRequestDraft();
+      return;
+    }
     this.restoreDraft();
     this.loadDogs(0);
     this.loadServices();
@@ -73,12 +91,43 @@ export class GroomingAppointmentCreateComponent implements OnInit {
 
   submit(): void {
     this.submitError = '';
-    if (this.selectedDogId === null || this.selectedServiceId === null
-        || !this.isValidDate(this.date) || !this.isValidTime(this.time)) {
-      this.submitError = 'Selecciona un perro y un servicio, e indica una fecha y una hora válidas.';
+    if (!this.isValidDate(this.date) || !this.isValidTime(this.time)
+        || (this.requestId === null && (this.selectedDogId === null || this.selectedServiceId === null))
+        || (this.requestId !== null && this.requestDraft?.status !== 'SOLICITADA')) {
+      this.submitError = this.requestId === null
+        ? 'Selecciona un perro y un servicio, e indica una fecha y una hora válidas.'
+        : 'Indica una fecha y hora válidas para la cita de esta solicitud pendiente.';
       return;
     }
 
+    if (this.requestId !== null) {
+      const request: CreateGroomingAppointmentFromRequest = {
+        date: this.date,
+        time: this.time,
+        notes: this.notes.trim() || null
+      };
+      this.isSubmitting = true;
+      this.daycareOperationsService.createReceptionGroomingAppointmentFromRequest(
+        this.requestId,
+        request
+      ).subscribe({
+        next: (appointment) => {
+          this.isSubmitting = false;
+          this.clearRequestDraft();
+          this.router.navigate(['/citas-peluqueria', appointment.id]);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.isSubmitting = false;
+          this.handleSubmitError(error);
+        }
+      });
+      return;
+    }
+
+    if (this.selectedDogId === null || this.selectedServiceId === null) {
+      this.submitError = 'Selecciona un perro y un servicio, e indica una fecha y una hora válidas.';
+      return;
+    }
     const request: CreateGroomingAppointmentRequest = {
       dogId: this.selectedDogId,
       serviceId: this.selectedServiceId,
@@ -101,12 +150,32 @@ export class GroomingAppointmentCreateComponent implements OnInit {
   }
 
   cancel(): void {
+    if (this.requestId !== null) {
+      this.clearRequestDraft();
+      this.router.navigate(['/solicitudes-peluqueria', this.requestId]);
+      return;
+    }
     this.clearDraft();
     this.router.navigate(['/citas-peluqueria']);
   }
 
   openAgenda(): void {
     try {
+      if (this.requestId !== null) {
+        sessionStorage.setItem(this.requestDraftStorageKey(), JSON.stringify({
+          date: this.date,
+          time: this.time,
+          notes: this.notes
+        }));
+        this.router.navigate(['/agenda-peluqueros'], {
+          queryParams: {
+            date: this.date || new Date().toISOString().slice(0, 10),
+            returnTo: 'create-request',
+            sourceRequestId: this.requestId
+          }
+        });
+        return;
+      }
       sessionStorage.setItem(GroomingAppointmentCreateComponent.draftStorageKey, JSON.stringify({
         selectedDogId: this.selectedDogId,
         selectedDogOption: this.dogs.find((dog) => dog.id === this.selectedDogId) || null,
@@ -130,6 +199,44 @@ export class GroomingAppointmentCreateComponent implements OnInit {
   logout(): void {
     this.authService.logout();
     this.router.navigate(['/login']);
+  }
+
+  private loadRequestDraft(): void {
+    if (this.requestId === null) {
+      return;
+    }
+    this.isLoadingRequest = true;
+    this.daycareOperationsService.getReceptionGroomingRequest(this.requestId).subscribe({
+      next: (request: GroomingRequestDetail) => {
+        this.isLoadingRequest = false;
+        if (request.origin !== 'B2B' || request.status !== 'SOLICITADA') {
+          this.submitError = 'La solicitud ya no está pendiente o no pertenece a una guardería cliente.';
+          this.requestDraft = request;
+          return;
+        }
+        this.requestDraft = request;
+        this.date = request.requestedDate;
+        this.time = request.requestedTime?.slice(0, 5) || '';
+        this.notes = request.notes || '';
+        this.restoreRequestDraft();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isLoadingRequest = false;
+        if (error.status === 401) {
+          const returnUrl: string = this.router.url;
+          this.authService.logout();
+          this.router.navigate(['/login'], { queryParams: { returnUrl } });
+          return;
+        }
+        if (error.status === 403) {
+          this.hasAccessError = true;
+          return;
+        }
+        this.submitError = error.status === 404
+          ? 'No se encontró la solicitud indicada en tu centro.'
+          : 'No se pudo cargar la solicitud. Comprueba la conexión e inténtalo de nuevo.';
+      }
+    });
   }
 
   private loadDogs(page: number): void {
@@ -204,7 +311,14 @@ export class GroomingAppointmentCreateComponent implements OnInit {
       return;
     }
     if (error.status === 404) {
-      this.submitError = 'El perro o el servicio ya no está disponible. Actualiza las opciones e inténtalo de nuevo.';
+      this.submitError = this.requestId === null
+        ? 'El perro o el servicio ya no está disponible. Actualiza las opciones e inténtalo de nuevo.'
+        : 'La solicitud, el perro o uno de sus servicios ya no está disponible.';
+      return;
+    }
+    if (error.status === 409 && this.requestId !== null) {
+      this.submitError = 'La solicitud ya no está pendiente. Se volverá a consultar su estado.';
+      this.loadRequestDraft();
       return;
     }
     this.submitError = error.status === 400
@@ -254,6 +368,45 @@ export class GroomingAppointmentCreateComponent implements OnInit {
     sessionStorage.removeItem(GroomingAppointmentCreateComponent.draftStorageKey);
   }
 
+  private restoreRequestDraft(): void {
+    try {
+      const storedDraft: string | null = sessionStorage.getItem(this.requestDraftStorageKey());
+      if (storedDraft === null) {
+        return;
+      }
+      this.clearRequestDraft();
+      const draft: Partial<GroomingRequestAppointmentDraft> =
+        JSON.parse(storedDraft) as Partial<GroomingRequestAppointmentDraft>;
+      if (typeof draft.date === 'string') {
+        this.date = draft.date;
+      }
+      if (typeof draft.time === 'string') {
+        this.time = draft.time;
+      }
+      if (typeof draft.notes === 'string') {
+        this.notes = draft.notes;
+      }
+    } catch {
+      this.submitError = 'No se pudo restaurar la fecha y hora. Comprueba los campos antes de continuar.';
+    }
+  }
+
+  private requestDraftStorageKey(): string {
+    return `reception-grooming-appointment-request-${this.requestId}`;
+  }
+
+  private clearRequestDraft(): void {
+    sessionStorage.removeItem(this.requestDraftStorageKey());
+  }
+
+  private readRequestId(value: string | null): number | null {
+    if (value === null || !/^[1-9]\d*$/.test(value)) {
+      return null;
+    }
+    const requestId: number = Number(value);
+    return Number.isSafeInteger(requestId) ? requestId : null;
+  }
+
   private validDogOption(value: unknown, selectedDogId: number | null): GroomingDogOption | null {
     if (typeof value !== 'object' || value === null || selectedDogId === null) {
       return null;
@@ -279,4 +432,10 @@ interface GroomingAppointmentDraft {
   time: string;
   notes: string;
   dogSearch: string;
+}
+
+interface GroomingRequestAppointmentDraft {
+  date: string;
+  time: string;
+  notes: string;
 }
