@@ -41,6 +41,8 @@ import {
   GroomerAgenda,
   GroomerAssignedService,
   GroomerAssignedServiceDetail,
+  GroomingServiceCompletion,
+  GroomingServiceCompletionRequest,
   GroomerDogGroomingProfile,
   GroomerOption,
   RescheduleGroomingAppointmentRequest,
@@ -432,6 +434,17 @@ export class DaycareOperationsService {
   getMyAssignedDogGroomingProfile(appointmentId: number): Observable<GroomerDogGroomingProfile> {
     return this.http.get<GroomerDogGroomingProfile>(
       `/api/peluquero/servicios/${appointmentId}/ficha`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  completeMyAssignedGroomingService(
+    appointmentId: number,
+    request: GroomingServiceCompletionRequest
+  ): Observable<GroomingServiceCompletion> {
+    return this.http.post<GroomingServiceCompletion>(
+      `/api/peluquero/servicios/${appointmentId}/finalizacion`,
+      request,
       { headers: this.getAuthHeaders() }
     );
   }

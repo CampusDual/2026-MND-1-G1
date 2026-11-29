@@ -20,4 +20,18 @@ h1{margin:0 0 1.2rem;font-size:2rem}
 .service-card dt{color:#758794;font-size:.78rem}.service-card dd{margin:.3rem 0 0;font-weight:600;white-space:pre-wrap}
 .service-card .notes{grid-column:1/-1}
 .return-button{margin-top:1rem}
+.primary-button{padding:.7rem 1rem;border:1px solid #22786e;border-radius:8px;color:#fff;background:#22786e;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.observation-field{display:grid;gap:.45rem;margin:1.4rem 0;color:#526b78;font-size:.88rem;font-weight:700}
+.observation-field span,.observation-field small{color:#758794;font-weight:400}
+.observation-field textarea{width:100%;box-sizing:border-box;padding:.75rem;border:1px solid #dce6e9;border-radius:8px;color:#19384a;font:inherit;resize:vertical}
+.completion-record,.previous-observations,.confirmation-card{margin-top:1.3rem;padding:1rem;border:1px solid #e4ecef;border-radius:10px;background:#f8fbfb}
+.completion-record h3,.previous-observations h3,.confirmation-card h3{margin:.1rem 0 .7rem;font-size:1rem}
+.completion-record p,.confirmation-card p{white-space:pre-wrap}
+.previous-observations article{padding:.7rem 0;border-top:1px solid #e4ecef}
+.previous-observations article p{margin:.35rem 0;white-space:pre-wrap}
+.confirmation-card .secondary-button{margin-left:.5rem}
+.success-message{color:#246858;font-weight:700}
+.error-message,.state-message{color:#9e3f36}
+.state-message{margin-top:1.2rem;padding:1rem;border-radius:8px;background:#fff0ed}
+button:disabled{cursor:wait;opacity:.6}
 @media(max-width:700px){.topbar{flex-wrap:wrap;padding:1rem 4%}.brand{width:100%}.content{padding-top:1.4rem}.service-heading{flex-direction:column}.service-card dl{grid-template-columns:1fr}}

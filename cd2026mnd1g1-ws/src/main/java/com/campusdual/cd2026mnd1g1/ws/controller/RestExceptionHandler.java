@@ -13,6 +13,7 @@ import com.campusdual.cd2026mnd1g1.model.exception.DuplicateTutorDogSubmissionEx
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingRequestTransitionConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentAssignmentConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentManagementConflictException;
+import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentNotFinalizableException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomerAccountNotConfiguredException;
 import com.campusdual.cd2026mnd1g1.model.exception.ReservationDateNotAllowedException;
 import org.springframework.http.HttpStatus;
@@ -289,6 +290,24 @@ public class RestExceptionHandler {
     }
 
     /**
+     * Devuelve el estado actual de una cita que ya no puede finalizarse.
+     *
+     * @param exception conflicto de estado
+     * @return respuesta HTTP 409 con el estado vigente
+     */
+    @ExceptionHandler(GroomingAppointmentNotFinalizableException.class)
+    public ResponseEntity<Map<String, Object>> handleGroomingAppointmentNotFinalizable(
+            GroomingAppointmentNotFinalizableException exception
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "GROOMING_APPOINTMENT_NOT_FINALIZABLE",
+                exception.getMessage(),
+                Map.of("currentStatus", exception.getCurrentStatus().name())
+        );
+    }
+
+    /**
      * Convierte la colisión de unicidad de entradas/salidas en un conflicto funcional.
      *
      * @param exception error de integridad de persistencia
@@ -385,6 +404,15 @@ public class RestExceptionHandler {
             String code,
             String message
     ) {
+        return buildErrorResponse(status, code, message, Map.of());
+    }
+
+    private ResponseEntity<Map<String, Object>> buildErrorResponse(
+            HttpStatus status,
+            String code,
+            String message,
+            Map<String, Object> additionalFields
+    ) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", OffsetDateTime.now(ERROR_TIMESTAMP_ZONE).toString());
         body.put("status", status.value());
@@ -393,6 +421,7 @@ public class RestExceptionHandler {
             body.put("code", code);
         }
         body.put("message", message);
+        body.putAll(additionalFields);
         return ResponseEntity.status(status).body(body);
     }
 }

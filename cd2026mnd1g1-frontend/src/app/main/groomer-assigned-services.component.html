@@ -10,7 +10,7 @@
   <section class="content">
     <p class="eyebrow">PELUQUERÍA · MI JORNADA</p>
     <h1>Mis servicios asignados</h1>
-    <p class="subtitle">Consulta las citas confirmadas que recepción te ha asignado.</p>
+    <p class="subtitle">Consulta tus servicios pendientes y su histórico de finalización.</p>
 
     <section class="filters" aria-label="Consultar servicios por fecha">
       <label for="service-date">Día</label>
@@ -40,13 +40,13 @@
     } @else if (services.length === 0) {
       <section class="state-card empty-state">
         <h2>No tienes servicios asignados para este día</h2>
-        <p>Las citas canceladas, completadas y pendientes de asignación no se muestran.</p>
+        <p>Las citas canceladas y pendientes de asignación no se muestran.</p>
       </section>
     } @else {
       <header class="services-heading">
         <div>
           <h2>{{ formatDate(date) }}</h2>
-          <p>Servicios confirmados asignados a tu cuenta</p>
+          <p>Servicios asignados a tu cuenta</p>
         </div>
         <span>{{ services.length }} {{ services.length === 1 ? 'servicio' : 'servicios' }}</span>
       </header>
@@ -65,7 +65,7 @@
             <dl>
               <div><dt>Modalidad</dt><dd>{{ locationLabel(service.location) }}</dd></div>
               <div><dt>Duración</dt><dd>{{ service.durationMinutes }} min</dd></div>
-              <div><dt>Estado</dt><dd><span class="status-badge">Confirmada · asignada</span></dd></div>
+              <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(service.status) }}</span></dd></div>
             </dl>
             <button class="detail-link" type="button" (click)="openService(service)">
               Ver detalle <span aria-hidden="true">→</span>

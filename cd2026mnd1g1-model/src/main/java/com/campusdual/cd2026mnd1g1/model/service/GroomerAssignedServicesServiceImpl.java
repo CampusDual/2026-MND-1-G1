@@ -3,32 +3,39 @@ package com.campusdual.cd2026mnd1g1.model.service;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomerAssignedServiceDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomerAssignedServiceDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomerDogGroomingProfileDto;
+import com.campusdual.cd2026mnd1g1.api.dto.GroomerPreviousServiceObservationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentLocationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentStatusDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingRequestOriginDto;
+import com.campusdual.cd2026mnd1g1.api.dto.GroomingServiceCompletionDto;
+import com.campusdual.cd2026mnd1g1.api.dto.GroomingServiceCompletionRequestDto;
 import com.campusdual.cd2026mnd1g1.api.service.GroomerAssignedServicesService;
 import com.campusdual.cd2026mnd1g1.model.entity.CenterType;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingAppointmentEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingAppointmentStatus;
+import com.campusdual.cd2026mnd1g1.model.entity.GroomingServiceRecordEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
+import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentNotFinalizableException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomerAccountNotConfiguredException;
 import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentServiceNameProjection;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingDogProfileRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.GroomingServiceRecordRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Consulta los servicios asignados al peluquero autenticado sin permitir cambios.
+ * Consulta y registra la finalización de servicios propios del peluquero autenticado.
  */
 @Service
 @Transactional(readOnly = true)
@@ -37,17 +44,20 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
     private final UserRepository userRepository;
     private final GroomingAppointmentRepository appointmentRepository;
     private final GroomingDogProfileRepository dogProfileRepository;
+    private final GroomingServiceRecordRepository serviceRecordRepository;
     private final Clock receptionClock;
 
     public GroomerAssignedServicesServiceImpl(
             UserRepository userRepository,
             GroomingAppointmentRepository appointmentRepository,
             GroomingDogProfileRepository dogProfileRepository,
+            GroomingServiceRecordRepository serviceRecordRepository,
             Clock receptionClock
     ) {
         this.userRepository = userRepository;
         this.appointmentRepository = appointmentRepository;
         this.dogProfileRepository = dogProfileRepository;
+        this.serviceRecordRepository = serviceRecordRepository;
         this.receptionClock = receptionClock;
     }
 
@@ -56,12 +66,12 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
         UserEntity groomer = findAuthenticatedGroomer(username);
         LocalDate requestedDate = date == null ? LocalDate.now(this.receptionClock) : date;
         List<GroomingAppointmentEntity> appointments =
-                this.appointmentRepository.findConfirmedServicesAssignedToGroomer(
+                this.appointmentRepository.findVisibleServicesAssignedToGroomer(
                         groomer.getId(),
                         groomer.getCenter().getId(),
                         requestedDate.atStartOfDay(),
                         requestedDate.plusDays(1).atStartOfDay(),
-                        GroomingAppointmentStatus.CONFIRMADA,
+                        List.of(GroomingAppointmentStatus.CONFIRMADA, GroomingAppointmentStatus.COMPLETADA),
                         CenterType.PROPIA,
                         CenterType.CLIENTE
                 );
@@ -80,12 +90,20 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
             throw new IllegalArgumentException("El identificador del servicio no es válido");
         }
         UserEntity groomer = findAuthenticatedGroomer(username);
-        GroomingAppointmentEntity appointment = findAssignedAppointment(appointmentId, groomer);
+        GroomingAppointmentEntity appointment = findGroomerAppointment(appointmentId, groomer);
         List<String> serviceNames = findServiceNames(
                 List.of(appointment),
                 groomer.getCenter().getId()
         ).getOrDefault(appointment.getId(), List.of());
-        return toDetailDto(appointment, serviceNames);
+        GroomingServiceRecordEntity completion = this.serviceRecordRepository
+                .findByAppointment_Id(appointment.getId())
+                .orElse(null);
+        return toDetailDto(
+                appointment,
+                serviceNames,
+                completion,
+                findPreviousObservations(appointment, groomer.getCenter().getId())
+        );
     }
 
     @Override
@@ -94,7 +112,11 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
             throw new IllegalArgumentException("El identificador del servicio no es válido");
         }
         UserEntity groomer = findAuthenticatedGroomer(username);
-        GroomingAppointmentEntity appointment = findAssignedAppointment(appointmentId, groomer);
+        GroomingAppointmentEntity appointment = findGroomerAppointment(appointmentId, groomer);
+        if (appointment.getStatus() != GroomingAppointmentStatus.CONFIRMADA
+                && appointment.getStatus() != GroomingAppointmentStatus.COMPLETADA) {
+            throw new ResourceNotFoundException("No existe el servicio asignado indicado");
+        }
         return this.dogProfileRepository.findByDog_Id(appointment.getDog().getId())
                 .map(profile -> new GroomerDogGroomingProfileDto(
                         appointment.getDog().getName(),
@@ -110,15 +132,65 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
                 ));
     }
 
-    private GroomingAppointmentEntity findAssignedAppointment(Long appointmentId, UserEntity groomer) {
-        return this.appointmentRepository.findConfirmedServiceAssignedToGroomer(
+    @Override
+    @Transactional
+    public GroomingServiceCompletionDto completeAssignedService(
+            Long appointmentId,
+            GroomingServiceCompletionRequestDto request,
+            String username
+    ) {
+        if (appointmentId == null || appointmentId < 0) {
+            throw new IllegalArgumentException("El identificador del servicio no es válido");
+        }
+        if (request == null) {
+            throw new IllegalArgumentException("Los datos del servicio realizado son obligatorios");
+        }
+        UserEntity groomer = findAuthenticatedGroomer(username);
+        GroomingAppointmentEntity appointment = this.appointmentRepository
+                .findGroomerServiceForUpdate(
                         appointmentId,
                         groomer.getId(),
                         groomer.getCenter().getId(),
-                        GroomingAppointmentStatus.CONFIRMADA,
                         CenterType.PROPIA,
                         CenterType.CLIENTE
                 )
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe el servicio asignado indicado"
+                ));
+        if (appointment.getStatus() != GroomingAppointmentStatus.CONFIRMADA) {
+            throw new GroomingAppointmentNotFinalizableException(appointment.getStatus());
+        }
+        String observations = normalizeObservations(request.observations());
+        GroomingServiceRecordEntity record = new GroomingServiceRecordEntity();
+        record.setAppointment(appointment);
+        record.setGroomer(groomer);
+        record.setCompletedAt(LocalDateTime.now(this.receptionClock));
+        record.setObservations(observations);
+        this.serviceRecordRepository.save(record);
+        appointment.setStatus(GroomingAppointmentStatus.COMPLETADA);
+
+        List<String> serviceNames = findServiceNames(
+                List.of(appointment),
+                groomer.getCenter().getId()
+        ).getOrDefault(appointment.getId(), List.of());
+        return new GroomingServiceCompletionDto(
+                appointment.getId(),
+                appointment.getDog().getName(),
+                serviceNames,
+                record.getCompletedAt(),
+                observations,
+                GroomingAppointmentStatusDto.COMPLETADA
+        );
+    }
+
+    private GroomingAppointmentEntity findGroomerAppointment(Long appointmentId, UserEntity groomer) {
+        return this.appointmentRepository.findGroomerService(
+                        appointmentId,
+                        groomer.getId(),
+                        groomer.getCenter().getId(),
+                        CenterType.PROPIA,
+                        CenterType.CLIENTE
+        )
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe el servicio asignado indicado"
                 ));
@@ -180,14 +252,16 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
                 appointment.getStartAt().toLocalTime(),
                 appointment.getDurationMinutes(),
                 toLocation(appointment),
-                GroomingAppointmentStatusDto.CONFIRMADA,
+                GroomingAppointmentStatusDto.valueOf(appointment.getStatus().name()),
                 toOrigin(appointment)
         );
     }
 
     private GroomerAssignedServiceDetailDto toDetailDto(
             GroomingAppointmentEntity appointment,
-            List<String> serviceNames
+            List<String> serviceNames,
+            GroomingServiceRecordEntity completion,
+            List<GroomerPreviousServiceObservationDto> previousObservations
     ) {
         return new GroomerAssignedServiceDetailDto(
                 appointment.getId(),
@@ -199,10 +273,45 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
                 appointment.getStartAt().toLocalTime(),
                 appointment.getDurationMinutes(),
                 toLocation(appointment),
-                GroomingAppointmentStatusDto.CONFIRMADA,
+                GroomingAppointmentStatusDto.valueOf(appointment.getStatus().name()),
                 toOrigin(appointment),
-                visibleNotes(appointment)
+                visibleNotes(appointment),
+                completion == null ? null : completion.getObservations(),
+                completion == null ? null : completion.getCompletedAt(),
+                previousObservations
         );
+    }
+
+    private List<GroomerPreviousServiceObservationDto> findPreviousObservations(
+            GroomingAppointmentEntity appointment,
+            Long centerId
+    ) {
+        List<GroomingServiceRecordEntity> records = this.serviceRecordRepository.findPreviousObservations(
+                appointment.getDog().getId(),
+                appointment.getId(),
+                appointment.getStartAt(),
+                centerId
+        );
+        List<GroomingAppointmentEntity> previousAppointments = records.stream()
+                .map(GroomingServiceRecordEntity::getAppointment)
+                .toList();
+        Map<Long, List<String>> serviceNames = findServiceNames(previousAppointments, centerId);
+        return records.stream()
+                .map(record -> new GroomerPreviousServiceObservationDto(
+                        record.getAppointment().getId(),
+                        serviceNames.getOrDefault(record.getAppointment().getId(), List.of()),
+                        record.getAppointment().getStartAt().toLocalDate(),
+                        record.getObservations()
+                ))
+                .toList();
+    }
+
+    private String normalizeObservations(String observations) {
+        if (observations == null) {
+            return null;
+        }
+        String normalized = observations.strip();
+        return normalized.isEmpty() ? null : normalized;
     }
 
     private String tutorName(GroomingAppointmentEntity appointment) {

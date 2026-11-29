@@ -269,6 +269,20 @@ WHERE appointment_ref.fixture_key = 'grooming.agenda.appointment.b2b.completed'
       WHERE link.cita_id = appointment_ref.entity_id AND link.servicio_id = service_ref.entity_id
   );
 
+-- Aporta una observación histórica de referencia sin sobrescribir registros existentes.
+INSERT INTO servicio_peluqueria_realizado (cita_id, peluquero_id, realizado_en, observaciones)
+SELECT appointment_ref.entity_id, groomer_ref.entity_id, appointment.inicio,
+       'Se recomendó mantener el cepillado suave entre servicios'
+FROM dev_fixture_registry appointment_ref
+JOIN dev_fixture_registry groomer_ref
+    ON groomer_ref.fixture_key = 'grooming.agenda.groomer.internal'
+JOIN cita_peluqueria appointment ON appointment.id = appointment_ref.entity_id
+WHERE appointment_ref.fixture_key = 'grooming.agenda.appointment.b2b.completed'
+  AND NOT EXISTS (
+      SELECT 1 FROM servicio_peluqueria_realizado record
+      WHERE record.cita_id = appointment_ref.entity_id
+  );
+
 INSERT INTO cita_peluqueria (perro_id, peluquero_id, inicio, duracion_min, lugar, estado, observaciones)
 SELECT dog_ref.entity_id, groomer_ref.entity_id, TIMESTAMP(CURRENT_DATE + 1, TIME '15:30:00'),
        60, 'DESPLAZADO', 'CONFIRMADA', 'Fixture agenda demo B2B confirmada para gestión'

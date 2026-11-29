@@ -17,7 +17,7 @@
     } @else if (notFound) {
       <section class="state-card error" role="alert">
         <h2>Servicio no accesible</h2>
-        <p>El servicio no existe, ya no está confirmado o no está asignado a tu cuenta.</p>
+        <p>El servicio no existe o no está asignado a tu cuenta.</p>
         <button class="secondary-button" type="button" (click)="returnToServices()">Volver al listado</button>
       </section>
     } @else if (hasAccessError) {
@@ -56,9 +56,71 @@
             <div><dt>Hora</dt><dd>{{ detail.time.slice(0, 5) }}</dd></div>
             <div><dt>Duración</dt><dd>{{ detail.durationMinutes }} min</dd></div>
             <div><dt>Modalidad</dt><dd>{{ locationLabel(detail.location) }}</dd></div>
-            <div><dt>Estado</dt><dd><span class="status-badge">Confirmada · asignada</span></dd></div>
-            <div class="notes"><dt>Observaciones</dt><dd>{{ detail.notes || 'Sin observaciones' }}</dd></div>
+            <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(detail.status) }}</span></dd></div>
+            <div class="notes"><dt>Observaciones previas</dt><dd>{{ detail.notes || 'Sin observaciones previas' }}</dd></div>
           </dl>
+          @if (completionSuccessMessage) {
+            <p class="success-message" role="status">{{ completionSuccessMessage }}</p>
+          }
+          @if (detail.status === 'COMPLETADA') {
+            <section class="completion-record" aria-label="Registro del servicio realizado">
+              <h3>Servicio finalizado</h3>
+              @if (detail.completedAt) {
+                <p>Finalizado el {{ formatCompletionDate(detail.completedAt) }}</p>
+              }
+              <p><strong>Observaciones del trabajo realizado:</strong>
+                {{ detail.completionObservations || 'Sin observaciones' }}</p>
+            </section>
+          } @else if (detail.status === 'CONFIRMADA') {
+            @if (completionErrorMessage) {
+              <p class="error-message" role="alert">{{ completionErrorMessage }}</p>
+            }
+            @if (detail.previousObservations.length > 0) {
+              <section class="previous-observations">
+                <h3>Observaciones de servicios anteriores</h3>
+                @for (previous of detail.previousObservations; track previous.appointmentId) {
+                  <article>
+                    <strong>{{ formatDate(previous.date) }} · {{ previous.serviceNames.join(', ') }}</strong>
+                    <p>{{ previous.observations }}</p>
+                  </article>
+                }
+              </section>
+            }
+            @if (!isReviewingCompletion) {
+              <label class="observation-field" for="completion-observations">
+                Observaciones relevantes del trabajo realizado <span>(opcional)</span>
+                <textarea
+                  id="completion-observations"
+                  name="completionObservations"
+                  [(ngModel)]="observations"
+                  maxlength="2000"
+                  rows="4"
+                  placeholder="Información útil para futuros servicios de peluquería">
+                </textarea>
+                <small>{{ observations.length }}/2000 caracteres</small>
+              </label>
+              <button class="primary-button" type="button" (click)="beginCompletion()">
+                Revisar y finalizar servicio
+              </button>
+            } @else {
+              <section class="confirmation-card" aria-label="Confirmación de finalización">
+                <h3>Confirma la finalización</h3>
+                <p><strong>Perro:</strong> {{ detail.dogName }}</p>
+                <p><strong>Servicio:</strong> {{ detail.serviceNames.join(', ') }}</p>
+                <p><strong>Fecha:</strong> {{ formatDate(detail.date) }} · {{ detail.time.slice(0, 5) }}</p>
+                <p><strong>Observaciones:</strong> {{ observations.trim() || 'Sin observaciones' }}</p>
+                <p><strong>Nuevo estado:</strong> Finalizada</p>
+                <button class="primary-button" type="button" [disabled]="completionInProgress" (click)="confirmCompletion()">
+                  {{ completionInProgress ? 'Finalizando...' : 'Confirmar finalización' }}
+                </button>
+                <button class="secondary-button" type="button" [disabled]="completionInProgress" (click)="cancelCompletionReview()">
+                  Volver sin guardar
+                </button>
+              </section>
+            }
+          } @else {
+            <p class="state-message" role="status">{{ stateMessage(detail.status) }}</p>
+          }
         </article>
         <button class="secondary-button return-button" type="button" (click)="returnToServices()">
           Volver al listado

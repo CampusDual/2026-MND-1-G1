@@ -1126,10 +1126,10 @@ paths:
       tags: [Peluquería]
       summary: Consulta los servicios asignados al peluquero autenticado
       description: >
-        Solo Peluquero. Consulta las citas CONFIRMADA asignadas a la cuenta autenticada
-        para un día, ordenadas por inicio e identificador. Si se omite date se usa hoy
-        en Europe/Madrid. Incluye citas internas y B2B con servicios coherentes del
-        centro del peluquero; excluye solicitudes, pendientes, finalizadas y canceladas.
+        Solo Peluquero. Consulta las citas CONFIRMADA y COMPLETADA asignadas a la cuenta
+        autenticada para un día, ordenadas por inicio e identificador. Si se omite date se
+        usa hoy en Europe/Madrid. Incluye citas internas y B2B coherentes del centro;
+        excluye solicitudes, pendientes y canceladas.
         No acepta peluquero ni centro como parámetros y no modifica datos.
       operationId: listMyAssignedGroomingServices
       parameters:
@@ -1172,9 +1172,9 @@ paths:
       tags: [Peluquería]
       summary: Consulta el detalle de un servicio propio asignado
       description: >
-        Solo Peluquero. La cita debe estar CONFIRMADA, asignada a la cuenta autenticada
-        y tener perro, solicitud B2B y servicios coherentes con el centro. Citas ajenas,
-        de otro centro o fuera del estado visible responden como no encontradas.
+        Solo Peluquero. La cita debe estar asignada a la cuenta autenticada y tener perro,
+        solicitud B2B y servicios coherentes con el centro. Se muestra el estado actual
+        para citas propias; citas ajenas o de otro centro responden como no encontradas.
         Operación de solo lectura.
       operationId: getMyAssignedGroomingService
       parameters:
@@ -1207,6 +1207,73 @@ paths:
                 message: La cuenta de peluquero no está vinculada a un centro interno activo
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/peluquero/servicios/{id}/finalizacion:
+    post:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Registra observaciones opcionales y finaliza un servicio propio
+      description: >
+        Solo Peluquero autenticado. La cita debe estar CONFIRMADA, asignada a la cuenta
+        y tener relaciones internas o B2B coherentes con el centro autenticado. La
+        observación es opcional, se recortan espacios externos y admite hasta 2000
+        caracteres. Registro y transición a COMPLETADA se ejecutan en una única
+        transacción; no se aceptan IDs de peluquero, perro o centro ni estados enviados.
+        Las citas ajenas o de otro centro no son accesibles. No crea incidencias.
+      operationId: completeMyAssignedGroomingService
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroomingServiceCompletionRequestDto'
+            example:
+              observations: El pelaje quedó en buen estado; mantener cepillado suave.
+      responses:
+        '200':
+          description: Registro de realización y cita finalizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroomingServiceCompletionDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta mal configurada o cita fuera del estado finalizable.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - type: object
+                    properties:
+                      currentStatus:
+                        $ref: '#/components/schemas/GroomingAppointmentStatusDto'
+              examples:
+                stateConflict:
+                  value:
+                    timestamp: '2026-11-29T06:51:44Z'
+                    status: 409
+                    error: Conflict
+                    code: GROOMING_APPOINTMENT_NOT_FINALIZABLE
+                    message: La cita no se puede finalizar porque su estado actual es COMPLETADA
+                    currentStatus: COMPLETADA
+                groomerNotConfigured:
+                  value:
+                    timestamp: '2026-11-29T06:51:44Z'
+                    status: 409
+                    error: Conflict
+                    code: GROOMER_ACCOUNT_NOT_CONFIGURED
+                    message: La cuenta de peluquero no está vinculada a un centro interno activo
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/peluquero/servicios/{id}/ficha:
     get:
       security:
@@ -1214,7 +1281,7 @@ paths:
       tags: [Peluquería]
       summary: Consulta la ficha de pelaje y conducta del perro de un servicio asignado
       description: >
-        Solo Peluquero. La cita debe estar CONFIRMADA y asignada a la cuenta autenticada.
+        Solo Peluquero. La cita debe estar CONFIRMADA o COMPLETADA y asignada a la cuenta autenticada.
         Las citas internas requieren que el perro pertenezca al centro del peluquero.
         Para B2B se permite el perro del centro cliente solo cuando la cita, solicitud y
         servicios mantienen las relaciones coherentes con el centro proveedor autenticado.
@@ -3404,17 +3471,49 @@ components:
             - $ref: '#/components/schemas/GroomingAppointmentLocationDto'
           nullable: true
         status:
-          type: string
-          enum: [CONFIRMADA]
+          $ref: '#/components/schemas/GroomingAppointmentStatusDto'
         origin:
           $ref: '#/components/schemas/GroomingRequestOriginDto'
     GroomerAssignedServiceDetailDto:
       allOf:
         - $ref: '#/components/schemas/GroomerAssignedServiceDto'
         - type: object
-          required: [notes]
+          required: [notes, completionObservations, completedAt, previousObservations]
           properties:
             notes: { type: string, nullable: true, maxLength: 2000 }
+            completionObservations: { type: string, nullable: true, maxLength: 2000 }
+            completedAt: { type: string, format: date-time, nullable: true }
+            previousObservations:
+              type: array
+              items:
+                $ref: '#/components/schemas/GroomerPreviousServiceObservationDto'
+    GroomerPreviousServiceObservationDto:
+      type: object
+      required: [appointmentId, serviceNames, date, observations]
+      properties:
+        appointmentId: { type: integer, format: int64, minimum: 0 }
+        serviceNames:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 120 }
+        date: { type: string, format: date }
+        observations: { type: string, minLength: 1, maxLength: 2000 }
+    GroomingServiceCompletionRequestDto:
+      type: object
+      additionalProperties: false
+      properties:
+        observations: { type: string, nullable: true, maxLength: 2000 }
+    GroomingServiceCompletionDto:
+      type: object
+      required: [appointmentId, dogName, serviceNames, completedAt, observations, status]
+      properties:
+        appointmentId: { type: integer, format: int64, minimum: 0 }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        serviceNames:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 120 }
+        completedAt: { type: string, format: date-time }
+        observations: { type: string, nullable: true, maxLength: 2000 }
+        status: { type: string, enum: [COMPLETADA] }
     GroomerDogGroomingProfileDto:
       type: object
       required: [dogName, coatType, notes, temperament]
@@ -4270,6 +4369,11 @@ components:
             - TUTOR_ACCOUNT_NOT_LINKED
             - TUTOR_ACCOUNT_INCONSISTENT
             - GROOMER_ACCOUNT_NOT_CONFIGURED
+            - GROOMING_APPOINTMENT_NOT_FINALIZABLE
+        currentStatus:
+          allOf:
+            - $ref: '#/components/schemas/GroomingAppointmentStatusDto'
+          nullable: true
         errors:
           type: array
           description: Detalle opcional de errores de validacion por campo.

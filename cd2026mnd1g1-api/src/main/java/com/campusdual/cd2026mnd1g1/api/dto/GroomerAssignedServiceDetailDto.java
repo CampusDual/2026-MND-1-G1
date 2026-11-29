@@ -1,6 +1,7 @@
 package com.campusdual.cd2026mnd1g1.api.dto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -19,6 +20,9 @@ public record GroomerAssignedServiceDetailDto(
         GroomingAppointmentLocationDto location,
         GroomingAppointmentStatusDto status,
         GroomingRequestOriginDto origin,
-        String notes
+        String notes,
+        String completionObservations,
+        LocalDateTime completedAt,
+        List<GroomerPreviousServiceObservationDto> previousObservations
 ) {
 }

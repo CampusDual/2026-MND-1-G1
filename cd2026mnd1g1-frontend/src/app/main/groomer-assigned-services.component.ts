@@ -72,6 +72,10 @@ export class GroomerAssignedServicesComponent implements OnInit {
     return location === 'DESPLAZADO' ? 'Desplazado' : 'En las instalaciones';
   }
 
+  statusLabel(status: GroomerAssignedService['status']): string {
+    return status === 'COMPLETADA' ? 'Finalizada' : 'Confirmada · asignada';
+  }
+
   formatDate(date: string): string {
     return new Intl.DateTimeFormat('es-ES', {
       weekday: 'long',

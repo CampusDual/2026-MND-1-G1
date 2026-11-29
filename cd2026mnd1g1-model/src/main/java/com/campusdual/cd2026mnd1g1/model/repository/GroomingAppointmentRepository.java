@@ -286,7 +286,7 @@ public interface GroomingAppointmentRepository extends JpaRepository<GroomingApp
             LEFT JOIN appointment.request request
             WHERE groomer.id = :groomerId
               AND groomer.center.id = :centerId
-              AND appointment.status = :status
+              AND appointment.status IN :statuses
               AND appointment.startAt >= :fromDate
               AND appointment.startAt < :toDate
               AND (
@@ -319,12 +319,12 @@ public interface GroomingAppointmentRepository extends JpaRepository<GroomingApp
               )
             ORDER BY appointment.startAt, appointment.id
             """)
-    List<GroomingAppointmentEntity> findConfirmedServicesAssignedToGroomer(
+    List<GroomingAppointmentEntity> findVisibleServicesAssignedToGroomer(
             @Param("groomerId") Long groomerId,
             @Param("centerId") Long centerId,
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate,
-            @Param("status") GroomingAppointmentStatus status,
+            @Param("statuses") Collection<GroomingAppointmentStatus> statuses,
             @Param("internalType") CenterType internalType,
             @Param("clientType") CenterType clientType
     );
@@ -376,6 +376,105 @@ public interface GroomingAppointmentRepository extends JpaRepository<GroomingApp
             @Param("groomerId") Long groomerId,
             @Param("centerId") Long centerId,
             @Param("status") GroomingAppointmentStatus status,
+            @Param("internalType") CenterType internalType,
+            @Param("clientType") CenterType clientType
+    );
+
+    @EntityGraph(attributePaths = {
+            "dog", "dog.tutor", "dog.center", "groomer", "groomer.center", "request",
+            "request.customerCenter", "request.dog"
+    })
+    @Query("""
+            SELECT appointment FROM GroomingAppointmentEntity appointment
+            JOIN appointment.groomer groomer
+            JOIN appointment.dog dog
+            LEFT JOIN appointment.request request
+            WHERE appointment.id = :appointmentId
+              AND groomer.id = :groomerId
+              AND groomer.center.id = :centerId
+              AND (
+                  (dog.center.type = :internalType AND dog.center.id = :centerId)
+                  OR (
+                      dog.center.type = :clientType
+                      AND request.dog.id = dog.id
+                      AND request.customerCenter.id = dog.center.id
+                      AND EXISTS (
+                          SELECT requestedService.id FROM GroomingServiceEntity requestedService
+                          WHERE requestedService MEMBER OF request.services
+                            AND requestedService.center.id = :centerId
+                      )
+                      AND NOT EXISTS (
+                          SELECT otherRequestService.id FROM GroomingServiceEntity otherRequestService
+                          WHERE otherRequestService MEMBER OF request.services
+                            AND otherRequestService.center.id <> :centerId
+                      )
+                  )
+              )
+              AND EXISTS (
+                  SELECT service.id FROM GroomingServiceEntity service
+                  WHERE service MEMBER OF appointment.services
+                    AND service.center.id = :centerId
+              )
+              AND NOT EXISTS (
+                  SELECT otherService.id FROM GroomingServiceEntity otherService
+                  WHERE otherService MEMBER OF appointment.services
+                    AND otherService.center.id <> :centerId
+              )
+            """)
+    Optional<GroomingAppointmentEntity> findGroomerService(
+            @Param("appointmentId") Long appointmentId,
+            @Param("groomerId") Long groomerId,
+            @Param("centerId") Long centerId,
+            @Param("internalType") CenterType internalType,
+            @Param("clientType") CenterType clientType
+    );
+
+    @EntityGraph(attributePaths = {
+            "dog", "dog.tutor", "dog.center", "groomer", "groomer.center", "request",
+            "request.customerCenter", "request.dog"
+    })
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT appointment FROM GroomingAppointmentEntity appointment
+            JOIN appointment.groomer groomer
+            JOIN appointment.dog dog
+            LEFT JOIN appointment.request request
+            WHERE appointment.id = :appointmentId
+              AND groomer.id = :groomerId
+              AND groomer.center.id = :centerId
+              AND (
+                  (dog.center.type = :internalType AND dog.center.id = :centerId)
+                  OR (
+                      dog.center.type = :clientType
+                      AND request.dog.id = dog.id
+                      AND request.customerCenter.id = dog.center.id
+                      AND EXISTS (
+                          SELECT requestedService.id FROM GroomingServiceEntity requestedService
+                          WHERE requestedService MEMBER OF request.services
+                            AND requestedService.center.id = :centerId
+                      )
+                      AND NOT EXISTS (
+                          SELECT otherRequestService.id FROM GroomingServiceEntity otherRequestService
+                          WHERE otherRequestService MEMBER OF request.services
+                            AND otherRequestService.center.id <> :centerId
+                      )
+                  )
+              )
+              AND EXISTS (
+                  SELECT service.id FROM GroomingServiceEntity service
+                  WHERE service MEMBER OF appointment.services
+                    AND service.center.id = :centerId
+              )
+              AND NOT EXISTS (
+                  SELECT otherService.id FROM GroomingServiceEntity otherService
+                  WHERE otherService MEMBER OF appointment.services
+                    AND otherService.center.id <> :centerId
+              )
+            """)
+    Optional<GroomingAppointmentEntity> findGroomerServiceForUpdate(
+            @Param("appointmentId") Long appointmentId,
+            @Param("groomerId") Long groomerId,
+            @Param("centerId") Long centerId,
             @Param("internalType") CenterType internalType,
             @Param("clientType") CenterType clientType
     );

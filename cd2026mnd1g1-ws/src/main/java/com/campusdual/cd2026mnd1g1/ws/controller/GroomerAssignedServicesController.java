@@ -3,7 +3,10 @@ package com.campusdual.cd2026mnd1g1.ws.controller;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomerAssignedServiceDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomerAssignedServiceDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomerDogGroomingProfileDto;
+import com.campusdual.cd2026mnd1g1.api.dto.GroomingServiceCompletionDto;
+import com.campusdual.cd2026mnd1g1.api.dto.GroomingServiceCompletionRequestDto;
 import com.campusdual.cd2026mnd1g1.api.service.GroomerAssignedServicesService;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +14,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,7 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Consulta de solo lectura de los servicios asignados al peluquero autenticado.
+ * Consulta y finalización de los servicios asignados al peluquero autenticado.
  */
 @Validated
 @RestController
@@ -87,6 +92,28 @@ public class GroomerAssignedServicesController {
     ) {
         return ResponseEntity.ok(this.assignedServicesService.findAssignedDogProfile(
                 id,
+                principal.getName()
+        ));
+    }
+
+    /**
+     * Registra las observaciones opcionales y finaliza el servicio propio.
+     *
+     * @param id identificador de la cita
+     * @param request observaciones del trabajo realizado
+     * @param principal usuario autenticado
+     * @return confirmación de finalización
+     */
+    @PostMapping("/{id}/finalizacion")
+    @PreAuthorize("hasRole('PELUQUERO')")
+    public ResponseEntity<GroomingServiceCompletionDto> completeAssignedService(
+            @PathVariable @Min(0) Long id,
+            @Valid @RequestBody GroomingServiceCompletionRequestDto request,
+            Principal principal
+    ) {
+        return ResponseEntity.ok(this.assignedServicesService.completeAssignedService(
+                id,
+                request,
                 principal.getName()
         ));
     }

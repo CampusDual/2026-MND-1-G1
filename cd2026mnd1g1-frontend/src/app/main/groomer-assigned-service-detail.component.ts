@@ -1,22 +1,25 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import {
   GroomerAssignedServiceDetail,
-  GroomingAppointmentLocation
+  GroomingAppointmentLocation,
+  GroomingAppointmentStatus,
+  GroomingServiceCompletion
 } from '../core/operational.models';
 
 /**
- * Muestra los datos de preparación de un servicio propio confirmado.
+ * Muestra el detalle y permite registrar la finalización de un servicio propio.
  */
 @Component({
   selector: 'app-groomer-assigned-service-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './groomer-assigned-service-detail.component.html',
   styleUrl: './groomer-assigned-service-detail.component.scss'
 })
@@ -31,6 +34,11 @@ export class GroomerAssignedServiceDetailComponent implements OnDestroy {
   configurationMessage: string = '';
   notFound: boolean = false;
   hasAccessError: boolean = false;
+  observations: string = '';
+  isReviewingCompletion: boolean = false;
+  completionInProgress: boolean = false;
+  completionErrorMessage: string = '';
+  completionSuccessMessage: string = '';
 
   constructor(
     private readonly authService: AuthService,
@@ -58,6 +66,11 @@ export class GroomerAssignedServiceDetailComponent implements OnDestroy {
     this.configurationMessage = '';
     this.notFound = false;
     this.hasAccessError = false;
+    this.isReviewingCompletion = false;
+    this.completionInProgress = false;
+    this.completionErrorMessage = '';
+    this.completionSuccessMessage = '';
+    this.observations = '';
     this.service = null;
     if (this.serviceId === null) {
       this.notFound = true;
@@ -87,6 +100,77 @@ export class GroomerAssignedServiceDetailComponent implements OnDestroy {
       ['/mis-servicios', this.serviceId, 'ficha'],
       { queryParams: { date: this.returnDate } }
     );
+  }
+
+  beginCompletion(): void {
+    if (this.service?.status !== 'CONFIRMADA') {
+      return;
+    }
+    this.completionErrorMessage = '';
+    this.isReviewingCompletion = true;
+  }
+
+  cancelCompletionReview(): void {
+    this.isReviewingCompletion = false;
+    this.completionErrorMessage = '';
+  }
+
+  confirmCompletion(): void {
+    if (this.serviceId === null || this.service?.status !== 'CONFIRMADA' || this.completionInProgress) {
+      return;
+    }
+    this.completionInProgress = true;
+    this.completionErrorMessage = '';
+    this.requestSubscription.add(this.operationsService
+      .completeMyAssignedGroomingService(this.serviceId, {
+        observations: this.observations.trim() || null
+      })
+      .subscribe({
+        next: (completion: GroomingServiceCompletion) => {
+          if (this.service === null) {
+            this.completionInProgress = false;
+            return;
+          }
+          this.service = {
+            ...this.service,
+            status: completion.status,
+            completionObservations: completion.observations,
+            completedAt: completion.completedAt
+          };
+          this.completionInProgress = false;
+          this.isReviewingCompletion = false;
+          this.completionSuccessMessage = 'El servicio se ha registrado y finalizado correctamente.';
+        },
+        error: (error: HttpErrorResponse) => this.handleCompletionError(error)
+      }));
+  }
+
+  statusLabel(status: GroomingAppointmentStatus): string {
+    const labels: Record<GroomingAppointmentStatus, string> = {
+      PENDIENTE_ASIGNACION: 'Pendiente de asignación',
+      SOLICITADA: 'Solicitada',
+      CONFIRMADA: 'Confirmada · asignada',
+      COMPLETADA: 'Finalizada',
+      CANCELADA: 'Cancelada'
+    };
+    return labels[status];
+  }
+
+  stateMessage(status: GroomingAppointmentStatus): string {
+    if (status === 'COMPLETADA') {
+      return 'Este servicio ya está finalizado y se conserva en tu histórico.';
+    }
+    if (status === 'CANCELADA') {
+      return 'Este servicio está cancelado y no se puede registrar ni finalizar.';
+    }
+    return 'Este servicio no está en un estado que permita finalizarlo.';
+  }
+
+  formatCompletionDate(value: string): string {
+    return new Intl.DateTimeFormat('es-ES', {
+      dateStyle: 'medium',
+      timeStyle: 'short'
+    }).format(new Date(value));
   }
 
   originLabel(origin: GroomerAssignedServiceDetail['origin']): string {
@@ -140,6 +224,50 @@ export class GroomerAssignedServiceDetailComponent implements OnDestroy {
       return;
     }
     this.errorMessage = 'No se pudo cargar el detalle del servicio. Inténtalo de nuevo.';
+  }
+
+  private handleCompletionError(error: HttpErrorResponse): void {
+    this.completionInProgress = false;
+    if (error.status === 401) {
+      const returnUrl: string = this.router.url;
+      this.authService.logout();
+      void this.router.navigate(['/login'], { queryParams: { returnUrl } });
+      return;
+    }
+    if (error.status === 403) {
+      this.hasAccessError = true;
+      return;
+    }
+    if (error.status === 404) {
+      this.notFound = true;
+      return;
+    }
+    if (error.status === 409) {
+      const currentStatus: GroomingAppointmentStatus | null = this.currentStatusFromError(error);
+      if (currentStatus !== null && this.service !== null) {
+        this.service = { ...this.service, status: currentStatus };
+        this.isReviewingCompletion = false;
+        this.completionErrorMessage = this.stateMessage(currentStatus);
+        return;
+      }
+    }
+    this.completionErrorMessage = 'No se pudo finalizar el servicio. Revisa el estado e inténtalo de nuevo.';
+  }
+
+  private currentStatusFromError(error: HttpErrorResponse): GroomingAppointmentStatus | null {
+    const body: unknown = error.error;
+    if (typeof body !== 'object' || body === null || !('currentStatus' in body)) {
+      return null;
+    }
+    const status: unknown = body.currentStatus;
+    if (status === 'PENDIENTE_ASIGNACION'
+        || status === 'SOLICITADA'
+        || status === 'CONFIRMADA'
+        || status === 'COMPLETADA'
+        || status === 'CANCELADA') {
+      return status;
+    }
+    return null;
   }
 
   private isGroomerConfigurationError(error: HttpErrorResponse): boolean {

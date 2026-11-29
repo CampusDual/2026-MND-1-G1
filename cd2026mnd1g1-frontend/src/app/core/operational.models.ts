@@ -223,12 +223,35 @@ export interface GroomerAssignedService {
   time: string;
   durationMinutes: number;
   location: GroomingAppointmentLocation | null;
-  status: 'CONFIRMADA';
+  status: GroomingAppointmentStatus;
   origin: GroomingRequestOrigin;
 }
 
 export interface GroomerAssignedServiceDetail extends GroomerAssignedService {
   notes: string | null;
+  completionObservations: string | null;
+  completedAt: string | null;
+  previousObservations: GroomerPreviousServiceObservation[];
+}
+
+export interface GroomerPreviousServiceObservation {
+  appointmentId: number;
+  serviceNames: string[];
+  date: string;
+  observations: string;
+}
+
+export interface GroomingServiceCompletionRequest {
+  observations: string | null;
+}
+
+export interface GroomingServiceCompletion {
+  appointmentId: number;
+  dogName: string;
+  serviceNames: string[];
+  completedAt: string;
+  observations: string | null;
+  status: 'COMPLETADA';
 }
 
 export interface GroomerDogGroomingProfile {
