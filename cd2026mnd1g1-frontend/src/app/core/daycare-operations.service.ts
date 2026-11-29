@@ -39,6 +39,9 @@ import {
   GroomingRequestOrigin,
   GroomingAppointmentPage,
   GroomerAgenda,
+  GroomerAssignedService,
+  GroomerAssignedServiceDetail,
+  GroomerDogGroomingProfile,
   GroomerOption,
   RescheduleGroomingAppointmentRequest,
   GroomingRequest,
@@ -407,6 +410,28 @@ export class DaycareOperationsService {
   ): Observable<GroomingAppointmentDetail> {
     return this.http.get<GroomingAppointmentDetail>(
       `${this.groomersPath}/${groomerId}/agenda/${appointmentId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getMyAssignedGroomingServices(date: string): Observable<GroomerAssignedService[]> {
+    const params: HttpParams = new HttpParams().set('date', date);
+    return this.http.get<GroomerAssignedService[]>('/api/peluquero/servicios', {
+      headers: this.getAuthHeaders(),
+      params
+    });
+  }
+
+  getMyAssignedGroomingService(appointmentId: number): Observable<GroomerAssignedServiceDetail> {
+    return this.http.get<GroomerAssignedServiceDetail>(
+      `/api/peluquero/servicios/${appointmentId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getMyAssignedDogGroomingProfile(appointmentId: number): Observable<GroomerDogGroomingProfile> {
+    return this.http.get<GroomerDogGroomingProfile>(
+      `/api/peluquero/servicios/${appointmentId}/ficha`,
       { headers: this.getAuthHeaders() }
     );
   }

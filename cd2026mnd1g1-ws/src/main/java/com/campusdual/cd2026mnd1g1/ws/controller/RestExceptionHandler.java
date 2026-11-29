@@ -13,6 +13,7 @@ import com.campusdual.cd2026mnd1g1.model.exception.DuplicateTutorDogSubmissionEx
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingRequestTransitionConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentAssignmentConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentManagementConflictException;
+import com.campusdual.cd2026mnd1g1.model.exception.GroomerAccountNotConfiguredException;
 import com.campusdual.cd2026mnd1g1.model.exception.ReservationDateNotAllowedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +22,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -113,6 +115,23 @@ public class RestExceptionHandler {
     }
 
     /**
+     * Distingue la falta de vínculo operativo del peluquero de una agenda vacía.
+     *
+     * @param exception cuenta sin configuración operativa válida
+     * @return respuesta de configuración requerida
+     */
+    @ExceptionHandler(GroomerAccountNotConfiguredException.class)
+    public ResponseEntity<Map<String, Object>> handleGroomerAccountNotConfigured(
+            GroomerAccountNotConfiguredException exception
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "GROOMER_ACCOUNT_NOT_CONFIGURED",
+                exception.getMessage()
+        );
+    }
+
+    /**
      * Mapea errores de validacion de parametros o payload.
      *
      * @param exception excepcion de validacion
@@ -138,6 +157,22 @@ public class RestExceptionHandler {
             message = "El valor del parámetro " + mismatchException.getName() + " no tiene un formato válido";
         }
         return buildErrorResponse(HttpStatus.BAD_REQUEST, message);
+    }
+
+    /**
+     * Informa cuando una ruta no admite el método HTTP solicitado.
+     *
+     * @param exception método no soportado por la ruta
+     * @return respuesta HTTP 405
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMethodNotAllowed(
+            HttpRequestMethodNotSupportedException exception
+    ) {
+        return buildErrorResponse(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "El método HTTP solicitado no está permitido para esta ruta"
+        );
     }
 
     /**

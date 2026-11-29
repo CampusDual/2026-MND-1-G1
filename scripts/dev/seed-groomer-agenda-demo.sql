@@ -35,6 +35,16 @@ JOIN usuarios receptionist ON receptionist.username = 'recepcionista'
 WHERE center.cif = 'B00000002'
   AND NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'agenda-peluquera-ajena');
 
+INSERT INTO usuarios (centro_id, rol_id, nombre, apellidos, dni, email, username, password_hash, activo)
+SELECT center.id, groomer_role.id, 'Iris', 'Otra Peluquera Demo', 'AGENDA-PELUQ-B',
+       'agenda-peluquera-b@guarderiademo.test', 'agenda-peluquera-b',
+       receptionist.password_hash, TRUE
+FROM centro center
+JOIN rol groomer_role ON groomer_role.nombre = 'PELUQUERO'
+JOIN usuarios receptionist ON receptionist.username = 'recepcionista'
+WHERE center.cif = 'B00000000'
+  AND NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'agenda-peluquera-b');
+
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
 SELECT 'grooming.agenda.groomer.internal', id
 FROM usuarios
@@ -58,6 +68,45 @@ WHERE username = 'agenda-peluquera-ajena'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.agenda.groomer.foreign'
   );
+
+INSERT INTO dev_fixture_registry (fixture_key, entity_id)
+SELECT 'grooming.agenda.groomer.other', id
+FROM usuarios
+WHERE username = 'agenda-peluquera-b'
+  AND NOT EXISTS (
+      SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.agenda.groomer.other'
+  );
+
+-- La carga de datos de ficha solo inserta filas ausentes y completa únicamente campos nulos.
+INSERT INTO ficha_peluqueria (perro_id, tipo_pelo, notas)
+SELECT dog_ref.entity_id, 'Doble capa', 'Cepillado suave antes del baño'
+FROM dev_fixture_registry dog_ref
+WHERE dog_ref.fixture_key = 'reception.dog.luna.ana'
+  AND NOT EXISTS (
+      SELECT 1 FROM ficha_peluqueria profile WHERE profile.perro_id = dog_ref.entity_id
+  );
+
+INSERT INTO ficha_peluqueria (perro_id, tipo_pelo, notas)
+SELECT dog_ref.entity_id, NULL, NULL
+FROM dev_fixture_registry dog_ref
+WHERE dog_ref.fixture_key = 'grooming.dog.b2b'
+  AND NOT EXISTS (
+      SELECT 1 FROM ficha_peluqueria profile WHERE profile.perro_id = dog_ref.entity_id
+  );
+
+UPDATE perro
+SET temperamento = 'Tranquila durante la manipulación'
+WHERE id = (
+    SELECT entity_id FROM dev_fixture_registry WHERE fixture_key = 'reception.dog.luna.ana'
+)
+  AND temperamento IS NULL;
+
+UPDATE perro
+SET pautas_alimentacion = 'Dato ficticio de desarrollo fuera de la ficha de peluquería'
+WHERE id = (
+    SELECT entity_id FROM dev_fixture_registry WHERE fixture_key = 'reception.dog.luna.ana'
+)
+  AND pautas_alimentacion IS NULL;
 
 -- Citas asignadas de ambos orígenes y con estados ya existentes.
 INSERT INTO cita_peluqueria (perro_id, peluquero_id, inicio, duracion_min, lugar, estado, observaciones)
@@ -95,6 +144,46 @@ SELECT appointment_ref.entity_id, service_ref.entity_id
 FROM dev_fixture_registry appointment_ref
 JOIN dev_fixture_registry service_ref ON service_ref.fixture_key = 'grooming.service.bano-demo'
 WHERE appointment_ref.fixture_key = 'grooming.agenda.appointment.internal.confirmed'
+  AND NOT EXISTS (
+      SELECT 1 FROM cita_servicio link
+      WHERE link.cita_id = appointment_ref.entity_id AND link.servicio_id = service_ref.entity_id
+  );
+
+INSERT INTO cita_peluqueria (perro_id, peluquero_id, inicio, duracion_min, lugar, estado, observaciones)
+SELECT dog_ref.entity_id, groomer_ref.entity_id, TIMESTAMP(CURRENT_DATE + 1, TIME '11:30:00'),
+       45, 'EN_INSTALACIONES', 'CONFIRMADA', 'Fixture perfil asignado a otra peluquera'
+FROM dev_fixture_registry dog_ref
+JOIN dev_fixture_registry groomer_ref ON groomer_ref.fixture_key = 'grooming.agenda.groomer.other'
+WHERE dog_ref.fixture_key = 'reception.dog.bruno.ana'
+  AND NOT EXISTS (
+      SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.agenda.appointment.other.confirmed'
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM cita_peluqueria c
+      WHERE c.perro_id = dog_ref.entity_id AND c.peluquero_id = groomer_ref.entity_id
+        AND c.inicio = TIMESTAMP(CURRENT_DATE + 1, TIME '11:30:00')
+  );
+
+INSERT INTO dev_fixture_registry (fixture_key, entity_id)
+SELECT 'grooming.agenda.appointment.other.confirmed', MAX(c.id)
+FROM cita_peluqueria c
+JOIN dev_fixture_registry dog_ref ON dog_ref.fixture_key = 'reception.dog.bruno.ana'
+JOIN dev_fixture_registry groomer_ref ON groomer_ref.fixture_key = 'grooming.agenda.groomer.other'
+WHERE c.perro_id = dog_ref.entity_id
+  AND c.peluquero_id = groomer_ref.entity_id
+  AND c.inicio = TIMESTAMP(CURRENT_DATE + 1, TIME '11:30:00')
+  AND c.observaciones = 'Fixture perfil asignado a otra peluquera'
+  AND NOT EXISTS (
+      SELECT 1 FROM dev_fixture_registry
+      WHERE fixture_key = 'grooming.agenda.appointment.other.confirmed'
+  )
+GROUP BY dog_ref.entity_id;
+
+INSERT INTO cita_servicio (cita_id, servicio_id)
+SELECT appointment_ref.entity_id, service_ref.entity_id
+FROM dev_fixture_registry appointment_ref
+JOIN dev_fixture_registry service_ref ON service_ref.fixture_key = 'grooming.service.bano-demo'
+WHERE appointment_ref.fixture_key = 'grooming.agenda.appointment.other.confirmed'
   AND NOT EXISTS (
       SELECT 1 FROM cita_servicio link
       WHERE link.cita_id = appointment_ref.entity_id AND link.servicio_id = service_ref.entity_id
@@ -360,4 +449,5 @@ SELECT fixture_key, entity_id
 FROM dev_fixture_registry
 WHERE fixture_key LIKE 'grooming.agenda.%'
    OR fixture_key LIKE 'grooming.assignment.%'
+   OR fixture_key LIKE 'grooming.profile.%'
 ORDER BY fixture_key;

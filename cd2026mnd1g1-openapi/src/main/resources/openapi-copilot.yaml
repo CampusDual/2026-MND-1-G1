@@ -1119,6 +1119,140 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/peluquero/servicios:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Consulta los servicios asignados al peluquero autenticado
+      description: >
+        Solo Peluquero. Consulta las citas CONFIRMADA asignadas a la cuenta autenticada
+        para un día, ordenadas por inicio e identificador. Si se omite date se usa hoy
+        en Europe/Madrid. Incluye citas internas y B2B con servicios coherentes del
+        centro del peluquero; excluye solicitudes, pendientes, finalizadas y canceladas.
+        No acepta peluquero ni centro como parámetros y no modifica datos.
+      operationId: listMyAssignedGroomingServices
+      parameters:
+        - in: query
+          name: date
+          required: false
+          description: Día concreto consultado; hoy por defecto, formato ISO 8601.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Servicios asignados para el día; la lista puede estar vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroomerAssignedServiceDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta de peluquero sin vínculo operativo válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: '2026-11-29T06:51:44Z'
+                status: 409
+                error: Conflict
+                code: GROOMER_ACCOUNT_NOT_CONFIGURED
+                message: La cuenta de peluquero no está vinculada a un centro interno activo
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/peluquero/servicios/{id}:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Consulta el detalle de un servicio propio asignado
+      description: >
+        Solo Peluquero. La cita debe estar CONFIRMADA, asignada a la cuenta autenticada
+        y tener perro, solicitud B2B y servicios coherentes con el centro. Citas ajenas,
+        de otro centro o fuera del estado visible responden como no encontradas.
+        Operación de solo lectura.
+      operationId: getMyAssignedGroomingService
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200':
+          description: Detalle con perro, tutor o guardería cliente, servicios, fecha, hora, modalidad, estado y observaciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroomerAssignedServiceDetailDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta de peluquero sin vínculo operativo válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: '2026-11-29T06:51:44Z'
+                status: 409
+                error: Conflict
+                code: GROOMER_ACCOUNT_NOT_CONFIGURED
+                message: La cuenta de peluquero no está vinculada a un centro interno activo
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/peluquero/servicios/{id}/ficha:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Peluquería]
+      summary: Consulta la ficha de pelaje y conducta del perro de un servicio asignado
+      description: >
+        Solo Peluquero. La cita debe estar CONFIRMADA y asignada a la cuenta autenticada.
+        Las citas internas requieren que el perro pertenezca al centro del peluquero.
+        Para B2B se permite el perro del centro cliente solo cuando la cita, solicitud y
+        servicios mantienen las relaciones coherentes con el centro proveedor autenticado.
+        Devuelve únicamente nombre del perro, tipo de pelo, notas de ficha y temperamento;
+        los campos sin datos se devuelven como null. No acepta perro, peluquero o centro
+        enviados por el cliente y no modifica datos.
+      operationId: getMyAssignedDogGroomingProfile
+      parameters:
+        - in: path
+          name: id
+          required: true
+          description: Identificador de la cita confirmada asignada al peluquero autenticado.
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200':
+          description: Ficha con los campos permitidos, aunque algunos no estén cumplimentados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroomerDogGroomingProfileDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta de peluquero sin vínculo operativo válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: '2026-11-29T06:51:44Z'
+                status: 409
+                error: Conflict
+                code: GROOMER_ACCOUNT_NOT_CONFIGURED
+                message: La cuenta de peluquero no está vinculada a un centro interno activo
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria/servicios:
     get:
       security:
@@ -3141,6 +3275,9 @@ components:
     GroomingAppointmentStatusDto:
       type: string
       enum: [PENDIENTE_ASIGNACION, SOLICITADA, CONFIRMADA, COMPLETADA, CANCELADA]
+    GroomingAppointmentLocationDto:
+      type: string
+      enum: [EN_INSTALACIONES, DESPLAZADO]
     GroomingRequestOriginDto:
       type: string
       enum: [INTERNA, B2B]
@@ -3237,6 +3374,56 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GroomingAppointmentDto'
+    GroomerAssignedServiceDto:
+      type: object
+      required:
+        - id
+        - dogName
+        - tutorName
+        - customerCenterName
+        - serviceNames
+        - date
+        - time
+        - durationMinutes
+        - location
+        - status
+        - origin
+      properties:
+        id: { type: integer, format: int64, minimum: 0 }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        tutorName: { type: string, nullable: true, maxLength: 280 }
+        customerCenterName: { type: string, nullable: true, maxLength: 120 }
+        serviceNames:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 120 }
+        date: { type: string, format: date }
+        time: { type: string, format: time }
+        durationMinutes: { type: integer, minimum: 1 }
+        location:
+          allOf:
+            - $ref: '#/components/schemas/GroomingAppointmentLocationDto'
+          nullable: true
+        status:
+          type: string
+          enum: [CONFIRMADA]
+        origin:
+          $ref: '#/components/schemas/GroomingRequestOriginDto'
+    GroomerAssignedServiceDetailDto:
+      allOf:
+        - $ref: '#/components/schemas/GroomerAssignedServiceDto'
+        - type: object
+          required: [notes]
+          properties:
+            notes: { type: string, nullable: true, maxLength: 2000 }
+    GroomerDogGroomingProfileDto:
+      type: object
+      required: [dogName, coatType, notes, temperament]
+      additionalProperties: false
+      properties:
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        coatType: { type: string, nullable: true, maxLength: 120 }
+        notes: { type: string, nullable: true, maxLength: 2000 }
+        temperament: { type: string, nullable: true, maxLength: 1000 }
     GroomingDogOptionPageDto:
       type: object
       required: [items, page, size, totalElements, totalPages]
@@ -4074,7 +4261,7 @@ components:
         code:
           type: string
           nullable: true
-          description: Código funcional opcional para conflictos de reserva o de configuración del portal.
+          description: Código funcional opcional para conflictos de reserva o configuración de cuentas operativas.
           enum:
             - DUPLICATE_RESERVATION
             - CAPACITY_FULL
@@ -4082,6 +4269,7 @@ components:
             - DATE_NOT_ALLOWED
             - TUTOR_ACCOUNT_NOT_LINKED
             - TUTOR_ACCOUNT_INCONSISTENT
+            - GROOMER_ACCOUNT_NOT_CONFIGURED
         errors:
           type: array
           description: Detalle opcional de errores de validacion por campo.

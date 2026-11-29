@@ -18,6 +18,9 @@ import { ReceptionGroomingRequestsComponent } from './main/reception-grooming-re
 import { ReceptionGroomingRequestDetailComponent } from './main/reception-grooming-request-detail.component';
 import { GroomingAppointmentCreateComponent } from './main/grooming-appointment-create.component';
 import { GroomerAgendaComponent } from './main/groomer-agenda.component';
+import { GroomerAssignedServicesComponent } from './main/groomer-assigned-services.component';
+import { GroomerAssignedServiceDetailComponent } from './main/groomer-assigned-service-detail.component';
+import { GroomerDogGroomingProfileComponent } from './main/groomer-dog-grooming-profile.component';
 import { TutorDailySummariesComponent } from './main/tutor-daily-summaries.component';
 import { TutorNotificationsComponent } from './main/tutor-notifications.component';
 
@@ -42,6 +45,9 @@ export const routes: Routes = [
 	{ path: 'solicitudes-peluqueria', component: ReceptionGroomingRequestsComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
 	{ path: 'citas-peluqueria/nueva', component: GroomingAppointmentCreateComponent, canActivate: [authGuard, roleGuard], data: { roles: ['RECEPCIONISTA'] } },
 	{ path: 'agenda-peluqueros', component: GroomerAgendaComponent, canActivate: [authGuard, roleGuard], data: { roles: ['RECEPCIONISTA'] } },
+	{ path: 'mis-servicios', component: GroomerAssignedServicesComponent, canActivate: [authGuard, roleGuard], data: { roles: ['PELUQUERO'] } },
+	{ path: 'mis-servicios/:id/ficha', component: GroomerDogGroomingProfileComponent, canActivate: [authGuard, roleGuard], data: { roles: ['PELUQUERO'] } },
+	{ path: 'mis-servicios/:id', component: GroomerAssignedServiceDetailComponent, canActivate: [authGuard, roleGuard], data: { roles: ['PELUQUERO'] } },
 	{ path: 'citas-peluqueria/:id', component: GroomingRequestDetailComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
 	{ path: 'citas-peluqueria', component: GroomingRequestsComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
 	{ path: 'tablero-diario/reservas/:id', component: ReservationDetailComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },

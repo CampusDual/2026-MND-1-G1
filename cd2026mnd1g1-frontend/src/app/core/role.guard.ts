@@ -19,6 +19,9 @@ export const roleGuard: CanActivateFn = (route) => {
   if (authService.hasRole('CUIDADOR')) {
     return router.createUrlTree(['/mis-perros-hoy']);
   }
+  if (authService.hasRole('PELUQUERO')) {
+    return router.createUrlTree(['/mis-servicios']);
+  }
   if (authService.hasRole('RECEPCIONISTA')
       || authService.hasRole('ADMIN')
       || authService.hasRole('GERENTE')) {

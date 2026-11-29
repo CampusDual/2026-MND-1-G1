@@ -74,6 +74,9 @@ export class LoginComponent {
     if (this.authService.hasRole('TUTOR')) {
       return '/mis-perros';
     }
+    if (this.authService.hasRole('PELUQUERO')) {
+      return '/mis-servicios';
+    }
     return '/tablero-diario';
   }
 }

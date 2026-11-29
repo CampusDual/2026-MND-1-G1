@@ -1,0 +1,72 @@
+<main class="detail-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/mis-servicios" aria-label="PawCare, mis servicios asignados">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Peluquería</strong></span>
+    </a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    <button class="back-button" type="button" (click)="returnToServices()">← Volver a mis servicios</button>
+    <p class="eyebrow">PELUQUERÍA · SERVICIO ASIGNADO</p>
+    <h1>Detalle del servicio</h1>
+
+    @if (loading) {
+      <div class="state-card" role="status">Cargando detalle del servicio...</div>
+    } @else if (notFound) {
+      <section class="state-card error" role="alert">
+        <h2>Servicio no accesible</h2>
+        <p>El servicio no existe, ya no está confirmado o no está asignado a tu cuenta.</p>
+        <button class="secondary-button" type="button" (click)="returnToServices()">Volver al listado</button>
+      </section>
+    } @else if (hasAccessError) {
+      <section class="state-card error" role="alert">
+        <h2>Sección no autorizada</h2>
+        <p>Solo una cuenta de peluquero puede consultar servicios asignados.</p>
+      </section>
+    } @else if (configurationMessage) {
+      <section class="state-card error" role="alert">
+        <h2>Cuenta sin configurar</h2>
+        <p>{{ configurationMessage }}</p>
+      </section>
+    } @else if (errorMessage) {
+      <section class="state-card error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+      </section>
+    } @else {
+      @if (service; as detail) {
+        <article class="service-card">
+          <header class="service-heading">
+            <div>
+              <h2>{{ detail.dogName }}</h2>
+              <p>{{ detail.serviceNames.join(', ') }}</p>
+            </div>
+            <span class="origin-badge" [class.b2b]="detail.origin === 'B2B'">
+              {{ originLabel(detail.origin) }}
+            </span>
+          </header>
+          <dl>
+            <div><dt>Tutor</dt><dd>{{ detail.tutorName || 'No asociado' }}</dd></div>
+            @if (detail.origin === 'B2B') {
+              <div><dt>Guardería cliente</dt><dd>{{ detail.customerCenterName || 'No indicada' }}</dd></div>
+            }
+            <div><dt>Fecha</dt><dd>{{ formatDate(detail.date) }}</dd></div>
+            <div><dt>Hora</dt><dd>{{ detail.time.slice(0, 5) }}</dd></div>
+            <div><dt>Duración</dt><dd>{{ detail.durationMinutes }} min</dd></div>
+            <div><dt>Modalidad</dt><dd>{{ locationLabel(detail.location) }}</dd></div>
+            <div><dt>Estado</dt><dd><span class="status-badge">Confirmada · asignada</span></dd></div>
+            <div class="notes"><dt>Observaciones</dt><dd>{{ detail.notes || 'Sin observaciones' }}</dd></div>
+          </dl>
+        </article>
+        <button class="secondary-button return-button" type="button" (click)="returnToServices()">
+          Volver al listado
+        </button>
+        <button class="secondary-button profile-button" type="button" (click)="openGroomingProfile()">
+          Ficha de pelaje y conducta
+        </button>
+      }
+    }
+  </section>
+</main>

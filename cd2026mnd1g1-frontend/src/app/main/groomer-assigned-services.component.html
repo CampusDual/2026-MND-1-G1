@@ -1,0 +1,78 @@
+<main class="services-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/mis-servicios" aria-label="PawCare, mis servicios asignados">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Peluquería</strong></span>
+    </a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    <p class="eyebrow">PELUQUERÍA · MI JORNADA</p>
+    <h1>Mis servicios asignados</h1>
+    <p class="subtitle">Consulta las citas confirmadas que recepción te ha asignado.</p>
+
+    <section class="filters" aria-label="Consultar servicios por fecha">
+      <label for="service-date">Día</label>
+      <input id="service-date" name="date" type="date" [(ngModel)]="date">
+      <button class="primary-button" type="button" [disabled]="loading" (click)="loadServices()">
+        Consultar
+      </button>
+    </section>
+
+    @if (hasAccessError) {
+      <section class="state-card error" role="alert">
+        <h2>Sección no autorizada</h2>
+        <p>Solo una cuenta de peluquero puede consultar sus servicios asignados.</p>
+      </section>
+    } @else if (configurationMessage) {
+      <section class="state-card error" role="alert">
+        <h2>Cuenta sin configurar</h2>
+        <p>{{ configurationMessage }}</p>
+      </section>
+    } @else if (errorMessage) {
+      <section class="state-card error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+      </section>
+    } @else if (loading) {
+      <div class="state-card" role="status">Cargando servicios asignados...</div>
+    } @else if (services.length === 0) {
+      <section class="state-card empty-state">
+        <h2>No tienes servicios asignados para este día</h2>
+        <p>Las citas canceladas, completadas y pendientes de asignación no se muestran.</p>
+      </section>
+    } @else {
+      <header class="services-heading">
+        <div>
+          <h2>{{ formatDate(date) }}</h2>
+          <p>Servicios confirmados asignados a tu cuenta</p>
+        </div>
+        <span>{{ services.length }} {{ services.length === 1 ? 'servicio' : 'servicios' }}</span>
+      </header>
+      <section class="service-list" aria-label="Servicios asignados">
+        @for (service of services; track service.id) {
+          <article class="service-card">
+            <header class="service-heading">
+              <div>
+                <h3>{{ service.time.slice(0, 5) }} · {{ service.dogName }}</h3>
+                <p>{{ service.serviceNames.join(', ') }}</p>
+              </div>
+              <span class="origin-badge" [class.b2b]="service.origin === 'B2B'">
+                {{ originLabel(service.origin) }}
+              </span>
+            </header>
+            <dl>
+              <div><dt>Modalidad</dt><dd>{{ locationLabel(service.location) }}</dd></div>
+              <div><dt>Duración</dt><dd>{{ service.durationMinutes }} min</dd></div>
+              <div><dt>Estado</dt><dd><span class="status-badge">Confirmada · asignada</span></dd></div>
+            </dl>
+            <button class="detail-link" type="button" (click)="openService(service)">
+              Ver detalle <span aria-hidden="true">→</span>
+            </button>
+          </article>
+        }
+      </section>
+    }
+  </section>
+</main>

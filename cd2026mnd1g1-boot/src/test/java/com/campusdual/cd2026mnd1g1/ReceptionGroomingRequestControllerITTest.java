@@ -661,6 +661,379 @@ class ReceptionGroomingRequestControllerITTest {
     }
 
     @Test
+    void groomerReadsOnlyOwnConfirmedServicesForSelectedDay() throws Exception {
+        long ownCenterId = centerId(CENTER_CIF);
+        long clientCenterId = createCenter("B00000127", "CLIENTE", "Guardería B2B autoservicio");
+        long foreignCenterId = createCenter("B00000128", "PROPIA", "Centro ajeno autoservicio");
+        long ownGroomerId = createGroomer(ownCenterId, "self-groomer", "Ada", "Peluquera");
+        long otherGroomerId = createGroomer(ownCenterId, "self-groomer-other", "Noa", "Peluquera");
+        createGroomer(clientCenterId, "self-groomer-unconfigured", "Eva", "Sin vínculo interno");
+        long foreignGroomerId = createGroomer(
+                foreignCenterId,
+                "self-groomer-foreign",
+                "Mia",
+                "Otro centro"
+        );
+        createGroomer(ownCenterId, "self-groomer-empty", "Leo", "Sin servicios");
+        long tutorId = createTutor(ownCenterId, "GROOM-SELF-01");
+        long internalDogId = createDog(ownCenterId, tutorId, "Perro interno propio");
+        long b2bDogId = createDog(clientCenterId, null, "Perro B2B propio");
+        long foreignDogId = createDog(foreignCenterId, null, "Perro de otro centro");
+        long ownServiceId = createService(ownCenterId, "Servicio propio");
+        long foreignServiceId = createService(foreignCenterId, "Servicio de otro centro");
+        long b2bRequestId = createRequest(
+                clientCenterId,
+                b2bDogId,
+                ownServiceId,
+                REQUEST_DATE,
+                "CONFIRMADA",
+                "Observaciones B2B"
+        );
+
+        long internalAppointmentId = createAppointment(
+                internalDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(9, 0),
+                "CONFIRMADA"
+        );
+        this.jdbcTemplate.update(
+                "UPDATE cita_peluqueria SET observaciones = ? WHERE id = ?",
+                "Preparar equipo interno",
+                internalAppointmentId
+        );
+        long b2bAppointmentId = createAppointment(
+                b2bDogId,
+                ownGroomerId,
+                b2bRequestId,
+                ownServiceId,
+                REQUEST_DATE.atTime(10, 0),
+                "CONFIRMADA"
+        );
+        long requestedAppointmentId = createAppointment(
+                internalDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(11, 0),
+                "SOLICITADA"
+        );
+        createAppointment(
+                internalDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(12, 0),
+                "COMPLETADA"
+        );
+        createAppointment(
+                internalDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(13, 0),
+                "CANCELADA"
+        );
+        createUnassignedAppointment(internalDogId, ownServiceId, REQUEST_DATE.atTime(14, 0));
+        createAppointment(
+                internalDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.plusDays(1).atTime(9, 0),
+                "CONFIRMADA"
+        );
+        long otherGroomerAppointmentId = createAppointment(
+                internalDogId,
+                otherGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(8, 0),
+                "CONFIRMADA"
+        );
+        long foreignAppointmentId = createAppointment(
+                foreignDogId,
+                foreignGroomerId,
+                foreignServiceId,
+                REQUEST_DATE.atTime(8, 30),
+                "CONFIRMADA"
+        );
+        long foreignDogAssignedToOwnGroomerId = createAppointment(
+                foreignDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(8, 45),
+                "CONFIRMADA"
+        );
+        long appointmentsBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cita_peluqueria",
+                Long.class
+        );
+        long requestsBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM solicitud_peluqueria",
+                Long.class
+        );
+
+        this.mockMvc.perform(get("/api/peluquero/servicios")
+                        .queryParam("date", REQUEST_DATE.toString())
+                        .queryParam("groomerId", String.valueOf(otherGroomerId))
+                        .queryParam("centerId", String.valueOf(foreignCenterId))
+                        .queryParam("status", "COMPLETADA")
+                        .header("Authorization", basicAuthorization("self-groomer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(internalAppointmentId))
+                .andExpect(jsonPath("$[0].origin").value("INTERNA"))
+                .andExpect(jsonPath("$[0].status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$[0].serviceNames[0]").value("Servicio propio"))
+                .andExpect(jsonPath("$[1].id").value(b2bAppointmentId))
+                .andExpect(jsonPath("$[1].origin").value("B2B"))
+                .andExpect(jsonPath("$[1].customerCenterName").value("Guardería B2B autoservicio"));
+
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}", internalAppointmentId)
+                        .header("Authorization", basicAuthorization("self-groomer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dogName").value("Perro interno propio"))
+                .andExpect(jsonPath("$.tutorName").value("Tutor GROOM-SELF-01"))
+                .andExpect(jsonPath("$.customerCenterName").isEmpty())
+                .andExpect(jsonPath("$.notes").value("Preparar equipo interno"));
+
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}", b2bAppointmentId)
+                        .header("Authorization", basicAuthorization("self-groomer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tutorName").isEmpty())
+                .andExpect(jsonPath("$.customerCenterName").value("Guardería B2B autoservicio"))
+                .andExpect(jsonPath("$.notes").value("Observaciones B2B"));
+
+        this.mockMvc.perform(get("/api/peluquero/servicios")
+                        .queryParam("date", REQUEST_DATE.toString())
+                        .header("Authorization", basicAuthorization("self-groomer-empty")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}", otherGroomerAppointmentId)
+                        .header("Authorization", basicAuthorization("self-groomer")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}", foreignAppointmentId)
+                        .header("Authorization", basicAuthorization("self-groomer")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get(
+                                "/api/peluquero/servicios/{id}",
+                                foreignDogAssignedToOwnGroomerId
+                        )
+                        .header("Authorization", basicAuthorization("self-groomer")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/peluquero/servicios")
+                        .queryParam("date", "invalid-date")
+                        .header("Authorization", basicAuthorization("self-groomer")))
+                .andExpect(status().isBadRequest());
+        this.mockMvc.perform(get("/api/peluquero/servicios")
+                        .queryParam("date", REQUEST_DATE.toString())
+                        .header("Authorization", basicAuthorization("tutor")))
+                .andExpect(status().isForbidden());
+        this.mockMvc.perform(get("/api/peluquero/servicios")
+                        .queryParam("date", REQUEST_DATE.toString()))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get("/api/peluquero/servicios")
+                        .queryParam("date", REQUEST_DATE.toString())
+                        .header("Authorization", basicAuthorization("self-groomer-unconfigured")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("GROOMER_ACCOUNT_NOT_CONFIGURED"));
+        this.mockMvc.perform(post("/api/peluquero/servicios/{id}", internalAppointmentId)
+                        .header("Authorization", basicAuthorization("self-groomer"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isMethodNotAllowed());
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "SOLICITADA",
+                this.jdbcTemplate.queryForObject(
+                        "SELECT estado FROM cita_peluqueria WHERE id = ?",
+                        String.class,
+                        requestedAppointmentId
+                )
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                appointmentsBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cita_peluqueria", Long.class)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                requestsBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM solicitud_peluqueria", Long.class)
+        );
+    }
+
+    @Test
+    void groomerReadsOnlyApprovedProfileFieldsForOwnConfirmedInternalAndB2bServices() throws Exception {
+        long ownCenterId = centerId(CENTER_CIF);
+        long clientCenterId = createCenter("B00000129", "CLIENTE", "Guardería B2B ficha");
+        long foreignCenterId = createCenter("B00000130", "PROPIA", "Centro ajeno ficha");
+        long ownGroomerId = createGroomer(ownCenterId, "profile-groomer", "Ada", "Peluquera");
+        long otherGroomerId = createGroomer(ownCenterId, "profile-groomer-other", "Noa", "Peluquera");
+        createGroomer(clientCenterId, "profile-groomer-unconfigured", "Eva", "Centro cliente");
+        long tutorId = createTutor(ownCenterId, "GROOM-PROFILE-01");
+        long internalDogId = createDog(ownCenterId, tutorId, "Perro ficha completa");
+        long b2bDogId = createDog(clientCenterId, null, "Perro ficha B2B");
+        long emptyDogId = createDog(ownCenterId, tutorId, "Perro ficha vacía");
+        long foreignDogId = createDog(foreignCenterId, null, "Perro ficha centro ajeno");
+        long ownServiceId = createService(ownCenterId, "Servicio ficha propio");
+        long foreignServiceId = createService(foreignCenterId, "Servicio ficha ajeno");
+        long b2bRequestId = createRequest(
+                clientCenterId,
+                b2bDogId,
+                ownServiceId,
+                REQUEST_DATE,
+                "CONFIRMADA",
+                "Nota de solicitud que no pertenece a la ficha"
+        );
+        long internalAppointmentId = createAppointment(
+                internalDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(9, 0),
+                "CONFIRMADA"
+        );
+        long b2bAppointmentId = createAppointment(
+                b2bDogId,
+                ownGroomerId,
+                b2bRequestId,
+                ownServiceId,
+                REQUEST_DATE.atTime(10, 0),
+                "CONFIRMADA"
+        );
+        long emptyProfileAppointmentId = createAppointment(
+                emptyDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(11, 0),
+                "CONFIRMADA"
+        );
+        long requestedAppointmentId = createAppointment(
+                emptyDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(11, 30),
+                "SOLICITADA"
+        );
+        long completedAppointmentId = createAppointment(
+                emptyDogId,
+                ownGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(11, 45),
+                "COMPLETADA"
+        );
+        long otherGroomerAppointmentId = createAppointment(
+                internalDogId,
+                otherGroomerId,
+                ownServiceId,
+                REQUEST_DATE.atTime(12, 0),
+                "CONFIRMADA"
+        );
+        long foreignCenterAppointmentId = createAppointment(
+                foreignDogId,
+                ownGroomerId,
+                foreignServiceId,
+                REQUEST_DATE.atTime(13, 0),
+                "CONFIRMADA"
+        );
+        this.jdbcTemplate.update("""
+                INSERT INTO ficha_peluqueria (perro_id, tipo_pelo, notas)
+                VALUES (?, 'Doble capa', 'Cepillado suave antes del baño')
+                """, internalDogId);
+        this.jdbcTemplate.update("""
+                UPDATE perro
+                SET temperamento = 'Tranquilo durante la manipulación',
+                    pautas_alimentacion = 'Dato privado fuera de la ficha de peluquería'
+                WHERE id = ?
+                """, internalDogId);
+        long appointmentsBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cita_peluqueria",
+                Long.class
+        );
+        long profilesBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM ficha_peluqueria",
+                Long.class
+        );
+
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", internalAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dogName").value("Perro ficha completa"))
+                .andExpect(jsonPath("$.coatType").value("Doble capa"))
+                .andExpect(jsonPath("$.notes").value("Cepillado suave antes del baño"))
+                .andExpect(jsonPath("$.temperament").value("Tranquilo durante la manipulación"))
+                .andExpect(jsonPath("$.feedingInstructions").doesNotExist())
+                .andExpect(jsonPath("$.allergies").doesNotExist())
+                .andExpect(jsonPath("$.medications").doesNotExist())
+                .andExpect(jsonPath("$.appointmentId").doesNotExist());
+
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", b2bAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dogName").value("Perro ficha B2B"))
+                .andExpect(jsonPath("$.coatType").value(nullValue()))
+                .andExpect(jsonPath("$.notes").value(nullValue()))
+                .andExpect(jsonPath("$.temperament").value(nullValue()));
+
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", emptyProfileAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coatType").value(nullValue()))
+                .andExpect(jsonPath("$.notes").value(nullValue()))
+                .andExpect(jsonPath("$.temperament").value(nullValue()));
+
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", requestedAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", completedAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", Long.MAX_VALUE)
+                        .header("Authorization", basicAuthorization("profile-groomer")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", otherGroomerAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", foreignCenterAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", internalAppointmentId))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", internalAppointmentId)
+                        .header("Authorization", basicAuthorization("tutor")))
+                .andExpect(status().isForbidden());
+        this.mockMvc.perform(get("/api/peluquero/servicios/{id}/ficha", internalAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer-unconfigured")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("GROOMER_ACCOUNT_NOT_CONFIGURED"));
+        this.mockMvc.perform(post("/api/peluquero/servicios/{id}/ficha", internalAppointmentId)
+                        .header("Authorization", basicAuthorization("profile-groomer"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isMethodNotAllowed());
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                appointmentsBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cita_peluqueria", Long.class)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                profilesBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ficha_peluqueria", Long.class)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "Tranquilo durante la manipulación",
+                this.jdbcTemplate.queryForObject(
+                        "SELECT temperamento FROM perro WHERE id = ?",
+                        String.class,
+                        internalDogId
+                )
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "CONFIRMADA",
+                this.jdbcTemplate.queryForObject(
+                        "SELECT estado FROM cita_peluqueria WHERE id = ?",
+                        String.class,
+                        internalAppointmentId
+                )
+        );
+    }
+
+    @Test
     void receptionAssignsOnlyVisiblePendingAppointmentsAndPublishesThemInAgenda() throws Exception {
         long ownCenterId = centerId(CENTER_CIF);
         long clientCenterId = createCenter("B00000118", "CLIENTE", "Guardería B2B asignación");

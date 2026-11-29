@@ -1,0 +1,72 @@
+<main class="profile-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/mis-servicios" aria-label="PawCare, mis servicios asignados">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Peluquería</strong></span>
+    </a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    <button class="back-button" type="button" (click)="returnToService()">← Volver al servicio</button>
+    <p class="eyebrow">PELUQUERÍA · FICHA DEL PERRO</p>
+    <h1>Ficha de pelaje y conducta</h1>
+
+    @if (loading) {
+      <div class="state-card" role="status">Cargando ficha...</div>
+    } @else if (notFound) {
+      <section class="state-card error" role="alert">
+        <h2>Ficha no accesible</h2>
+        <p>El servicio no existe, no está confirmado o no está asignado a tu cuenta.</p>
+        <button class="secondary-button" type="button" (click)="returnToService()">Volver al servicio</button>
+      </section>
+    } @else if (hasAccessError) {
+      <section class="state-card error" role="alert">
+        <h2>Sección no autorizada</h2>
+        <p>Solo una cuenta de peluquero puede consultar esta ficha.</p>
+      </section>
+    } @else if (configurationMessage) {
+      <section class="state-card error" role="alert">
+        <h2>Cuenta sin configurar</h2>
+        <p>{{ configurationMessage }}</p>
+      </section>
+    } @else if (errorMessage) {
+      <section class="state-card error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+      </section>
+    } @else if (profile !== null) {
+      <h2 class="dog-name">{{ profile.dogName }}</h2>
+      <section class="profile-sections" aria-label="Datos de pelaje y conducta">
+        <article class="profile-card">
+          <h2>Pelaje</h2>
+          <dl>
+            <dt>Tipo de pelo</dt>
+            @if (hasValue(profile.coatType)) {
+              <dd>{{ profile.coatType }}</dd>
+            } @else {
+              <dd class="empty-value">Sin información registrada</dd>
+            }
+            <dt>Notas de peluquería</dt>
+            @if (hasValue(profile.notes)) {
+              <dd class="multiline">{{ profile.notes }}</dd>
+            } @else {
+              <dd class="empty-value">Sin información registrada</dd>
+            }
+          </dl>
+        </article>
+        <article class="profile-card">
+          <h2>Conducta</h2>
+          <dl>
+            <dt>Temperamento</dt>
+            @if (hasValue(profile.temperament)) {
+              <dd class="multiline">{{ profile.temperament }}</dd>
+            } @else {
+              <dd class="empty-value">Sin información registrada</dd>
+            }
+          </dl>
+        </article>
+      </section>
+    }
+  </section>
+</main>

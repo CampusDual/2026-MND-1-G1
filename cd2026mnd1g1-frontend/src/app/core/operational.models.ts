@@ -213,6 +213,31 @@ export interface GroomerAgenda {
   appointments: GroomingAppointment[];
 }
 
+export interface GroomerAssignedService {
+  id: number;
+  dogName: string;
+  tutorName: string | null;
+  customerCenterName: string | null;
+  serviceNames: string[];
+  date: string;
+  time: string;
+  durationMinutes: number;
+  location: GroomingAppointmentLocation | null;
+  status: 'CONFIRMADA';
+  origin: GroomingRequestOrigin;
+}
+
+export interface GroomerAssignedServiceDetail extends GroomerAssignedService {
+  notes: string | null;
+}
+
+export interface GroomerDogGroomingProfile {
+  dogName: string;
+  coatType: string | null;
+  notes: string | null;
+  temperament: string | null;
+}
+
 export interface GroomingDogOption {
   id: number;
   name: string;
