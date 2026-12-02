@@ -23,6 +23,9 @@ import {
   ReceptionReservationCreated,
   ReceptionReservationDetail,
   ReceptionReservationPage,
+  ManagerGroupCapacity,
+  ManagerGroupOccupancy,
+  ManagerCapacityChange,
   CaregiverDogPage,
   CaregiverDogDetail,
   DailyRecord,
@@ -58,6 +61,7 @@ import {
   ClientGroomingNotificationCount,
   ClientGroomingNotification,
   ClientGroomingNotificationDetail,
+  ClientGroomingTrackedService,
   CreateClientGroomingRequest,
   Incident,
   IncidentSeverity,
@@ -490,6 +494,20 @@ export class DaycareOperationsService {
     );
   }
 
+  getMyClientGroomingTrackedServices(): Observable<ClientGroomingTrackedService[]> {
+    return this.http.get<ClientGroomingTrackedService[]>(
+      '/api/guarderia-cliente/servicios-seguimiento',
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getMyClientGroomingTrackedService(appointmentId: number): Observable<ClientGroomingTrackedService> {
+    return this.http.get<ClientGroomingTrackedService>(
+      `/api/guarderia-cliente/servicios-seguimiento/${appointmentId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
   getClientGroomingNotificationCount(): Observable<ClientGroomingNotificationCount> {
     return this.http.get<ClientGroomingNotificationCount>(
       '/api/guarderia-cliente/notificaciones/contador',
@@ -689,6 +707,34 @@ export class DaycareOperationsService {
       headers: this.getAuthHeaders(),
       params
     });
+  }
+
+  getManagerOccupancy(date: string): Observable<ManagerGroupOccupancy[]> {
+    const params: HttpParams = new HttpParams().set('date', date);
+    return this.http.get<ManagerGroupOccupancy[]>('/api/gerente/ocupacion', {
+      headers: this.getAuthHeaders(),
+      params
+    });
+  }
+
+  getManagerGroupCapacities(): Observable<ManagerGroupCapacity[]> {
+    return this.http.get<ManagerGroupCapacity[]>('/api/gerente/aforo', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getManagerCapacityChanges(): Observable<ManagerCapacityChange[]> {
+    return this.http.get<ManagerCapacityChange[]>('/api/gerente/aforo/modificaciones', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  updateManagerGroupCapacity(groupId: number, capacityMax: number): Observable<ManagerGroupCapacity> {
+    return this.http.put<ManagerGroupCapacity>(
+      `/api/gerente/aforo/${groupId}`,
+      { capacityMax },
+      { headers: this.getAuthHeaders() }
+    );
   }
 
   createReceptionReservation(

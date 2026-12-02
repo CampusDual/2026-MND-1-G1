@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -70,4 +71,6 @@ public interface GroomingServiceRecordRepository extends JpaRepository<GroomingS
     );
 
     Optional<GroomingServiceRecordEntity> findByAppointment_Id(Long appointmentId);
+
+    List<GroomingServiceRecordEntity> findAllByAppointment_IdIn(Collection<Long> appointmentIds);
 }

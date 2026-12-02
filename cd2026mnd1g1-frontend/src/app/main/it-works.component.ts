@@ -77,6 +77,10 @@ export class ItWorksComponent implements OnInit, OnDestroy {
     return this.authService.hasRole('RECEPCIONISTA');
   }
 
+  canManageCapacity(): boolean {
+    return this.authService.hasRole('GERENTE');
+  }
+
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
   }

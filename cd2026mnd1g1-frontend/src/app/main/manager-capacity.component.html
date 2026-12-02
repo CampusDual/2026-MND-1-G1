@@ -1,0 +1,175 @@
+<main class="manager-capacity-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/tablero-diario" aria-label="PawCare, tablero diario">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Ocupación y aforo</strong></span>
+    </a>
+    <a class="back-link" routerLink="/tablero-diario">Volver al tablero</a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="page-content">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">GERENCIA</p>
+        <h1>Ocupación y aforo</h1>
+        <p class="subtitle">Consulta la ocupación prevista y administra el límite de cada grupo.</p>
+      </div>
+      <button class="refresh-button" type="button" [disabled]="isLoading" (click)="loadDashboard()">
+        Actualizar
+      </button>
+    </div>
+
+    @if (hasAccessError) {
+      <section class="notice notice-error" role="alert">
+        <h2>Esta sección es solo para gerencia.</h2>
+        <p>Tu cuenta no tiene permiso para consultar o configurar el aforo.</p>
+      </section>
+    } @else if (isLoading) {
+      <div class="loading-card" role="status">Cargando ocupación y límites...</div>
+    } @else {
+      @if (errorMessage) {
+        <div class="notice notice-error" role="alert">
+          <p>{{ errorMessage }}</p>
+          <button class="refresh-button" type="button" (click)="loadDashboard()">Reintentar</button>
+        </div>
+      }
+      @if (successMessage) {
+        <div class="notice notice-success" role="status">{{ successMessage }}</div>
+      }
+
+      <section class="panel" aria-labelledby="occupancy-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PLANIFICACIÓN</p>
+            <h2 id="occupancy-heading">Ocupación prevista</h2>
+          </div>
+          <label class="date-filter" for="occupancy-date">
+            Fecha
+            <input id="occupancy-date" type="date" [min]="minimumDate" [(ngModel)]="selectedDate"
+                   (change)="onDateChanged()">
+          </label>
+        </div>
+
+        @if (occupancy.length === 0) {
+          <p class="empty-state">No hay grupos configurados para este centro.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Grupo</th>
+                  <th scope="col">Aforo por franja</th>
+                  <th scope="col">Mañana</th>
+                  <th scope="col">Tarde</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (group of occupancy; track group.groupId) {
+                  <tr>
+                    <th scope="row">{{ group.groupName }}</th>
+                    <td>{{ group.capacityPerSlot }}</td>
+                    <td>{{ group.morningOccupied }} / {{ group.capacityPerSlot }}
+                      <span class="percentage">({{ group.morningOccupancyPercent | number:'1.0-1' }}%)</span>
+                      <small>{{ group.morningRemaining }} plazas disponibles</small>
+                    </td>
+                    <td>{{ group.afternoonOccupied }} / {{ group.capacityPerSlot }}
+                      <span class="percentage">({{ group.afternoonOccupancyPercent | number:'1.0-1' }}%)</span>
+                      <small>{{ group.afternoonRemaining }} plazas disponibles</small>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="capacity-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CONFIGURACIÓN</p>
+            <h2 id="capacity-heading">Límites de aforo por grupo</h2>
+          </div>
+        </div>
+
+        @if (capacities.length === 0) {
+          <p class="empty-state">No hay grupos con capacidad configurada. La creación de grupos no está disponible aquí.</p>
+        } @else {
+          <div class="capacity-list">
+            @for (capacity of capacities; track capacity.groupId) {
+              <article class="capacity-row">
+                <div>
+                  <h3>{{ capacity.groupName }}</h3>
+                  <p>Límite actual: <strong>{{ capacity.capacityMax }}</strong> perros por franja</p>
+                </div>
+                @if (editingGroupId === capacity.groupId) {
+                  <div class="capacity-editor">
+                    <label [for]="'capacity-' + capacity.groupId">Nuevo límite</label>
+                    <input [id]="'capacity-' + capacity.groupId" type="number" min="1" step="1"
+                           [(ngModel)]="capacityInput">
+                    <button class="refresh-button" type="button" (click)="previewChange(capacity)">Revisar</button>
+                    <button class="text-button" type="button" (click)="cancelChange()">Volver</button>
+                  </div>
+                } @else {
+                  <button class="refresh-button" type="button" (click)="beginEditing(capacity)">Configurar</button>
+                }
+              </article>
+            }
+          </div>
+        }
+
+        @if (pendingChange) {
+          <div class="confirmation-card" role="region" aria-label="Resumen del cambio de aforo">
+            <h3>Confirma el cambio para {{ pendingChange.groupName }}</h3>
+            <p>Límite anterior: <strong>{{ pendingChange.previousCapacity }}</strong></p>
+            <p>Límite nuevo: <strong>{{ pendingChange.newCapacity }}</strong></p>
+            <p>Días afectados: todos los días reservables del grupo.</p>
+            <p>El cambio afecta a las próximas validaciones de reserva; no modifica reservas existentes.</p>
+            <button class="confirm-button" type="button" [disabled]="isSaving" (click)="confirmChange()">
+              {{ isSaving ? 'Guardando...' : 'Confirmar cambio' }}
+            </button>
+            <button class="text-button" type="button" [disabled]="isSaving" (click)="cancelChange()">Volver</button>
+          </div>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="history-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">AUDITORÍA</p>
+            <h2 id="history-heading">Modificaciones del aforo</h2>
+          </div>
+        </div>
+        @if (changes.length === 0) {
+          <p class="empty-state">Todavía no hay modificaciones registradas.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha y hora</th>
+                  <th scope="col">Grupo</th>
+                  <th scope="col">Aforo anterior</th>
+                  <th scope="col">Aforo nuevo</th>
+                  <th scope="col">Autor</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (change of changes; track change.id) {
+                  <tr>
+                    <td>{{ change.changedAt | date:'medium' }}</td>
+                    <td>{{ change.groupName }}</td>
+                    <td>{{ change.previousCapacity }}</td>
+                    <td>{{ change.newCapacity }}</td>
+                    <td>{{ change.changedBy }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  </section>
+</main>

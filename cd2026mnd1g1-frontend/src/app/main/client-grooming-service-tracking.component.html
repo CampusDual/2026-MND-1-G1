@@ -1,0 +1,96 @@
+<main class="client-tracking-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/servicios-peluqueria" aria-label="PawCare, guardería cliente">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Guardería cliente</strong></span>
+    </a>
+    <a class="nav-link" routerLink="/servicios-peluqueria">Servicios disponibles</a>
+    <a class="nav-link" routerLink="/mis-solicitudes">Mis solicitudes</a>
+    <app-notification-bell [clientDaycare]="true"></app-notification-bell>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    @if (isDetailRoute) {
+      <a class="back-link" routerLink="/guarderia-cliente/servicios-seguimiento">← Volver a servicios</a>
+      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+      <h1>Detalle del servicio</h1>
+    } @else {
+      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+      <h1>Servicios confirmados y finalizados</h1>
+    }
+
+    @if (loading) {
+      <div class="state-card" role="status">Cargando servicios...</div>
+    } @else if (hasAccessError) {
+      <div class="state-card error" role="alert">Tu cuenta no tiene permiso para consultar estos servicios.</div>
+    } @else if (configurationMessage) {
+      <div class="state-card error" role="alert">{{ configurationMessage }}</div>
+    } @else if (notFound) {
+      <div class="state-card error" role="alert">El servicio no está disponible para esta guardería cliente.</div>
+    } @else if (errorMessage) {
+      <section class="state-card error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+      </section>
+    } @else if (isDetailRoute && selectedService) {
+      <article class="service-card detail-card">
+        <h2>{{ selectedService.dogName }}</h2>
+        <p><strong>Servicio:</strong> {{ selectedService.serviceNames.join(', ') }}</p>
+        @if (selectedService.status === 'CONFIRMADA') {
+          <p><strong>Fecha y hora:</strong> {{ selectedService.scheduledAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        } @else {
+          <p><strong>Fecha de realización:</strong>
+            {{ selectedService.completedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        }
+        <p><strong>Modalidad:</strong> {{ locationLabel(selectedService.location) }}</p>
+        <p><strong>Estado:</strong> {{ statusLabel(selectedService.status) }}</p>
+      </article>
+    } @else if (!isDetailRoute) {
+      <section class="service-section" aria-labelledby="confirmed-heading">
+        <h2 id="confirmed-heading">Confirmados</h2>
+        @if (confirmedServices.length === 0) {
+          <p class="empty-message">No tienes servicios confirmados próximos.</p>
+        } @else {
+          <div class="service-list">
+            @for (service of confirmedServices; track service.id) {
+              <article class="service-card">
+                <h3>{{ service.dogName }}</h3>
+                <p><strong>Fecha y hora:</strong> {{ serviceDateTime(service) | date:'dd/MM/yyyy HH:mm' }}</p>
+                <p><strong>Servicio:</strong> {{ service.serviceNames.join(', ') }}</p>
+                <p><strong>Modalidad:</strong> {{ locationLabel(service.location) }}</p>
+                <p><strong>Estado:</strong> {{ statusLabel(service.status) }}</p>
+                <a class="detail-link" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
+                  Ver detalle
+                </a>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="service-section" aria-labelledby="completed-heading">
+        <h2 id="completed-heading">Finalizados</h2>
+        @if (completedServices.length === 0) {
+          <p class="empty-message">No tienes servicios finalizados.</p>
+        } @else {
+          <div class="service-list">
+            @for (service of completedServices; track service.id) {
+              <article class="service-card">
+                <h3>{{ service.dogName }}</h3>
+                <p><strong>Fecha de realización:</strong>
+                  {{ serviceDateTime(service) | date:'dd/MM/yyyy HH:mm' }}</p>
+                <p><strong>Servicio:</strong> {{ service.serviceNames.join(', ') }}</p>
+                <p><strong>Modalidad:</strong> {{ locationLabel(service.location) }}</p>
+                <p><strong>Estado:</strong> {{ statusLabel(service.status) }}</p>
+                <a class="detail-link" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
+                  Ver detalle
+                </a>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+  </section>
+</main>

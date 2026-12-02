@@ -19,6 +19,8 @@ tags:
     description: Consultas y registros diarios de reservas.
   - name: Recepcion
     description: Consultas, disponibilidad y reservas del centro del usuario autenticado.
+  - name: Gerencia
+    description: Consulta de ocupación y administración auditada del aforo por grupo.
   - name: Peluquería
     description: Consultas de solo lectura de solicitudes dentro del ámbito del centro autenticado.
   - name: Tutores
@@ -993,6 +995,149 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/gerente/ocupacion:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Consulta ocupación por franja de los grupos del centro propio
+      description: >
+        Solo gerente. El centro se deriva de la cuenta autenticada. Se cuentan todas
+        las reservas asignadas al grupo salvo CANCELADA, tal y como hace el validador
+        de capacidad actual; PENDIENTE, CONFIRMADA, EN_CURSO y COMPLETADA cuentan.
+        La modalidad histórica MEDIA_JORNADA, sin franja definida, ocupa ambas franjas.
+        Las reservas sin grupo no se atribuyen a ningún grupo. La consulta admite
+        hoy o fechas futuras de lunes a sábado.
+      operationId: getManagerOccupancy
+      parameters:
+        - in: query
+          name: date
+          required: true
+          description: Fecha consultada en Europe/Madrid.
+          schema:
+            type: string
+            format: date
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+      responses:
+        '200':
+          description: Ocupación por mañana y tarde; una lista vacía significa que no hay grupos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagerGroupOccupancyDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La cuenta gerente no tiene vínculo con un centro propio activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/aforo:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Lista los límites actuales de aforo por grupo
+      description: El centro y los grupos se limitan a la cuenta gerente autenticada.
+      operationId: getManagerGroupCapacities
+      responses:
+        '200':
+          description: Límites actuales; una lista vacía significa que no hay grupos configurados.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagerGroupCapacityDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La cuenta gerente no tiene vínculo con un centro propio activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/aforo/modificaciones:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Consulta el historial de cambios de aforo del centro propio
+      operationId: getManagerCapacityChanges
+      responses:
+        '200':
+          description: Historial ordenado por fecha descendente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagerCapacityChangeDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La cuenta gerente no tiene vínculo con un centro propio activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/aforo/{groupId}:
+    put:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Actualiza el aforo de un grupo propio
+      description: >
+        Solo gerente. Registra el límite anterior y nuevo, la identidad y la fecha
+        del servidor. No modifica reservas existentes; el límite nuevo se aplica
+        en las siguientes validaciones.
+      operationId: updateManagerGroupCapacity
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          description: Grupo que pertenece al centro autenticado.
+          schema: { type: integer, format: int64, minimum: 0 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateManagerGroupCapacityRequestDto'
+      responses:
+        '200':
+          description: Límite vigente del grupo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerGroupCapacityDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La cuenta gerente no tiene vínculo con un centro propio activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria:
     get:
       security:
@@ -1577,6 +1722,77 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ClientGroomingNotificationDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo válido con una guardería cliente activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/servicios-seguimiento:
+    get:
+      tags: [Peluquería]
+      summary: Lista servicios confirmados futuros y servicios B2B finalizados propios
+      description: >
+        Devuelve citas CONFIRMADA futuras y citas COMPLETADA con registro de
+        realización de perros de la guardería cliente autenticada. Excluye citas
+        internas, ajenas, canceladas, pendientes y solicitudes. Las observaciones
+        del peluquero no se exponen. Confirmados se ordenan por fecha ascendente y
+        finalizados por fecha de realización descendente.
+      operationId: listMyClientGroomingTrackedServices
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Servicios propios; una lista vacía es válida.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClientGroomingTrackedServiceDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo válido con una guardería cliente activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/servicios-seguimiento/{id}:
+    get:
+      tags: [Peluquería]
+      summary: Consulta el detalle de un servicio B2B propio
+      description: >
+        Solo devuelve servicios confirmados futuros o finalizados con registro de
+        realización, vinculados a un perro de la guardería autenticada. Un servicio
+        ajeno, interno, cancelado o en otro estado se trata como no encontrado.
+        No incluye observaciones del peluquero.
+      operationId: getMyClientGroomingTrackedService
+      security:
+        - basicAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          description: Identificador de la cita consultable.
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200':
+          description: Detalle con campos permitidos de la cita y su realización.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientGroomingTrackedServiceDto'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -4019,6 +4235,24 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClientGroomingAppointmentDto'
+    ClientGroomingTrackedServiceDto:
+      type: object
+      required: [id, dogName, serviceNames, scheduledAt, status]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 0 }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        serviceNames:
+          type: array
+          minItems: 1
+          items: { type: string, minLength: 1, maxLength: 120 }
+        scheduledAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+        location:
+          type: string
+          nullable: true
+          enum: [EN_INSTALACIONES, DESPLAZADO]
+        status: { type: string, enum: [CONFIRMADA, COMPLETADA] }
     CreateClientGroomingRequestDto:
       type: object
       additionalProperties: false
@@ -4224,6 +4458,61 @@ components:
           type: integer
           format: int64
           minimum: 0
+    ManagerGroupCapacityDto:
+      type: object
+      required: [groupId, groupName, capacityMax]
+      additionalProperties: false
+      properties:
+        groupId: { type: integer, format: int64, minimum: 0 }
+        groupName: { type: string, minLength: 1, maxLength: 120 }
+        capacityMax: { type: integer, minimum: 1 }
+    ManagerGroupOccupancyDto:
+      type: object
+      required:
+        - date
+        - groupId
+        - groupName
+        - capacityPerSlot
+        - morningOccupied
+        - morningRemaining
+        - morningOccupancyPercent
+        - afternoonOccupied
+        - afternoonRemaining
+        - afternoonOccupancyPercent
+      additionalProperties: false
+      properties:
+        date: { type: string, format: date }
+        groupId: { type: integer, format: int64, minimum: 0 }
+        groupName: { type: string, minLength: 1, maxLength: 120 }
+        capacityPerSlot: { type: integer, minimum: 1 }
+        morningOccupied: { type: integer, format: int64, minimum: 0 }
+        morningRemaining: { type: integer, format: int64, minimum: 0 }
+        morningOccupancyPercent: { type: number, format: double, minimum: 0 }
+        afternoonOccupied: { type: integer, format: int64, minimum: 0 }
+        afternoonRemaining: { type: integer, format: int64, minimum: 0 }
+        afternoonOccupancyPercent: { type: number, format: double, minimum: 0 }
+    ManagerCapacityChangeDto:
+      type: object
+      required: [id, groupId, groupName, previousCapacity, newCapacity, changedBy, changedAt]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 0 }
+        groupId: { type: integer, format: int64, minimum: 0 }
+        groupName: { type: string, minLength: 1, maxLength: 120 }
+        previousCapacity: { type: integer, minimum: 1 }
+        newCapacity: { type: integer, minimum: 1 }
+        changedBy: { type: string, minLength: 1, maxLength: 280 }
+        changedAt: { type: string, format: date-time }
+    UpdateManagerGroupCapacityRequestDto:
+      type: object
+      required: [capacityMax]
+      additionalProperties: false
+      properties:
+        capacityMax:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: Nuevo límite positivo por franja del grupo.
     ReceptionBookingCreatedDto:
       type: object
       required: [id, date, modality, status, dogId, dogName, groupId, groupName]
@@ -4863,6 +5152,7 @@ components:
             - GROOMER_ACCOUNT_NOT_CONFIGURED
             - GROOMING_APPOINTMENT_NOT_FINALIZABLE
             - CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED
+            - MANAGER_ACCOUNT_NOT_CONFIGURED
         currentStatus:
           allOf:
             - $ref: '#/components/schemas/GroomingAppointmentStatusDto'

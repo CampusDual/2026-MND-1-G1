@@ -8,6 +8,9 @@
     <a class="tutors-link" routerLink="/perros">Perros</a>
     <a class="tutors-link" routerLink="/solicitudes-peluqueria">Solicitudes de peluquería</a>
     <a class="tutors-link" routerLink="/citas-peluqueria">Citas de peluquería</a>
+    @if (canManageCapacity()) {
+      <a class="tutors-link" routerLink="/gerente/ocupacion-aforo">Ocupación y aforo</a>
+    }
     @if (canCreateGroomingAppointment()) {
       <a class="tutors-link" routerLink="/citas-peluqueria/nueva">Crear cita de peluquería</a>
     }

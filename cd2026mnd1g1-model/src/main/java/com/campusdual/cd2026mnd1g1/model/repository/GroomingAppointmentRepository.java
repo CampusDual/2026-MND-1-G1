@@ -489,4 +489,115 @@ public interface GroomingAppointmentRepository extends JpaRepository<GroomingApp
             @Param("internalType") CenterType internalType,
             @Param("clientType") CenterType clientType
     );
+
+    @EntityGraph(attributePaths = {
+            "dog", "dog.center", "groomer", "groomer.center", "request", "request.customerCenter",
+            "request.dog", "request.services", "services"
+    })
+    @Query("""
+            SELECT DISTINCT appointment FROM GroomingAppointmentEntity appointment
+            JOIN appointment.dog dog
+            JOIN appointment.groomer groomer
+            JOIN appointment.request request
+            WHERE dog.center.id = :clientCenterId
+              AND dog.center.type = :clientType
+              AND request.customerCenter.id = :clientCenterId
+              AND request.dog.id = dog.id
+              AND groomer.center.type = :providerType
+              AND (
+                  (appointment.status = :confirmedStatus AND appointment.startAt >= :now)
+                  OR (
+                      appointment.status = :completedStatus
+                      AND EXISTS (
+                          SELECT record.id FROM GroomingServiceRecordEntity record
+                          WHERE record.appointment.id = appointment.id
+                      )
+                  )
+              )
+              AND EXISTS (
+                  SELECT requestedService.id FROM GroomingServiceEntity requestedService
+                  WHERE requestedService MEMBER OF request.services
+                    AND requestedService.center.id = groomer.center.id
+              )
+              AND NOT EXISTS (
+                  SELECT otherRequestService.id FROM GroomingServiceEntity otherRequestService
+                  WHERE otherRequestService MEMBER OF request.services
+                    AND otherRequestService.center.id <> groomer.center.id
+              )
+              AND EXISTS (
+                  SELECT service.id FROM GroomingServiceEntity service
+                  WHERE service MEMBER OF appointment.services
+                    AND service.center.id = groomer.center.id
+              )
+              AND NOT EXISTS (
+                  SELECT otherService.id FROM GroomingServiceEntity otherService
+                  WHERE otherService MEMBER OF appointment.services
+                    AND otherService.center.id <> groomer.center.id
+              )
+            ORDER BY appointment.startAt, appointment.id
+            """)
+    List<GroomingAppointmentEntity> findClientTrackedServices(
+            @Param("clientCenterId") Long clientCenterId,
+            @Param("clientType") CenterType clientType,
+            @Param("providerType") CenterType providerType,
+            @Param("confirmedStatus") GroomingAppointmentStatus confirmedStatus,
+            @Param("completedStatus") GroomingAppointmentStatus completedStatus,
+            @Param("now") LocalDateTime now
+    );
+
+    @EntityGraph(attributePaths = {
+            "dog", "dog.center", "groomer", "groomer.center", "request", "request.customerCenter",
+            "request.dog", "request.services", "services"
+    })
+    @Query("""
+            SELECT DISTINCT appointment FROM GroomingAppointmentEntity appointment
+            JOIN appointment.dog dog
+            JOIN appointment.groomer groomer
+            JOIN appointment.request request
+            WHERE appointment.id = :appointmentId
+              AND dog.center.id = :clientCenterId
+              AND dog.center.type = :clientType
+              AND request.customerCenter.id = :clientCenterId
+              AND request.dog.id = dog.id
+              AND groomer.center.type = :providerType
+              AND (
+                  (appointment.status = :confirmedStatus AND appointment.startAt >= :now)
+                  OR (
+                      appointment.status = :completedStatus
+                      AND EXISTS (
+                          SELECT record.id FROM GroomingServiceRecordEntity record
+                          WHERE record.appointment.id = appointment.id
+                      )
+                  )
+              )
+              AND EXISTS (
+                  SELECT requestedService.id FROM GroomingServiceEntity requestedService
+                  WHERE requestedService MEMBER OF request.services
+                    AND requestedService.center.id = groomer.center.id
+              )
+              AND NOT EXISTS (
+                  SELECT otherRequestService.id FROM GroomingServiceEntity otherRequestService
+                  WHERE otherRequestService MEMBER OF request.services
+                    AND otherRequestService.center.id <> groomer.center.id
+              )
+              AND EXISTS (
+                  SELECT service.id FROM GroomingServiceEntity service
+                  WHERE service MEMBER OF appointment.services
+                    AND service.center.id = groomer.center.id
+              )
+              AND NOT EXISTS (
+                  SELECT otherService.id FROM GroomingServiceEntity otherService
+                  WHERE otherService MEMBER OF appointment.services
+                    AND otherService.center.id <> groomer.center.id
+              )
+            """)
+    Optional<GroomingAppointmentEntity> findClientTrackedService(
+            @Param("appointmentId") Long appointmentId,
+            @Param("clientCenterId") Long clientCenterId,
+            @Param("clientType") CenterType clientType,
+            @Param("providerType") CenterType providerType,
+            @Param("confirmedStatus") GroomingAppointmentStatus confirmedStatus,
+            @Param("completedStatus") GroomingAppointmentStatus completedStatus,
+            @Param("now") LocalDateTime now
+    );
 }

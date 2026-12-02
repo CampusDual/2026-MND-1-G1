@@ -25,8 +25,10 @@ import { ClientGroomingServicesComponent } from './main/client-grooming-services
 import { ClientGroomingRequestsComponent } from './main/client-grooming-requests.component';
 import { ClientGroomingRequestDetailComponent } from './main/client-grooming-request-detail.component';
 import { ClientGroomingNotificationsComponent } from './main/client-grooming-notifications.component';
+import { ClientGroomingServiceTrackingComponent } from './main/client-grooming-service-tracking.component';
 import { TutorDailySummariesComponent } from './main/tutor-daily-summaries.component';
 import { TutorNotificationsComponent } from './main/tutor-notifications.component';
+import { ManagerCapacityComponent } from './main/manager-capacity.component';
 
 const receptionRoles: string[] = ['RECEPCIONISTA', 'ADMIN', 'GERENTE'];
 
@@ -37,6 +39,8 @@ export const routes: Routes = [
 	{ path: 'servicios-peluqueria', component: ClientGroomingServicesComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
 	{ path: 'mis-solicitudes', component: ClientGroomingRequestsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
 	{ path: 'mis-solicitudes/:id', component: ClientGroomingRequestDetailComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
+	{ path: 'guarderia-cliente/servicios-seguimiento', component: ClientGroomingServiceTrackingComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
+	{ path: 'guarderia-cliente/servicios-seguimiento/:id', component: ClientGroomingServiceTrackingComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
 	{ path: 'guarderia-cliente/notificaciones', component: ClientGroomingNotificationsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
 	{ path: 'guarderia-cliente/notificaciones/:id', component: ClientGroomingNotificationsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'], clientB2b: true } },
 	{ path: 'mis-perros-hoy/:reservationId', component: CaregiverDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['CUIDADOR'] } },
@@ -62,6 +66,7 @@ export const routes: Routes = [
 	{ path: 'tablero-diario/reservas/:id', component: ReservationDetailComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
 	{ path: 'reservas/nueva', component: ReservationCreateComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
 	{ path: 'tablero-diario', component: ItWorksComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
+	{ path: 'gerente/ocupacion-aforo', component: ManagerCapacityComponent, canActivate: [authGuard, roleGuard], data: { roles: ['GERENTE'] } },
 	{ path: 'tutores', component: TutorsComponent, canActivate: [authGuard, roleGuard], data: { screen: 'list', roles: receptionRoles } },
 	{ path: 'tutores/nuevo', component: TutorsComponent, canActivate: [authGuard, roleGuard], data: { screen: 'create', roles: receptionRoles } },
 	{ path: 'tutores/:id/editar', component: TutorsComponent, canActivate: [authGuard, roleGuard], data: { screen: 'edit', roles: receptionRoles } },

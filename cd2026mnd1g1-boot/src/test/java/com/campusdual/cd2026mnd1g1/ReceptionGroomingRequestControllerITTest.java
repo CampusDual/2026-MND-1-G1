@@ -2391,6 +2391,189 @@ class ReceptionGroomingRequestControllerITTest {
     }
 
     @Test
+    void clientDaycareTracksOnlyItsFutureConfirmedAndRecordedCompletedServices() throws Exception {
+        long providerCenterId = centerId(CENTER_CIF);
+        long clientCenterId = createCenter("B00000151", "CLIENTE", "Guardería seguimiento A");
+        long foreignClientCenterId = createCenter("B00000152", "CLIENTE", "Guardería seguimiento B");
+        long emptyClientCenterId = createCenter("B00000153", "CLIENTE", "Guardería seguimiento vacía");
+        createClientUser(clientCenterId, "client-tracking-a");
+        createClientUser(foreignClientCenterId, "client-tracking-b");
+        createClientUser(emptyClientCenterId, "client-tracking-empty");
+        long groomerId = createGroomer(providerCenterId, "tracking-groomer", "Peluquero", "Seguimiento");
+        long serviceId = createService(providerCenterId, "Servicio seguimiento B2B");
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Europe/Madrid"));
+
+        long nearerDogId = createDog(clientCenterId, null, "Perro cita cercana");
+        long laterDogId = createDog(clientCenterId, null, "Perro cita posterior");
+        long completedDogId = createDog(clientCenterId, null, "Perro servicio finalizado");
+        long completedWithoutNotesDogId = createDog(clientCenterId, null, "Perro finalizado sin notas");
+        long pastConfirmedDogId = createDog(clientCenterId, null, "Perro confirmación pasada");
+        long cancelledDogId = createDog(clientCenterId, null, "Perro cita cancelada");
+        long requestedDogId = createDog(clientCenterId, null, "Perro cita solicitada");
+        long foreignDogId = createDog(foreignClientCenterId, null, "Perro de otra guardería");
+        long internalTutorId = createTutor(providerCenterId, "TRACKING-INTERNAL-01");
+        long internalDogId = createDog(providerCenterId, internalTutorId, "Perro de guardería interna");
+
+        long nearerRequestId = createRequest(clientCenterId, nearerDogId, serviceId, REQUEST_DATE, "CONFIRMADA", null);
+        long laterRequestId = createRequest(clientCenterId, laterDogId, serviceId, REQUEST_DATE, "CONFIRMADA", null);
+        long completedRequestId = createRequest(clientCenterId, completedDogId, serviceId, REQUEST_DATE, "CONFIRMADA", null);
+        long completedWithoutNotesRequestId = createRequest(
+                clientCenterId, completedWithoutNotesDogId, serviceId, REQUEST_DATE, "CONFIRMADA", null
+        );
+        long pastConfirmedRequestId = createRequest(
+                clientCenterId, pastConfirmedDogId, serviceId, REQUEST_DATE, "CONFIRMADA", null
+        );
+        long cancelledRequestId = createRequest(clientCenterId, cancelledDogId, serviceId, REQUEST_DATE, "CONFIRMADA", null);
+        long requestedRequestId = createRequest(clientCenterId, requestedDogId, serviceId, REQUEST_DATE, "CONFIRMADA", null);
+        long foreignRequestId = createRequest(
+                foreignClientCenterId, foreignDogId, serviceId, REQUEST_DATE, "CONFIRMADA", null
+        );
+
+        long nearerAppointmentId = createAppointment(
+                nearerDogId, groomerId, nearerRequestId, serviceId, now.plusDays(1), "CONFIRMADA"
+        );
+        long laterAppointmentId = createAppointment(
+                laterDogId, groomerId, laterRequestId, serviceId, now.plusDays(3), "CONFIRMADA"
+        );
+        this.jdbcTemplate.update(
+                "UPDATE cita_peluqueria SET lugar = 'DESPLAZADO' WHERE id = ?",
+                laterAppointmentId
+        );
+        long completedAppointmentId = createAppointment(
+                completedDogId, groomerId, completedRequestId, serviceId, now.minusDays(2), "COMPLETADA"
+        );
+        long completedWithoutNotesAppointmentId = createAppointment(
+                completedWithoutNotesDogId, groomerId, completedWithoutNotesRequestId, serviceId,
+                now.minusDays(1), "COMPLETADA"
+        );
+        long pastConfirmedAppointmentId = createAppointment(
+                pastConfirmedDogId, groomerId, pastConfirmedRequestId, serviceId, now.minusDays(1), "CONFIRMADA"
+        );
+        long cancelledAppointmentId = createAppointment(
+                cancelledDogId, groomerId, cancelledRequestId, serviceId, now.plusDays(2), "CANCELADA"
+        );
+        long requestedAppointmentId = createAppointment(
+                requestedDogId, groomerId, requestedRequestId, serviceId, now.plusDays(2), "SOLICITADA"
+        );
+        long foreignAppointmentId = createAppointment(
+                foreignDogId, groomerId, foreignRequestId, serviceId, now.plusDays(1), "CONFIRMADA"
+        );
+        long internalAppointmentId = createAppointment(
+                internalDogId, groomerId, serviceId, now.plusDays(1), "CONFIRMADA"
+        );
+        this.jdbcTemplate.update("""
+                INSERT INTO servicio_peluqueria_realizado
+                    (cita_id, peluquero_id, realizado_en, observaciones)
+                VALUES (?, ?, ?, ?)
+                """, completedAppointmentId, groomerId, now.minusDays(2), "NOTA INTERNA QUE NO DEBE EXPONERSE");
+        this.jdbcTemplate.update("""
+                INSERT INTO servicio_peluqueria_realizado
+                    (cita_id, peluquero_id, realizado_en, observaciones)
+                VALUES (?, ?, ?, NULL)
+                """, completedWithoutNotesAppointmentId, groomerId, now.minusDays(1));
+
+        long appointmentsBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cita_peluqueria", Long.class
+        );
+        long recordsBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM servicio_peluqueria_realizado", Long.class
+        );
+        long requestsBefore = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM solicitud_peluqueria", Long.class
+        );
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/servicios-seguimiento"))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get("/api/guarderia-cliente/servicios-seguimiento")
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isForbidden());
+        this.mockMvc.perform(get("/api/guarderia-cliente/servicios-seguimiento")
+                        .header("Authorization", basicAuthorization("tutor")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED"));
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/servicios-seguimiento")
+                        .header("Authorization", basicAuthorization("client-tracking-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].id").value(nearerAppointmentId))
+                .andExpect(jsonPath("$[0].status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$[0].dogName").value("Perro cita cercana"))
+                .andExpect(jsonPath("$[0].serviceNames[0]").value("Servicio seguimiento B2B"))
+                .andExpect(jsonPath("$[0].location").value("EN_INSTALACIONES"))
+                .andExpect(jsonPath("$[1].id").value(laterAppointmentId))
+                .andExpect(jsonPath("$[1].location").value("DESPLAZADO"))
+                .andExpect(jsonPath("$[2].id").value(completedWithoutNotesAppointmentId))
+                .andExpect(jsonPath("$[2].status").value("COMPLETADA"))
+                .andExpect(jsonPath("$[3].id").value(completedAppointmentId))
+                .andExpect(jsonPath("$[3].status").value("COMPLETADA"))
+                .andExpect(jsonPath("$[3].observations").doesNotExist())
+                .andExpect(jsonPath("$[3].completionObservations").doesNotExist());
+        this.mockMvc.perform(get(
+                                "/api/guarderia-cliente/servicios-seguimiento/{id}",
+                                nearerAppointmentId
+                        )
+                        .header("Authorization", basicAuthorization("client-tracking-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.scheduledAt").exists())
+                .andExpect(jsonPath("$.completedAt").doesNotExist());
+        this.mockMvc.perform(get(
+                                "/api/guarderia-cliente/servicios-seguimiento/{id}",
+                                completedAppointmentId
+                        )
+                        .header("Authorization", basicAuthorization("client-tracking-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETADA"))
+                .andExpect(jsonPath("$.completedAt").exists())
+                .andExpect(jsonPath("$.observations").doesNotExist());
+        this.mockMvc.perform(get("/api/guarderia-cliente/servicios-seguimiento")
+                        .header("Authorization", basicAuthorization("client-tracking-empty")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        this.mockMvc.perform(get(
+                                "/api/guarderia-cliente/servicios-seguimiento/{id}",
+                                foreignAppointmentId
+                        )
+                        .header("Authorization", basicAuthorization("client-tracking-a")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get(
+                                "/api/guarderia-cliente/servicios-seguimiento/{id}",
+                                internalAppointmentId
+                        )
+                        .header("Authorization", basicAuthorization("client-tracking-a")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get(
+                                "/api/guarderia-cliente/servicios-seguimiento/{id}",
+                                cancelledAppointmentId
+                        )
+                        .header("Authorization", basicAuthorization("client-tracking-a")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get(
+                                "/api/guarderia-cliente/servicios-seguimiento/{id}",
+                                requestedAppointmentId
+                        )
+                        .header("Authorization", basicAuthorization("client-tracking-a")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(post("/api/guarderia-cliente/servicios-seguimiento")
+                        .header("Authorization", basicAuthorization("client-tracking-a")))
+                .andExpect(status().isMethodNotAllowed());
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                appointmentsBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cita_peluqueria", Long.class)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                recordsBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM servicio_peluqueria_realizado", Long.class)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                requestsBefore,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM solicitud_peluqueria", Long.class)
+        );
+    }
+
+    @Test
     void clientGroomingNotificationsAreGeneratedReadAndIsolatedByAuthenticatedCenter() throws Exception {
         long providerCenterId = centerId(CENTER_CIF);
         long clientCenterId = createCenter("B00000180", "CLIENTE", "Guardería avisos");

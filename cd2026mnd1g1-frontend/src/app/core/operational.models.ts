@@ -287,6 +287,16 @@ export interface ClientGroomingRequestDetail extends ClientGroomingRequest {
   appointments: ClientGroomingAppointment[];
 }
 
+export interface ClientGroomingTrackedService {
+  id: number;
+  dogName: string;
+  serviceNames: string[];
+  scheduledAt: string;
+  completedAt: string | null;
+  location: GroomingAppointmentLocation | null;
+  status: 'CONFIRMADA' | 'COMPLETADA';
+}
+
 export type ClientGroomingNotificationType = 'CONFIRMACION' | 'RECHAZO';
 
 export interface ClientGroomingNotificationCount {
@@ -465,6 +475,35 @@ export interface ReceptionAvailability {
   morningRemaining: number;
   afternoonOccupied: number;
   afternoonRemaining: number;
+}
+
+export interface ManagerGroupCapacity {
+  groupId: number;
+  groupName: string;
+  capacityMax: number;
+}
+
+export interface ManagerGroupOccupancy {
+  date: string;
+  groupId: number;
+  groupName: string;
+  capacityPerSlot: number;
+  morningOccupied: number;
+  morningRemaining: number;
+  morningOccupancyPercent: number;
+  afternoonOccupied: number;
+  afternoonRemaining: number;
+  afternoonOccupancyPercent: number;
+}
+
+export interface ManagerCapacityChange {
+  id: number;
+  groupId: number;
+  groupName: string;
+  previousCapacity: number;
+  newCapacity: number;
+  changedBy: string;
+  changedAt: string;
 }
 
 export interface ReceptionReservationCreateRequest {
