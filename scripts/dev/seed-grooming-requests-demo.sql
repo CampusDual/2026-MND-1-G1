@@ -634,3 +634,23 @@ WHERE appointment_ref.fixture_key = 'grooming.appointment.today.b2b.rizo'
       SELECT 1 FROM cita_servicio link
       WHERE link.cita_id = appointment_ref.entity_id AND link.servicio_id = service_ref.entity_id
   );
+
+-- Avisos existentes para consultar la lista y probar estados leído/no leído.
+-- La solicitud B2B pendiente conserva el flujo manual de confirmación/rechazo sin aviso precargado.
+INSERT INTO aviso_solicitud_peluqueria_cliente (solicitud_id, tipo, creado_en, leido_en)
+SELECT request_ref.entity_id, 'CONFIRMACION', CURRENT_TIMESTAMP, NULL
+FROM dev_fixture_registry request_ref
+WHERE request_ref.fixture_key = 'grooming.request.b2b.confirmed'
+  AND NOT EXISTS (
+      SELECT 1 FROM aviso_solicitud_peluqueria_cliente notice
+      WHERE notice.solicitud_id = request_ref.entity_id
+  );
+
+INSERT INTO aviso_solicitud_peluqueria_cliente (solicitud_id, tipo, creado_en, leido_en)
+SELECT request_ref.entity_id, 'RECHAZO', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM dev_fixture_registry request_ref
+WHERE request_ref.fixture_key = 'grooming.request.b2b.rejected'
+  AND NOT EXISTS (
+      SELECT 1 FROM aviso_solicitud_peluqueria_cliente notice
+      WHERE notice.solicitud_id = request_ref.entity_id
+  );

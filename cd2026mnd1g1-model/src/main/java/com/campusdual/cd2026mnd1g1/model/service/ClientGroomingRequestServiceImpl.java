@@ -18,14 +18,12 @@ import com.campusdual.cd2026mnd1g1.model.entity.GroomingRequestStatus;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingAppointmentEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingServiceEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
-import com.campusdual.cd2026mnd1g1.model.exception.ClientGroomingAccountNotConfiguredException;
 import com.campusdual.cd2026mnd1g1.model.exception.ReservationDateNotAllowedException;
 import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.repository.DogRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingRequestRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingServiceRepository;
-import com.campusdual.cd2026mnd1g1.model.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,7 +48,7 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
 
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Europe/Madrid");
 
-    private final UserRepository userRepository;
+    private final ClientDaycareAccountResolver clientAccountResolver;
     private final GroomingServiceRepository serviceRepository;
     private final DogRepository dogRepository;
     private final GroomingRequestRepository requestRepository;
@@ -58,14 +56,14 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
     private final Clock receptionClock;
 
     public ClientGroomingRequestServiceImpl(
-            UserRepository userRepository,
+            ClientDaycareAccountResolver clientAccountResolver,
             GroomingServiceRepository serviceRepository,
             DogRepository dogRepository,
             GroomingRequestRepository requestRepository,
             GroomingAppointmentRepository appointmentRepository,
             Clock receptionClock
     ) {
-        this.userRepository = userRepository;
+        this.clientAccountResolver = clientAccountResolver;
         this.serviceRepository = serviceRepository;
         this.dogRepository = dogRepository;
         this.requestRepository = requestRepository;
@@ -192,26 +190,7 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
     }
 
     private UserEntity findAuthenticatedClient(String username) {
-        if (username == null || username.isBlank()) {
-            throw new ClientGroomingAccountNotConfiguredException(
-                    "La cuenta no está vinculada a una guardería cliente activa"
-            );
-        }
-        UserEntity user = this.userRepository.findByUsernameOrEmail(username, username)
-                .orElseThrow(() -> new ClientGroomingAccountNotConfiguredException(
-                        "La cuenta no está vinculada a una guardería cliente activa"
-                ));
-        if (!Boolean.TRUE.equals(user.getActive())
-                || user.getCenter() == null
-                || user.getRole() == null
-                || !"TUTOR".equals(user.getRole().getName())
-                || user.getCenter().getType() != CenterType.CLIENTE
-                || !Boolean.TRUE.equals(user.getCenter().getActive())) {
-            throw new ClientGroomingAccountNotConfiguredException(
-                    "La cuenta no está vinculada a una guardería cliente activa"
-            );
-        }
-        return user;
+        return this.clientAccountResolver.findAuthenticatedClient(username);
     }
 
     private void validateRequest(CreateClientGroomingRequestDto request) {

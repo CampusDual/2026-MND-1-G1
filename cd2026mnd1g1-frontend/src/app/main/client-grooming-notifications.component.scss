@@ -1,0 +1,211 @@
+.client-notifications-page {
+  min-height: 100vh;
+  background: #f5f7fb;
+  color: #233044;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  background: #fff;
+  border-bottom: 1px solid #e4e9f1;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-right: auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  background: #e6f4f1;
+  color: #16665d;
+  font-weight: 800;
+}
+
+.brand-divider {
+  color: #9aa6b7;
+}
+
+.nav-link,
+.back-link {
+  color: #176a61;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.logout-button,
+.retry-button {
+  border: 0;
+  border-radius: 0.55rem;
+  padding: 0.65rem 0.9rem;
+  background: #e9edf4;
+  color: #263448;
+  cursor: pointer;
+  font: inherit;
+}
+
+.content {
+  width: min(100% - 2rem, 54rem);
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+}
+
+.eyebrow {
+  margin: 1.25rem 0 0.4rem;
+  color: #66748a;
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+}
+
+.state-card,
+.empty-state,
+.notice-detail,
+.notice-card {
+  border: 1px solid #e1e7ef;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  background: #fff;
+}
+
+.state-card.error {
+  border-color: #efc3c0;
+  color: #8d2924;
+}
+
+.empty-state p {
+  color: #637187;
+}
+
+.notice-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.notice-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.notice-card.unread {
+  border-left: 0.35rem solid #176a61;
+  background: #f8fcfb;
+}
+
+.notice-card.read {
+  color: #657187;
+}
+
+.notice-type {
+  font-weight: 750;
+}
+
+.confirmation .notice-type {
+  color: #176a61;
+}
+
+.rejection .notice-type {
+  color: #a63b34;
+}
+
+.notice-card time,
+.read-state,
+.notice-date {
+  color: #6a778b;
+  font-size: 0.9rem;
+}
+
+.notice-card strong,
+.notice-card > span:not(.notice-type):not(.read-state) {
+  grid-column: 1 / -1;
+}
+
+.notice-detail {
+  border-top: 0.35rem solid #176a61;
+}
+
+.notice-detail.rejection {
+  border-top-color: #a63b34;
+}
+
+.notice-date {
+  margin-top: -0.5rem;
+}
+
+dl {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.5rem 0;
+}
+
+dl div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.4fr) 1fr;
+  gap: 1rem;
+}
+
+dt {
+  color: #68758a;
+}
+
+dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.appointment-details {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #f5f7fb;
+}
+
+.appointment-details h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.primary-link {
+  display: inline-flex;
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
+  background: #176a61;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    width: 100%;
+  }
+
+  dl div {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}

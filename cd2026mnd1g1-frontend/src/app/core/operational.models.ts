@@ -287,6 +287,27 @@ export interface ClientGroomingRequestDetail extends ClientGroomingRequest {
   appointments: ClientGroomingAppointment[];
 }
 
+export type ClientGroomingNotificationType = 'CONFIRMACION' | 'RECHAZO';
+
+export interface ClientGroomingNotificationCount {
+  unreadCount: number;
+}
+
+export interface ClientGroomingNotification {
+  id: number;
+  occurredAt: string;
+  type: ClientGroomingNotificationType;
+  dogName: string;
+  serviceNames: string[];
+  read: boolean;
+}
+
+export interface ClientGroomingNotificationDetail extends ClientGroomingNotification {
+  requestId: number;
+  resultStatus: 'CONFIRMADA' | 'RECHAZADA';
+  appointments: ClientGroomingAppointment[];
+}
+
 export interface CreateClientGroomingRequest {
   serviceId: number;
   dogId: number;

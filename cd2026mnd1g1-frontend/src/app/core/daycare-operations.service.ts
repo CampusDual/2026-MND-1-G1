@@ -55,6 +55,9 @@ import {
   ClientGroomingDog,
   ClientGroomingRequest,
   ClientGroomingRequestDetail,
+  ClientGroomingNotificationCount,
+  ClientGroomingNotification,
+  ClientGroomingNotificationDetail,
   CreateClientGroomingRequest,
   Incident,
   IncidentSeverity,
@@ -483,6 +486,34 @@ export class DaycareOperationsService {
   getMyClientGroomingRequest(requestId: number): Observable<ClientGroomingRequestDetail> {
     return this.http.get<ClientGroomingRequestDetail>(
       `/api/guarderia-cliente/solicitudes/${requestId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getClientGroomingNotificationCount(): Observable<ClientGroomingNotificationCount> {
+    return this.http.get<ClientGroomingNotificationCount>(
+      '/api/guarderia-cliente/notificaciones/contador',
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getMyClientGroomingNotifications(): Observable<ClientGroomingNotification[]> {
+    return this.http.get<ClientGroomingNotification[]>('/api/guarderia-cliente/notificaciones', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getMyClientGroomingNotification(notificationId: number): Observable<ClientGroomingNotificationDetail> {
+    return this.http.get<ClientGroomingNotificationDetail>(
+      `/api/guarderia-cliente/avisos/${notificationId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  markMyClientGroomingNotificationAsRead(notificationId: number): Observable<void> {
+    return this.http.post<void>(
+      `/api/guarderia-cliente/avisos/${notificationId}/lectura`,
+      {},
       { headers: this.getAuthHeaders() }
     );
   }

@@ -2390,6 +2390,187 @@ class ReceptionGroomingRequestControllerITTest {
         );
     }
 
+    @Test
+    void clientGroomingNotificationsAreGeneratedReadAndIsolatedByAuthenticatedCenter() throws Exception {
+        long providerCenterId = centerId(CENTER_CIF);
+        long clientCenterId = createCenter("B00000180", "CLIENTE", "Guardería avisos");
+        long foreignClientCenterId = createCenter("B00000181", "CLIENTE", "Otra guardería avisos");
+        long emptyClientCenterId = createCenter("B00000182", "CLIENTE", "Guardería sin avisos");
+        createClientUser(clientCenterId, "client-notifications-a");
+        createClientUser(foreignClientCenterId, "client-notifications-b");
+        createClientUser(emptyClientCenterId, "client-notifications-empty");
+        long firstDogId = createDog(clientCenterId, null, "Perro confirmación aviso");
+        long secondDogId = createDog(clientCenterId, null, "Perro rechazo aviso");
+        long pendingDogId = createDog(clientCenterId, null, "Perro solicitud pendiente");
+        long foreignDogId = createDog(foreignClientCenterId, null, "Perro de otra guardería");
+        long serviceId = createService(providerCenterId, "Servicio avisos B2B");
+        // HSQLDB inicia esta identidad en 0, que no es válido en las rutas REST.
+        long identitySeedDogId = createDog(clientCenterId, null, "Perro semilla identidad");
+        createRequest(
+                clientCenterId, identitySeedDogId, serviceId, REQUEST_DATE, "SOLICITADA", null
+        );
+        long confirmationRequestId = createRequest(
+                clientCenterId, firstDogId, serviceId, REQUEST_DATE, "SOLICITADA", "Nota de solicitud"
+        );
+        long rejectionRequestId = createRequest(
+                clientCenterId, secondDogId, serviceId, REQUEST_DATE, "SOLICITADA", null
+        );
+        long pendingRequestId = createRequest(
+                clientCenterId, pendingDogId, serviceId, REQUEST_DATE, "SOLICITADA", null
+        );
+        long foreignRequestId = createRequest(
+                foreignClientCenterId, foreignDogId, serviceId, REQUEST_DATE, "SOLICITADA", null
+        );
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones")
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones/contador")
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(0));
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones/contador")
+                        .header("Authorization", basicAuthorization("client-notifications-empty")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(0));
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones"))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones")
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isForbidden());
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones")
+                        .header("Authorization", basicAuthorization("tutor")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED"));
+
+        this.mockMvc.perform(post(
+                                "/api/recepcion/solicitudes-peluqueria/{id}/confirmar",
+                                confirmationRequestId
+                        )
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isConflict());
+        org.junit.jupiter.api.Assertions.assertEquals(
+                0L,
+                this.jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM aviso_solicitud_peluqueria_cliente",
+                        Long.class
+                )
+        );
+
+        java.time.LocalDate appointmentDate = java.time.LocalDate.now(
+                java.time.ZoneId.of("Europe/Madrid")
+        ).plusDays(5);
+        this.mockMvc.perform(post(
+                                "/api/recepcion/citas-peluqueria/desde-solicitud/{requestId}",
+                                confirmationRequestId
+                        )
+                        .header("Authorization", basicAuthorization("recepcionista"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date":"%s","time":"10:30","notes":"Cita aceptada"}
+                                """.formatted(appointmentDate)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDIENTE_ASIGNACION"));
+        this.mockMvc.perform(post(
+                                "/api/recepcion/solicitudes-peluqueria/{id}/rechazar",
+                                rejectionRequestId
+                        )
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECHAZADA"));
+
+        Long confirmationNotificationId = this.jdbcTemplate.queryForObject(
+                "SELECT id FROM aviso_solicitud_peluqueria_cliente WHERE solicitud_id = ?",
+                Long.class,
+                confirmationRequestId
+        );
+        Long rejectionNotificationId = this.jdbcTemplate.queryForObject(
+                "SELECT id FROM aviso_solicitud_peluqueria_cliente WHERE solicitud_id = ?",
+                Long.class,
+                rejectionRequestId
+        );
+        this.jdbcTemplate.update(
+                "UPDATE aviso_solicitud_peluqueria_cliente SET creado_en = ? WHERE id = ?",
+                java.time.LocalDateTime.of(2026, 12, 1, 10, 0),
+                rejectionNotificationId
+        );
+        this.jdbcTemplate.update(
+                "UPDATE aviso_solicitud_peluqueria_cliente SET creado_en = ? WHERE id = ?",
+                java.time.LocalDateTime.of(2026, 12, 2, 10, 0),
+                confirmationNotificationId
+        );
+
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones")
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].type").value("CONFIRMACION"))
+                .andExpect(jsonPath("$[0].dogName").value("Perro confirmación aviso"))
+                .andExpect(jsonPath("$[0].serviceNames[0]").value("Servicio avisos B2B"))
+                .andExpect(jsonPath("$[0].read").value(false))
+                .andExpect(jsonPath("$[1].type").value("RECHAZO"))
+                .andExpect(jsonPath("$[1].dogName").value("Perro rechazo aviso"));
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones/contador")
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(2));
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones")
+                        .header("Authorization", basicAuthorization("client-notifications-b")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones/contador")
+                        .header("Authorization", basicAuthorization("client-notifications-b")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(0));
+        this.mockMvc.perform(get("/api/guarderia-cliente/avisos/{id}", confirmationNotificationId)
+                        .header("Authorization", basicAuthorization("client-notifications-b")))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(post("/api/guarderia-cliente/avisos/{id}/lectura", confirmationNotificationId)
+                        .header("Authorization", basicAuthorization("client-notifications-b")))
+                .andExpect(status().isNotFound());
+
+        this.mockMvc.perform(post("/api/guarderia-cliente/avisos/{id}/lectura", confirmationNotificationId)
+                        .header("Authorization", basicAuthorization("client-notifications-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"centerId":%d,"read":false,"status":"RECHAZADA"}
+                                """.formatted(foreignClientCenterId)))
+                .andExpect(status().isNoContent());
+        this.mockMvc.perform(get("/api/guarderia-cliente/notificaciones/contador")
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(1));
+        this.mockMvc.perform(post("/api/guarderia-cliente/avisos/{id}/lectura", confirmationNotificationId)
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isNoContent());
+        this.mockMvc.perform(get("/api/guarderia-cliente/avisos/{id}", confirmationNotificationId)
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requestId").value(confirmationRequestId))
+                .andExpect(jsonPath("$.resultStatus").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.read").value(true))
+                .andExpect(jsonPath("$.appointments[0].status").value("PENDIENTE_ASIGNACION"));
+        this.mockMvc.perform(get("/api/guarderia-cliente/avisos/{id}", rejectionNotificationId)
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requestId").value(rejectionRequestId))
+                .andExpect(jsonPath("$.resultStatus").value("RECHAZADA"))
+                .andExpect(jsonPath("$.appointments.length()").value(0));
+        org.junit.jupiter.api.Assertions.assertEquals(
+                0L,
+                this.jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM aviso_solicitud_peluqueria_cliente WHERE solicitud_id IN (?, ?)",
+                        Long.class,
+                        pendingRequestId,
+                        foreignRequestId
+                )
+        );
+        this.mockMvc.perform(get("/api/guarderia-cliente/avisos/0")
+                        .header("Authorization", basicAuthorization("client-notifications-a")))
+                .andExpect(status().isBadRequest());
+    }
+
     private long createCenter(String cif, String type, String name) {
         this.jdbcTemplate.update("""
                 INSERT INTO centro (nombre, tipo, cif, direccion, activo)

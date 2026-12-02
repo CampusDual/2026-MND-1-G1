@@ -1,13 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 
 /**
- * Muestra el contador y enlaza al listado de novedades del tutor.
+ * Muestra el contador y enlaza al listado de avisos del usuario autenticado.
  */
 @Component({
   selector: 'app-notification-bell',
@@ -19,7 +19,7 @@ import { DaycareOperationsService } from '../core/daycare-operations.service';
         <span aria-hidden="true">🔔</span><span>!</span>
       </button>
     } @else {
-      <a class="notification-bell" routerLink="/notificaciones" [attr.aria-label]="ariaLabel" title="Notificaciones">
+      <a class="notification-bell" [routerLink]="notificationsRoute" [attr.aria-label]="ariaLabel" title="Notificaciones">
         <span aria-hidden="true">🔔</span>
         @if (!loading && unreadCount > 0) {
           <span class="notification-badge">{{ unreadCount }}</span>
@@ -66,6 +66,7 @@ import { DaycareOperationsService } from '../core/daycare-operations.service';
 })
 export class NotificationBellComponent implements OnInit, OnDestroy {
   private requestSubscription: Subscription | null = null;
+  @Input() clientDaycare: boolean = false;
   unreadCount: number = 0;
   loading: boolean = true;
   errorMessage: string = '';
@@ -90,11 +91,18 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
       : `${this.unreadCount} novedades sin leer`;
   }
 
+  get notificationsRoute(): string {
+    return this.clientDaycare ? '/guarderia-cliente/notificaciones' : '/notificaciones';
+  }
+
   refresh(): void {
     this.requestSubscription?.unsubscribe();
     this.loading = true;
     this.errorMessage = '';
-    this.requestSubscription = this.operationsService.getMyNotificationCount().subscribe({
+    const countRequest = this.clientDaycare
+      ? this.operationsService.getClientGroomingNotificationCount()
+      : this.operationsService.getMyNotificationCount();
+    this.requestSubscription = countRequest.subscribe({
       next: (result) => {
         if (!Number.isSafeInteger(result.unreadCount) || result.unreadCount < 0) {
           this.errorMessage = 'El contador de novedades recibido no es válido.';
@@ -110,11 +118,21 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
           void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
           return;
         }
-        this.errorMessage = this.isTutorAccountNotLinked(error)
-          ? 'La cuenta de tutor no está vinculada a una ficha.'
+        this.errorMessage = this.clientDaycare && this.isClientAccountNotConfigured(error)
+          ? 'La cuenta no está vinculada a una guardería cliente activa.'
+          : this.isTutorAccountNotLinked(error)
+            ? 'La cuenta de tutor no está vinculada a una ficha.'
           : 'No se pudieron cargar las novedades.';
       }
     });
+  }
+
+  private isClientAccountNotConfigured(error: HttpErrorResponse): boolean {
+    const body: unknown = error.error;
+    return typeof body === 'object'
+      && body !== null
+      && 'code' in body
+      && body.code === 'CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED';
   }
 
   private isTutorAccountNotLinked(error: HttpErrorResponse): boolean {

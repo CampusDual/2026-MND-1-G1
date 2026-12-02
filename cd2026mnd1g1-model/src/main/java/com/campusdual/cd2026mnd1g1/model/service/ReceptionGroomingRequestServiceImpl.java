@@ -39,13 +39,16 @@ public class ReceptionGroomingRequestServiceImpl implements ReceptionGroomingReq
 
     private final UserRepository userRepository;
     private final GroomingRequestRepository groomingRequestRepository;
+    private final ClientGroomingNotificationRecorder notificationRecorder;
 
     public ReceptionGroomingRequestServiceImpl(
             UserRepository userRepository,
-            GroomingRequestRepository groomingRequestRepository
+            GroomingRequestRepository groomingRequestRepository,
+            ClientGroomingNotificationRecorder notificationRecorder
     ) {
         this.userRepository = userRepository;
         this.groomingRequestRepository = groomingRequestRepository;
+        this.notificationRecorder = notificationRecorder;
     }
 
     @Override
@@ -153,6 +156,10 @@ public class ReceptionGroomingRequestServiceImpl implements ReceptionGroomingReq
         }
         request.setStatus(targetStatus);
         this.groomingRequestRepository.saveAndFlush(request);
+        if (targetStatus == GroomingRequestStatus.RECHAZADA
+                && request.getDog().getCenter().getType() == CenterType.CLIENTE) {
+            this.notificationRecorder.recordTransition(request);
+        }
         List<String> services = findServiceNames(List.of(request), user.getCenter().getId())
                 .getOrDefault(request.getId(), List.of());
         return new GroomingRequestDetailDto(

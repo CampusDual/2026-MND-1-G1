@@ -1557,6 +1557,140 @@ paths:
                 message: La cuenta no está vinculada a una guardería cliente activa
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/notificaciones:
+    get:
+      tags: [Peluquería]
+      summary: Lista avisos B2B de la guardería cliente autenticada
+      description: >
+        Devuelve únicamente avisos de confirmación o rechazo de solicitudes
+        pertenecientes al centro cliente de la sesión, ordenados por fecha
+        descendente. Una lista vacía es válida.
+      operationId: listMyClientGroomingNotifications
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Avisos propios, incluidos los leídos y no leídos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClientGroomingNotificationDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo válido con una guardería cliente activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/notificaciones/contador:
+    get:
+      tags: [Peluquería]
+      summary: Cuenta avisos B2B no leídos de la guardería cliente
+      description: >
+        Calcula el contador en backend con el centro cliente de la sesión.
+        No acepta un contador ni datos de propietario enviados por el cliente.
+      operationId: countMyUnreadClientGroomingNotifications
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Contador actual calculado desde la base de datos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientGroomingNotificationCountDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo válido con una guardería cliente activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/avisos/{notificationId}:
+    parameters:
+      - in: path
+        name: notificationId
+        required: true
+        description: Identificador positivo de un aviso propio.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+    get:
+      tags: [Peluquería]
+      summary: Consulta el detalle de un aviso B2B propio
+      description: >
+        Devuelve datos del aviso y, si es confirmación, las citas enlazadas.
+        Incluye el identificador de la solicitud propia para navegar a su detalle.
+        Un aviso de otro centro se trata como no encontrado.
+      operationId: getMyClientGroomingNotification
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Detalle del aviso propio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientGroomingNotificationDetailDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo válido con una guardería cliente activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/guarderia-cliente/avisos/{notificationId}/lectura:
+    parameters:
+      - in: path
+        name: notificationId
+        required: true
+        description: Identificador positivo de un aviso propio.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+    post:
+      tags: [Peluquería]
+      summary: Marca como leído un aviso B2B propio
+      description: >
+        Operación idempotente. El backend asocia la lectura con la guardería
+        autenticada; no acepta cambios de estado ni datos de propietario.
+      operationId: markMyClientGroomingNotificationAsRead
+      security:
+        - basicAuth: []
+      responses:
+        '204':
+          description: El aviso quedó marcado como leído.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Cuenta sin vínculo válido con una guardería cliente activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria/servicios:
     get:
       security:
@@ -3843,6 +3977,44 @@ components:
         status:
           type: string
           enum: [SOLICITADA, CONFIRMADA, RECHAZADA, COMPLETADA, CANCELADA]
+        appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientGroomingAppointmentDto'
+    ClientGroomingNotificationCountDto:
+      type: object
+      required: [unreadCount]
+      additionalProperties: false
+      properties:
+        unreadCount: { type: integer, format: int64, minimum: 0 }
+    ClientGroomingNotificationDto:
+      type: object
+      required: [id, occurredAt, type, dogName, serviceNames, read]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 1 }
+        occurredAt: { type: string, format: date-time }
+        type: { type: string, enum: [CONFIRMACION, RECHAZO] }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        serviceNames:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 120 }
+        read: { type: boolean }
+    ClientGroomingNotificationDetailDto:
+      type: object
+      required: [id, requestId, occurredAt, type, dogName, serviceNames, resultStatus, read, appointments]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 1 }
+        requestId: { type: integer, format: int64, minimum: 1 }
+        occurredAt: { type: string, format: date-time }
+        type: { type: string, enum: [CONFIRMACION, RECHAZO] }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        serviceNames:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 120 }
+        resultStatus: { type: string, enum: [CONFIRMADA, RECHAZADA] }
+        read: { type: boolean }
         appointments:
           type: array
           items:

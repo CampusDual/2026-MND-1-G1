@@ -64,19 +64,22 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
     private final DogRepository dogRepository;
     private final GroomingServiceRepository serviceRepository;
     private final GroomingRequestRepository requestRepository;
+    private final ClientGroomingNotificationRecorder notificationRecorder;
 
     public ReceptionGroomingAppointmentServiceImpl(
             UserRepository userRepository,
             GroomingAppointmentRepository appointmentRepository,
             DogRepository dogRepository,
             GroomingServiceRepository serviceRepository,
-            GroomingRequestRepository requestRepository
+            GroomingRequestRepository requestRepository,
+            ClientGroomingNotificationRecorder notificationRecorder
     ) {
         this.userRepository = userRepository;
         this.appointmentRepository = appointmentRepository;
         this.dogRepository = dogRepository;
         this.serviceRepository = serviceRepository;
         this.requestRepository = requestRepository;
+        this.notificationRecorder = notificationRecorder;
     }
 
     @Override
@@ -208,6 +211,7 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         GroomingAppointmentEntity saved = this.appointmentRepository.saveAndFlush(appointment);
         groomingRequest.setStatus(GroomingRequestStatus.CONFIRMADA);
         this.requestRepository.saveAndFlush(groomingRequest);
+        this.notificationRecorder.recordTransition(groomingRequest);
 
         List<String> serviceNames = findServiceNames(List.of(saved), centerId)
                 .getOrDefault(saved.getId(), List.of());

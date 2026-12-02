@@ -1,0 +1,83 @@
+<main class="client-notifications-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/servicios-peluqueria" aria-label="PawCare, guardería cliente">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Guardería cliente</strong></span>
+    </a>
+    <a class="nav-link" routerLink="/mis-solicitudes">Mis solicitudes</a>
+    <app-notification-bell [clientDaycare]="true"></app-notification-bell>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    @if (isDetailRoute) {
+      <a class="back-link" routerLink="/guarderia-cliente/notificaciones">← Volver a avisos</a>
+      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+      <h1>Detalle del aviso</h1>
+    } @else {
+      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+      <h1>Avisos</h1>
+    }
+
+    @if (loading) {
+      <div class="state-card" role="status">Cargando avisos...</div>
+    } @else if (configurationMessage) {
+      <div class="state-card error" role="alert">{{ configurationMessage }}</div>
+    } @else if (notFound) {
+      <div class="state-card error" role="alert">El aviso no existe o no está disponible para esta guardería.</div>
+    } @else if (errorMessage) {
+      <div class="state-card error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button class="retry-button" type="button" (click)="retry()">Reintentar</button>
+      </div>
+    } @else if (isDetailRoute && notification) {
+      <article class="notice-detail" [class.confirmation]="notification.type === 'CONFIRMACION'"
+        [class.rejection]="notification.type === 'RECHAZO'">
+        <p class="notice-type">{{ notificationTypeLabel(notification.type) }}</p>
+        <p class="notice-date">{{ notification.occurredAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        <dl>
+          <div><dt>Perro</dt><dd>{{ notification.dogName }}</dd></div>
+          <div><dt>Servicio</dt><dd>{{ notification.serviceNames.join(', ') }}</dd></div>
+          <div><dt>Resultado de la solicitud</dt><dd>{{ notification.resultStatus }}</dd></div>
+        </dl>
+        @if (notification.type === 'CONFIRMACION') {
+          <section class="appointment-details" aria-label="Cita creada">
+            <h2>Cita creada</h2>
+            @if (notification.appointments.length === 0) {
+              <p>No hay datos de cita disponibles.</p>
+            } @else {
+              @for (appointment of notification.appointments; track $index) {
+                <p>
+                  {{ appointment.date | date:'dd/MM/yyyy' }} a las {{ appointment.time }}
+                  · {{ appointmentStatusLabel(appointment.status) }}
+                </p>
+              }
+            }
+          </section>
+        }
+        <a class="primary-link" [routerLink]="['/mis-solicitudes', notification.requestId]">
+          Ver detalle de la solicitud
+        </a>
+      </article>
+    } @else if (!isDetailRoute && notifications.length === 0) {
+      <section class="empty-state">
+        <h2>No tienes avisos</h2>
+        <p>Cuando recepción tramite una solicitud, verás aquí su confirmación o rechazo.</p>
+      </section>
+    } @else if (!isDetailRoute) {
+      <section class="notice-list" aria-label="Avisos de peluquería">
+        @for (item of notifications; track item.id) {
+          <a class="notice-card" [class.read]="item.read" [class.unread]="!item.read"
+            [class.confirmation]="item.type === 'CONFIRMACION'" [class.rejection]="item.type === 'RECHAZO'"
+            [routerLink]="['/guarderia-cliente/notificaciones', item.id]">
+            <span class="notice-type">{{ notificationTypeLabel(item.type) }}</span>
+            <time [attr.datetime]="item.occurredAt">{{ item.occurredAt | date:'dd/MM/yyyy HH:mm' }}</time>
+            <strong>{{ item.dogName }}</strong>
+            <span>{{ item.serviceNames.join(', ') }}</span>
+            <span class="read-state">{{ item.read ? 'Leído' : 'Sin leer' }}</span>
+          </a>
+        }
+      </section>
+    }
+  </section>
+</main>
