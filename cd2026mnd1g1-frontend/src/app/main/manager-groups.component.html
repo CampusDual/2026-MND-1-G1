@@ -1,0 +1,226 @@
+<main class="manager-groups-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/tablero-diario" aria-label="PawCare, tablero diario">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Turnos y grupos</strong></span>
+    </a>
+    <a class="back-link" routerLink="/tablero-diario">Volver al tablero</a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="page-content">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">GERENCIA</p>
+        <h1>Turnos y grupos</h1>
+        <p class="subtitle">Organiza grupos y cuidadores, y protege las actividades comunes del centro.</p>
+      </div>
+      <button class="refresh-button" type="button" [disabled]="isLoading" (click)="loadDashboard()">
+        Actualizar
+      </button>
+    </div>
+
+    @if (hasAccessError) {
+      <section class="notice notice-error" role="alert">
+        <h2>Esta sección es solo para gerencia.</h2>
+        <p>Tu cuenta no tiene permiso para organizar turnos y grupos.</p>
+      </section>
+    } @else if (isLoading) {
+      <div class="loading-card" role="status">Cargando organización del centro...</div>
+    } @else {
+      @if (errorMessage) {
+        <div class="notice notice-error" role="alert">
+          <p>{{ errorMessage }}</p>
+          <button class="refresh-button" type="button" (click)="loadDashboard()">Reintentar</button>
+        </div>
+      }
+      @if (successMessage) {
+        <div class="notice notice-success" role="status">{{ successMessage }}</div>
+      }
+
+      <section class="panel" aria-labelledby="groups-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ORGANIZACIÓN SEMANAL</p>
+            <h2 id="groups-heading">Grupos</h2>
+            <p class="subtitle">El aforo configurado aquí es propio de cada grupo.</p>
+          </div>
+          <button class="refresh-button" type="button" (click)="beginCreateGroup()">Crear grupo</button>
+        </div>
+
+        @if (groups.length === 0) {
+          <p class="empty-state">No hay grupos configurados en este centro.</p>
+        } @else {
+          <div class="groups-grid">
+            @for (group of groups; track group.groupId) {
+              <article class="group-card" [class.group-inactive]="!group.active">
+                <div class="card-heading">
+                  <div>
+                    <h3>{{ group.name }}</h3>
+                    <span class="status">{{ group.active ? 'Activo' : 'Dado de baja' }}</span>
+                  </div>
+                  @if (group.active) {
+                    <div class="actions">
+                      <button type="button" (click)="beginEditGroup(group)">Editar</button>
+                      <button type="button" class="danger" [disabled]="isSaving" (click)="deactivateGroup(group)">
+                        Dar de baja
+                      </button>
+                    </div>
+                  }
+                </div>
+                <dl>
+                  <div><dt>Turno</dt><dd>{{ group.shift ?? 'Sin configurar' }}</dd></div>
+                  <div><dt>Días</dt><dd>{{ group.daysOfWeek.length ? daysLabel(group.daysOfWeek) : 'Sin configurar' }}</dd></div>
+                  <div><dt>Aforo</dt><dd>{{ group.capacityMax }}</dd></div>
+                  <div><dt>Sala</dt><dd>{{ group.room ?? 'Sin indicar' }}</dd></div>
+                </dl>
+                <label class="field-label" [for]="'caregiver-' + group.groupId">Cuidador</label>
+                @if (group.active) {
+                  <div class="assign-row">
+                    <select [id]="'caregiver-' + group.groupId" [(ngModel)]="caregiverSelections[group.groupId]"
+                            [disabled]="isSaving">
+                      <option [ngValue]="null">Sin cuidador</option>
+                      @for (caregiver of caregivers; track caregiver.caregiverId) {
+                        <option [ngValue]="caregiver.caregiverId">
+                          {{ caregiver.name }}{{ caregiver.groupId !== null && caregiver.groupId !== group.groupId
+                            ? ' · se moverá desde ' + caregiver.groupName : '' }}
+                        </option>
+                      }
+                    </select>
+                    <button type="button" [disabled]="isSaving"
+                            (click)="assignCaregiver(group)">Guardar asignación</button>
+                  </div>
+                } @else {
+                  <p>{{ group.caregiverName ?? 'Sin cuidador asignado' }}</p>
+                }
+              </article>
+            }
+          </div>
+        }
+
+        @if (caregivers.length === 0) {
+          <p class="empty-state">No hay cuidadores activos disponibles en este centro.</p>
+        }
+
+        @if ((editingGroupId !== null || isCreatingGroup) && pendingGroupSave === null) {
+          <form class="editor" (ngSubmit)="previewGroupSave()">
+            <h3>{{ editingGroupId === null ? 'Nuevo grupo' : 'Editar grupo' }}</h3>
+            <div class="form-grid">
+              <label>Nombre
+                <input name="groupName" maxlength="120" required [(ngModel)]="groupForm.name">
+              </label>
+              <label>Sala (opcional)
+                <input name="groupRoom" maxlength="120" [(ngModel)]="groupForm.room">
+              </label>
+              <label>Turno
+                <select name="groupShift" required [(ngModel)]="groupForm.shift">
+                  <option value="MANANA">Mañana</option>
+                  <option value="TARDE">Tarde</option>
+                </select>
+              </label>
+              <label>Aforo máximo
+                <input name="groupCapacity" type="number" min="1" step="1" required [(ngModel)]="groupForm.capacityMax">
+              </label>
+            </div>
+            <fieldset>
+              <legend>Días semanales (lunes a sábado)</legend>
+              @for (day of weekdays; track day.value) {
+                <label class="check-option">
+                  <input type="checkbox" [checked]="groupForm.daysOfWeek.includes(day.value)"
+                         (change)="toggleGroupDay(day.value, $event)">
+                  {{ day.label }}
+                </label>
+              }
+            </fieldset>
+            <div class="actions">
+              <button type="submit" [disabled]="isSaving">Revisar cambios</button>
+              <button type="button" class="secondary" (click)="cancelGroupEdit()">Cancelar</button>
+            </div>
+          </form>
+        }
+
+        @if (pendingGroupSave) {
+          <div class="confirmation" role="status">
+            <p>Confirma la configuración: <strong>{{ pendingGroupSave.summary }}</strong>.</p>
+            <div class="actions">
+              <button type="button" [disabled]="isSaving" (click)="confirmGroupSave()">Confirmar</button>
+              <button type="button" class="secondary" (click)="pendingGroupSave = null">Volver</button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="blocked-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ACTIVIDADES COMUNES</p>
+            <h2 id="blocked-heading">Franjas bloqueadas</h2>
+            <p class="subtitle">Las citas de peluquería no podrán asignarse en estos intervalos.</p>
+          </div>
+          <button class="refresh-button" type="button" (click)="beginCreateBlockedActivity()">Añadir franja</button>
+        </div>
+
+        @if (blockedActivities.length === 0) {
+          <p class="empty-state">No hay franjas bloqueadas configuradas.</p>
+        } @else {
+          <div class="blocked-list">
+            @for (slot of blockedActivities; track slot.id) {
+              <article class="blocked-card">
+                <div>
+                  <h3>{{ slot.reason }}</h3>
+                  <p>{{ daysLabel(slot.daysOfWeek) }} · {{ slot.startTime }}–{{ slot.endTime }}</p>
+                </div>
+                <div class="actions">
+                  <button type="button" (click)="beginEditBlockedActivity(slot)">Editar</button>
+                  <button type="button" class="danger" [disabled]="isSaving"
+                          (click)="deactivateBlockedActivity(slot)">Eliminar</button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+
+        @if ((editingBlockedActivityId !== null || isCreatingBlockedActivity) && pendingBlockedSave === null) {
+          <form class="editor" (ngSubmit)="previewBlockedSave()">
+            <h3>{{ editingBlockedActivityId === null ? 'Nueva franja' : 'Editar franja' }}</h3>
+            <fieldset>
+              <legend>Días (lunes a sábado)</legend>
+              @for (day of weekdays; track day.value) {
+                <label class="check-option">
+                  <input type="checkbox" [checked]="blockedForm.daysOfWeek.includes(day.value)"
+                         (change)="toggleBlockedDay(day.value, $event)">
+                  {{ day.label }}
+                </label>
+              }
+            </fieldset>
+            <div class="form-grid">
+              <label>Hora de inicio
+                <input name="blockedStart" type="time" required [(ngModel)]="blockedForm.startTime">
+              </label>
+              <label>Hora de fin
+                <input name="blockedEnd" type="time" required [(ngModel)]="blockedForm.endTime">
+              </label>
+              <label class="wide-field">Motivo
+                <input name="blockedReason" maxlength="300" required [(ngModel)]="blockedForm.reason">
+              </label>
+            </div>
+            <div class="actions">
+              <button type="submit" [disabled]="isSaving">Revisar cambios</button>
+              <button type="button" class="secondary" (click)="cancelBlockedEdit()">Cancelar</button>
+            </div>
+          </form>
+        }
+
+        @if (pendingBlockedSave) {
+          <div class="confirmation" role="status">
+            <p>Confirma la franja: <strong>{{ pendingBlockedSave.summary }}</strong>.</p>
+            <div class="actions">
+              <button type="button" [disabled]="isSaving" (click)="confirmBlockedSave()">Confirmar</button>
+              <button type="button" class="secondary" (click)="pendingBlockedSave = null">Volver</button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+  </section>
+</main>

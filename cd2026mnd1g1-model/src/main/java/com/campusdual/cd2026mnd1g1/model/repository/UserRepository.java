@@ -1,8 +1,12 @@
 package com.campusdual.cd2026mnd1g1.model.repository;
 
 import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -76,4 +80,18 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
      */
     @EntityGraph(attributePaths = {"center", "role"})
     Optional<UserEntity> findByIdAndCenter_IdAndRole_NameAndActiveTrue(Long id, Long centerId, String roleName);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT user FROM UserEntity user
+            WHERE user.id = :userId
+              AND user.center.id = :centerId
+              AND user.role.name = :roleName
+              AND user.active = true
+            """)
+    Optional<UserEntity> findActiveByIdAndCenterAndRoleForUpdate(
+            @Param("userId") Long userId,
+            @Param("centerId") Long centerId,
+            @Param("roleName") String roleName
+    );
 }

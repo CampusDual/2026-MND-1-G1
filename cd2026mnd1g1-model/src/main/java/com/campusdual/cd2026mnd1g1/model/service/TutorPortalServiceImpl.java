@@ -19,6 +19,7 @@ import com.campusdual.cd2026mnd1g1.api.dto.TutorIncidentNoticeDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationTypeDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationCountDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorReservationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.IncidentSeverityDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorMedicationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogUpdateRequestDto;
@@ -29,6 +30,7 @@ import com.campusdual.cd2026mnd1g1.model.entity.DailySummaryEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.DailySummaryReadEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.DogEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.DogSize;
+import com.campusdual.cd2026mnd1g1.model.entity.CenterType;
 import com.campusdual.cd2026mnd1g1.model.entity.IncidentEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.IncidentNotificationPreference;
 import com.campusdual.cd2026mnd1g1.model.entity.IncidentReadEntity;
@@ -37,10 +39,12 @@ import com.campusdual.cd2026mnd1g1.model.entity.MedicationEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.TutorEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.TutorDogSubmissionEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
+import com.campusdual.cd2026mnd1g1.model.entity.ReservationEntity;
 import com.campusdual.cd2026mnd1g1.model.exception.DuplicateTutorDogSubmissionException;
 import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.TutorAccountInconsistentException;
 import com.campusdual.cd2026mnd1g1.model.exception.TutorAccountNotLinkedException;
+import com.campusdual.cd2026mnd1g1.model.exception.TutorReservationAccessDeniedException;
 import com.campusdual.cd2026mnd1g1.model.repository.AllergyRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.AuthorizedPersonRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.DogRepository;
@@ -51,6 +55,7 @@ import com.campusdual.cd2026mnd1g1.model.repository.IncidentRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.MedicationRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.TutorDogSubmissionRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.TutorRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.ReservationRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -95,6 +100,7 @@ public class TutorPortalServiceImpl implements TutorPortalService {
     private final DailySummaryReadRepository dailySummaryReadRepository;
     private final IncidentRepository incidentRepository;
     private final IncidentReadRepository incidentReadRepository;
+    private final ReservationRepository reservationRepository;
     private final Clock receptionClock;
 
     public TutorPortalServiceImpl(
@@ -109,6 +115,7 @@ public class TutorPortalServiceImpl implements TutorPortalService {
             DailySummaryReadRepository dailySummaryReadRepository,
             IncidentRepository incidentRepository,
             IncidentReadRepository incidentReadRepository,
+            ReservationRepository reservationRepository,
             Clock receptionClock
     ) {
         this.userRepository = userRepository;
@@ -122,6 +129,7 @@ public class TutorPortalServiceImpl implements TutorPortalService {
         this.dailySummaryReadRepository = dailySummaryReadRepository;
         this.incidentRepository = incidentRepository;
         this.incidentReadRepository = incidentReadRepository;
+        this.reservationRepository = reservationRepository;
         this.receptionClock = receptionClock;
     }
 
@@ -211,6 +219,54 @@ public class TutorPortalServiceImpl implements TutorPortalService {
                         viewedSummaryIds.contains(summary.getId())
                 ))
                 .toList();
+    }
+
+    @Override
+    public List<TutorReservationDto> findMyReservations(String username) {
+        UserEntity account = findInternalTutorAccount(username);
+        return this.reservationRepository.findTutorPortalReservations(
+                        account.getTutor().getId(),
+                        account.getCenter().getId()
+                )
+                .stream()
+                .map(this::toTutorReservation)
+                .toList();
+    }
+
+    @Override
+    public TutorReservationDto findMyReservation(Long reservationId, String username) {
+        validateReservationId(reservationId);
+        UserEntity account = findInternalTutorAccount(username);
+        ReservationEntity reservation = this.reservationRepository.findTutorPortalReservation(
+                        reservationId,
+                        account.getTutor().getId(),
+                        account.getCenter().getId()
+                )
+                .orElseThrow(() -> new ResourceNotFoundException("La reserva no está disponible"));
+        return toTutorReservation(reservation);
+    }
+
+    private TutorReservationDto toTutorReservation(ReservationEntity reservation) {
+        return new TutorReservationDto(
+                reservation.getId(),
+                reservation.getDate(),
+                reservation.getDog().getName(),
+                reservation.getStatus().name()
+        );
+    }
+
+    private UserEntity findInternalTutorAccount(String username) {
+        UserEntity account = findLinkedAccount(username);
+        if (account.getCenter().getType() != CenterType.PROPIA) {
+            throw new TutorReservationAccessDeniedException();
+        }
+        return account;
+    }
+
+    private void validateReservationId(Long reservationId) {
+        if (reservationId == null || reservationId < 0) {
+            throw new IllegalArgumentException("El identificador de reserva no es válido");
+        }
     }
 
     @Override

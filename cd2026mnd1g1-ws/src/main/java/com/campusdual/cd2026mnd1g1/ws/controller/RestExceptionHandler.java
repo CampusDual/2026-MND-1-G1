@@ -9,11 +9,13 @@ import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.OperationalUserNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.TutorAccountInconsistentException;
 import com.campusdual.cd2026mnd1g1.model.exception.TutorAccountNotLinkedException;
+import com.campusdual.cd2026mnd1g1.model.exception.TutorReservationAccessDeniedException;
 import com.campusdual.cd2026mnd1g1.model.exception.DuplicateTutorDogSubmissionException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingRequestTransitionConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentAssignmentConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentManagementConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentNotFinalizableException;
+import com.campusdual.cd2026mnd1g1.model.exception.BlockedGroomingSlotException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomerAccountNotConfiguredException;
 import com.campusdual.cd2026mnd1g1.model.exception.ClientGroomingAccountNotConfiguredException;
 import com.campusdual.cd2026mnd1g1.model.exception.ManagerAccountNotConfiguredException;
@@ -113,6 +115,23 @@ public class RestExceptionHandler {
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
                 "TUTOR_ACCOUNT_INCONSISTENT",
+                exception.getMessage()
+        );
+    }
+
+    /**
+     * Deniega las reservas internas a cuentas de tutor de centros cliente.
+     *
+     * @param exception acceso fuera del ámbito de reservas internas
+     * @return respuesta HTTP 403
+     */
+    @ExceptionHandler(TutorReservationAccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleTutorReservationAccessDenied(
+            TutorReservationAccessDeniedException exception
+    ) {
+        return buildErrorResponse(
+                HttpStatus.FORBIDDEN,
+                "TUTOR_RESERVATIONS_FORBIDDEN",
                 exception.getMessage()
         );
     }
@@ -304,6 +323,23 @@ public class RestExceptionHandler {
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
                 "GROOMING_APPOINTMENT_NOT_PENDING",
+                exception.getMessage()
+        );
+    }
+
+    /**
+     * Mapea intentos de asignar o reprogramar citas en una franja bloqueada.
+     *
+     * @param exception conflicto de franja común
+     * @return respuesta HTTP 409 con el motivo del bloqueo
+     */
+    @ExceptionHandler(BlockedGroomingSlotException.class)
+    public ResponseEntity<Map<String, Object>> handleBlockedGroomingSlot(
+            BlockedGroomingSlotException exception
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "GROOMING_SLOT_BLOCKED",
                 exception.getMessage()
         );
     }

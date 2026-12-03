@@ -12,6 +12,7 @@ import com.campusdual.cd2026mnd1g1.api.dto.TutorDailySummaryDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationCountDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorIncidentNoticeDetailDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorReservationDto;
 
 import java.util.List;
 
@@ -73,6 +74,23 @@ public interface TutorPortalService {
      * @return resúmenes publicados ordenados por fecha descendente
      */
     List<TutorDailySummaryDto> findMyDailySummaries(Long dogId, String username);
+
+    /**
+     * Lista las reservas de los perros del tutor de un centro propio.
+     *
+     * @param username usuario autenticado
+     * @return reservas ordenadas por fecha ascendente
+     */
+    List<TutorReservationDto> findMyReservations(String username);
+
+    /**
+     * Recupera una reserva solo si pertenece a un perro del tutor autenticado.
+     *
+     * @param reservationId identificador de la reserva
+     * @param username usuario autenticado
+     * @return campos mínimos de la reserva
+     */
+    TutorReservationDto findMyReservation(Long reservationId, String username);
 
     /**
      * Recupera el contenido publicado de un resumen accesible al tutor.

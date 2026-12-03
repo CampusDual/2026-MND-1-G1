@@ -237,6 +237,84 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/tutor/reservas:
+    get:
+      tags: [Tutors]
+      summary: Lista las reservas de los perros propios del tutor
+      description: >
+        Requiere rol TUTOR y una cuenta vinculada a un tutor de un centro propio.
+        La identidad, el tutor y el centro se derivan de la sesión. No admite
+        filtros por tutor o perro. Incluye todos los estados del modelo y ordena
+        por fecha ascendente e identificador ascendente. Una lista vacía se
+        devuelve como 200 con un array vacío.
+      operationId: listMyReservations
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Reservas de los perros propios con campos mínimos permitidos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TutorReservationDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/tutor/reservas/{id}:
+    get:
+      tags: [Tutors]
+      summary: Consulta una reserva propia
+      description: >
+        Requiere rol TUTOR y una cuenta vinculada a un tutor de un centro propio.
+        El identificador debe pertenecer a un perro de ese tutor y centro; una
+        reserva ajena o de una guardería cliente responde como no encontrada.
+        Solo se exponen fecha, perro y estado; la operación no modifica datos.
+      operationId: getMyReservation
+      security:
+        - basicAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          description: Identificador de la reserva propia.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '200':
+          description: Reserva propia con campos mínimos permitidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutorReservationDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/tutor/mis-perros:
     get:
       tags: [Tutors]
@@ -995,6 +1073,146 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/gerente/profesionales:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Lista profesionales activos del centro autenticado
+      description: El centro y la identidad se derivan de la sesión; no admite identificadores de centro o gerente del cliente.
+      operationId: getManagerProfessionals
+      parameters:
+        - in: query
+          name: role
+          required: false
+          description: Filtra profesionales por rol.
+          schema:
+            type: string
+            enum: [CUIDADOR, PELUQUERO]
+      responses:
+        '200':
+          description: Profesionales activos del centro.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagerProfessionalOptionDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/profesionales/{professionalId}/agenda:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Consulta la agenda de un profesional del centro
+      description: La agenda del cuidador muestra grupo, turno y perros; la del peluquero, citas asignadas y franjas bloqueadas del día.
+      operationId: getManagerProfessionalAgenda
+      parameters:
+        - in: path
+          name: professionalId
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+        - in: query
+          name: date
+          required: true
+          description: Fecha ISO consultada; los días semanales del grupo usan lunes=1 y sábado=6.
+          schema: { type: string, format: date, pattern: '^\d{4}-\d{2}-\d{2}$' }
+      responses:
+        '200':
+          description: Agenda del profesional en el centro autenticado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagerProfessionalAgendaDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/servicios-del-dia:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Consulta servicios de guardería y peluquería del día
+      description: Solo devuelve datos vinculados al centro autenticado. Las observaciones de peluquería solo aparecen en citas COMPLETADA con registro de finalización válido.
+      operationId: getManagerDayServices
+      parameters:
+        - in: query
+          name: date
+          required: true
+          schema: { type: string, format: date, pattern: '^\d{4}-\d{2}-\d{2}$' }
+      responses:
+        '200':
+          description: Servicios diarios separados por guardería y peluquería; las listas vacías representan un día sin servicios.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagerDayServicesDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/servicios-del-dia/guarderia/{reservationId}:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Consulta el detalle permitido de una estancia de guardería
+      operationId: getManagerDaycareService
+      parameters:
+        - in: path
+          name: reservationId
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200':
+          description: Servicio de guardería del centro autenticado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagerDaycareServiceDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/servicios-del-dia/peluqueria/{appointmentId}:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Consulta el detalle permitido de una cita de peluquería
+      description: Las observaciones solo se devuelven cuando la cita está COMPLETADA y su registro de finalización pertenece al peluquero asignado del centro.
+      operationId: getManagerGroomingService
+      parameters:
+        - in: path
+          name: appointmentId
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200':
+          description: Servicio de peluquería válido para el centro autenticado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagerGroomingServiceDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/gerente/ocupacion:
     get:
       security:
@@ -1136,6 +1354,267 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/grupos:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Lista los grupos activos y su organización semanal
+      description: El centro se deriva del gerente autenticado. La lista puede estar vacía.
+      operationId: getManagerDaycareGroups
+      responses:
+        '200':
+          description: Grupos con turno, días, aforo y cuidador asignado.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagerDaycareGroupDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    post:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Crea un grupo para el centro propio
+      operationId: createManagerDaycareGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveManagerDaycareGroupRequestDto'
+      responses:
+        '201':
+          description: Grupo creado y registrado en auditoría.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerDaycareGroupDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/grupos/{groupId}:
+    put:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Actualiza nombre, turno, días y aforo de un grupo propio
+      operationId: updateManagerDaycareGroup
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveManagerDaycareGroupRequestDto'
+      responses:
+        '200':
+          description: Grupo actualizado y registrado en auditoría.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerDaycareGroupDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    delete:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Da de baja lógicamente un grupo propio
+      description: Conserva reservas e historial; el grupo deja de ofrecerse en nuevas operaciones.
+      operationId: deactivateManagerDaycareGroup
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '204': { description: Grupo desactivado sin borrar sus relaciones históricas. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/grupos/{groupId}/cuidador:
+    put:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Asigna o desasigna un cuidador de un grupo propio
+      description: Un cuidador solo puede pertenecer a un grupo; la asignación previa se libera automáticamente.
+      operationId: assignManagerGroupCaregiver
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignGroupCaregiverRequestDto'
+      responses:
+        '200':
+          description: Asignación guardada y registrada en auditoría.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerDaycareGroupDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/cuidadores:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Lista cuidadores activos del centro propio
+      description: Solo devuelve usuarios con rol CUIDADOR; peluqueros no se incluyen.
+      operationId: getManagerCaregivers
+      responses:
+        '200':
+          description: Cuidadores elegibles; una lista vacía indica que no hay opciones.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagerCaregiverOptionDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/franjas-bloqueadas:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Lista franjas recurrentes activas del centro propio
+      operationId: getManagerBlockedCommonActivities
+      responses:
+        '200':
+          description: Franjas activas; las eliminadas se conservan en auditoría y no se devuelven.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlockedCommonActivityDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    post:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Crea una franja recurrente de actividad común
+      operationId: createManagerBlockedCommonActivity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveBlockedCommonActivityRequestDto'
+      responses:
+        '201':
+          description: Franja creada y registrada en auditoría.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockedCommonActivityDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/franjas-bloqueadas/{slotId}:
+    put:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Actualiza días, horario y motivo de una franja propia
+      operationId: updateManagerBlockedCommonActivity
+      parameters:
+        - in: path
+          name: slotId
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveBlockedCommonActivityRequestDto'
+      responses:
+        '200':
+          description: Franja actualizada y registrada en auditoría.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockedCommonActivityDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    delete:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Desactiva una franja propia sin eliminar su auditoría
+      operationId: deactivateManagerBlockedCommonActivity
+      parameters:
+        - in: path
+          name: slotId
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '204': { description: Franja desactivada lógicamente. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria:
@@ -2068,8 +2547,9 @@ paths:
         el ámbito del centro. Persiste peluquero, lugar y fecha/hora confirmados y cambia
         el estado a CONFIRMADA. Una cita B2B requiere una solicitud asociada al mismo perro
         y centro cliente y servicios coherentes del centro proveedor. No consulta
-        disponibilidad, no valida solapamientos, no permite reasignar ni modifica solicitudes,
-        reservas o fichas.
+        disponibilidad ni solapamientos entre citas. Comprueba que el intervalo completo de
+        la cita no se solape con una franja bloqueada del centro. Las citas ya asignadas no se
+        alteran al crear un bloqueo. No permite reasignar ni modifica solicitudes, reservas o fichas.
       operationId: assignReceptionGroomingAppointment
       parameters:
         - in: path
@@ -2093,7 +2573,18 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '409':
+          description: Conflicto de estado o asignación dentro de una franja bloqueada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: '2026-12-03T14:00:00Z'
+                status: 409
+                error: Conflict
+                message: "La cita coincide con una franja bloqueada de actividades comunes: Comida (14:00-15:00)."
+                code: GROOMING_SLOT_BLOCKED
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria/{id}/reprogramacion:
@@ -2106,7 +2597,8 @@ paths:
         Solo Recepcionista del centro de la cita. Admite citas PENDIENTE_ASIGNACION,
         SOLICITADA y CONFIRMADA. Conserva estado, peluquero y modalidad, y cambia
         únicamente la fecha y hora. Las citas COMPLETADA o CANCELADA no se pueden
-        modificar. La agenda es informativa; no se calcula disponibilidad ni solapamientos.
+        modificar. Rechaza la nueva fecha/hora si el intervalo se solapa con una franja
+        bloqueada. La agenda es informativa y no valida solapamientos entre citas.
       operationId: rescheduleReceptionGroomingAppointment
       parameters:
         - in: path
@@ -2130,7 +2622,18 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '409':
+          description: Conflicto de estado o nueva fecha/hora dentro de una franja bloqueada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: '2026-12-03T14:00:00Z'
+                status: 409
+                error: Conflict
+                message: "La cita coincide con una franja bloqueada de actividades comunes: Comida (14:00-15:00)."
+                code: GROOMING_SLOT_BLOCKED
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria/{id}/cancelacion:
@@ -3370,6 +3873,16 @@ components:
       properties:
         incompatibleDogName: { type: string, maxLength: 120 }
         reason: { type: string, maxLength: 1000, nullable: true }
+    TutorReservationDto:
+      type: object
+      required: [id, date, dogName, status]
+      properties:
+        id: { type: integer, format: int64, minimum: 0 }
+        date: { type: string, format: date }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        status:
+          type: string
+          enum: [PENDIENTE, CONFIRMADA, EN_CURSO, COMPLETADA, CANCELADA]
     TutorDogPageDto:
       type: object
       required: [items, page, size, totalElements, totalPages]
@@ -4491,6 +5004,121 @@ components:
         afternoonOccupied: { type: integer, format: int64, minimum: 0 }
         afternoonRemaining: { type: integer, format: int64, minimum: 0 }
         afternoonOccupancyPercent: { type: number, format: double, minimum: 0 }
+    ManagerProfessionalOptionDto:
+      type: object
+      required: [id, name, role, groupId, groupName, shift, workDays]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 0 }
+        name: { type: string, minLength: 1, maxLength: 280 }
+        role: { type: string, enum: [CUIDADOR, PELUQUERO] }
+        groupId: { type: integer, format: int64, nullable: true, minimum: 0 }
+        groupName: { type: string, nullable: true, maxLength: 120 }
+        shift: { type: string, nullable: true, enum: [MANANA, TARDE] }
+        workDays:
+          type: array
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 6, description: 1=lunes, 6=sábado }
+    ManagerBlockedActivityDto:
+      type: object
+      required: [id, reason, startTime, endTime]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 0 }
+        reason: { type: string, minLength: 1, maxLength: 300 }
+        startTime: { type: string, format: time }
+        endTime: { type: string, format: time }
+    ManagerCareEventDto:
+      type: object
+      required: [type, occurredAt]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [COMIDA, PASEO, JUEGO, DESCANSO, OTRO] }
+        occurredAt: { type: string, format: date-time }
+    ManagerDaycareServiceDto:
+      type: object
+      required: [reservationId, dogId, dogName, date, modality, status, groupId, groupName, caregiverId, caregiverName, shift, workDays, arrivalAt, departureAt, careEvents]
+      additionalProperties: false
+      properties:
+        reservationId: { type: integer, format: int64, minimum: 0 }
+        dogId: { type: integer, format: int64, minimum: 0 }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        date: { type: string, format: date }
+        modality: { type: string, enum: [DIA_COMPLETO, MEDIA_JORNADA, MANANA, TARDE] }
+        status: { type: string, enum: [PENDIENTE, CONFIRMADA, EN_CURSO, COMPLETADA] }
+        groupId: { type: integer, format: int64, nullable: true, minimum: 0 }
+        groupName: { type: string, nullable: true, maxLength: 120 }
+        caregiverId: { type: integer, format: int64, nullable: true, minimum: 0 }
+        caregiverName: { type: string, nullable: true, maxLength: 280 }
+        shift: { type: string, nullable: true, enum: [MANANA, TARDE] }
+        workDays:
+          type: array
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 6 }
+        arrivalAt: { type: string, format: date-time, nullable: true }
+        departureAt: { type: string, format: date-time, nullable: true }
+        careEvents:
+          type: array
+          items: { $ref: '#/components/schemas/ManagerCareEventDto' }
+    ManagerGroomingServiceDto:
+      type: object
+      required: [appointmentId, dogId, dogName, groomerId, groomerName, date, time, durationMinutes, serviceNames, location, status, origin, completedAt, observations]
+      additionalProperties: false
+      properties:
+        appointmentId: { type: integer, format: int64, minimum: 0 }
+        dogId: { type: integer, format: int64, minimum: 0 }
+        dogName: { type: string, minLength: 1, maxLength: 120 }
+        groomerId: { type: integer, format: int64, nullable: true, minimum: 0 }
+        groomerName: { type: string, nullable: true, maxLength: 280 }
+        date: { type: string, format: date }
+        time: { type: string, format: time }
+        durationMinutes: { type: integer, minimum: 1 }
+        serviceNames:
+          type: array
+          minItems: 1
+          items: { type: string, minLength: 1, maxLength: 120 }
+        location: { type: string, nullable: true, maxLength: 20 }
+        status: { type: string, enum: [PENDIENTE_ASIGNACION, SOLICITADA, CONFIRMADA, COMPLETADA, CANCELADA] }
+        origin: { type: string, enum: [GUARDERIA_INTERNA, GUARDERIA_CLIENTE_B2B] }
+        completedAt: { type: string, format: date-time, nullable: true }
+        observations: { type: string, nullable: true, maxLength: 2000 }
+    ManagerProfessionalAgendaDto:
+      type: object
+      required: [professionalId, professionalName, role, date, groupId, groupName, shift, workDays, daycareServices, groomingServices, blockedActivities]
+      additionalProperties: false
+      properties:
+        professionalId: { type: integer, format: int64, minimum: 0 }
+        professionalName: { type: string, minLength: 1, maxLength: 280 }
+        role: { type: string, enum: [CUIDADOR, PELUQUERO] }
+        date: { type: string, format: date }
+        groupId: { type: integer, format: int64, nullable: true, minimum: 0 }
+        groupName: { type: string, nullable: true, maxLength: 120 }
+        shift: { type: string, nullable: true, enum: [MANANA, TARDE] }
+        workDays:
+          type: array
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 6 }
+        daycareServices:
+          type: array
+          items: { $ref: '#/components/schemas/ManagerDaycareServiceDto' }
+        groomingServices:
+          type: array
+          items: { $ref: '#/components/schemas/ManagerGroomingServiceDto' }
+        blockedActivities:
+          type: array
+          items: { $ref: '#/components/schemas/ManagerBlockedActivityDto' }
+    ManagerDayServicesDto:
+      type: object
+      required: [date, daycareServices, groomingServices]
+      additionalProperties: false
+      properties:
+        date: { type: string, format: date }
+        daycareServices:
+          type: array
+          items: { $ref: '#/components/schemas/ManagerDaycareServiceDto' }
+        groomingServices:
+          type: array
+          items: { $ref: '#/components/schemas/ManagerGroomingServiceDto' }
     ManagerCapacityChangeDto:
       type: object
       required: [id, groupId, groupName, previousCapacity, newCapacity, changedBy, changedAt]
@@ -4513,6 +5141,85 @@ components:
           minimum: 1
           maximum: 2147483647
           description: Nuevo límite positivo por franja del grupo.
+    ManagerDaycareGroupDto:
+      type: object
+      required: [groupId, name, daysOfWeek, capacityMax, active]
+      additionalProperties: false
+      properties:
+        groupId: { type: integer, format: int64, minimum: 0 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        room: { type: string, nullable: true, maxLength: 120 }
+        shift: { type: string, nullable: true, enum: [MANANA, TARDE] }
+        daysOfWeek:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 6, description: 1=lunes, 6=sábado }
+        capacityMax: { type: integer, minimum: 1, maximum: 2147483647 }
+        caregiverId: { type: integer, format: int64, nullable: true, minimum: 0 }
+        caregiverName: { type: string, nullable: true, maxLength: 280 }
+        active: { type: boolean }
+    SaveManagerDaycareGroupRequestDto:
+      type: object
+      required: [name, shift, daysOfWeek, capacityMax]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        room: { type: string, nullable: true, maxLength: 120 }
+        shift: { type: string, enum: [MANANA, TARDE] }
+        daysOfWeek:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 6, description: 1=lunes, 6=sábado }
+        capacityMax: { type: integer, minimum: 1, maximum: 2147483647 }
+    ManagerCaregiverOptionDto:
+      type: object
+      required: [caregiverId, name]
+      additionalProperties: false
+      properties:
+        caregiverId: { type: integer, format: int64, minimum: 0 }
+        name: { type: string, minLength: 1, maxLength: 280 }
+        groupId: { type: integer, format: int64, nullable: true, minimum: 0 }
+        groupName: { type: string, nullable: true, maxLength: 120 }
+    AssignGroupCaregiverRequestDto:
+      type: object
+      required: [caregiverId]
+      additionalProperties: false
+      properties:
+        caregiverId:
+          type: integer
+          format: int64
+          nullable: true
+          minimum: 0
+          description: ID de cuidador propio; null libera la asignación del grupo.
+    BlockedCommonActivityDto:
+      type: object
+      required: [id, daysOfWeek, startTime, endTime, reason]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 0 }
+        daysOfWeek:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 6, description: 1=lunes, 6=sábado }
+        startTime: { type: string, format: time }
+        endTime: { type: string, format: time }
+        reason: { type: string, minLength: 1, maxLength: 300 }
+    SaveBlockedCommonActivityRequestDto:
+      type: object
+      required: [daysOfWeek, startTime, endTime, reason]
+      additionalProperties: false
+      properties:
+        daysOfWeek:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 6, description: 1=lunes, 6=sábado }
+        startTime: { type: string, format: time }
+        endTime: { type: string, format: time }
+        reason: { type: string, minLength: 1, maxLength: 300 }
     ReceptionBookingCreatedDto:
       type: object
       required: [id, date, modality, status, dogId, dogName, groupId, groupName]
@@ -5149,8 +5856,10 @@ components:
             - DATE_NOT_ALLOWED
             - TUTOR_ACCOUNT_NOT_LINKED
             - TUTOR_ACCOUNT_INCONSISTENT
+            - TUTOR_RESERVATIONS_FORBIDDEN
             - GROOMER_ACCOUNT_NOT_CONFIGURED
             - GROOMING_APPOINTMENT_NOT_FINALIZABLE
+            - GROOMING_SLOT_BLOCKED
             - CLIENT_GROOMING_ACCOUNT_NOT_CONFIGURED
             - MANAGER_ACCOUNT_NOT_CONFIGURED
         currentStatus:

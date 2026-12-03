@@ -17,6 +17,7 @@ import com.campusdual.cd2026mnd1g1.api.dto.GroomerOptionDto;
 import com.campusdual.cd2026mnd1g1.api.dto.RescheduleGroomingAppointmentRequestDto;
 import com.campusdual.cd2026mnd1g1.api.service.ReceptionGroomingAppointmentService;
 import com.campusdual.cd2026mnd1g1.model.entity.CenterType;
+import com.campusdual.cd2026mnd1g1.model.entity.BlockedCommonActivityEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.DogEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingAppointmentEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.GroomingAppointmentStatus;
@@ -26,10 +27,13 @@ import com.campusdual.cd2026mnd1g1.model.entity.GroomingRequestStatus;
 import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentAssignmentConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentManagementConflictException;
+import com.campusdual.cd2026mnd1g1.model.exception.BlockedGroomingSlotException;
 import com.campusdual.cd2026mnd1g1.model.exception.OperationalUserNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingRequestTransitionConflictException;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.BlockedCommonActivityRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.CenterRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentServiceNameProjection;
 import com.campusdual.cd2026mnd1g1.model.repository.DogRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingServiceRepository;
@@ -43,11 +47,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.TextStyle;
 import java.util.LinkedHashSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -65,6 +71,8 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
     private final GroomingServiceRepository serviceRepository;
     private final GroomingRequestRepository requestRepository;
     private final ClientGroomingNotificationRecorder notificationRecorder;
+    private final BlockedCommonActivityRepository blockedActivityRepository;
+    private final CenterRepository centerRepository;
 
     public ReceptionGroomingAppointmentServiceImpl(
             UserRepository userRepository,
@@ -72,7 +80,9 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
             DogRepository dogRepository,
             GroomingServiceRepository serviceRepository,
             GroomingRequestRepository requestRepository,
-            ClientGroomingNotificationRecorder notificationRecorder
+            ClientGroomingNotificationRecorder notificationRecorder,
+            BlockedCommonActivityRepository blockedActivityRepository,
+            CenterRepository centerRepository
     ) {
         this.userRepository = userRepository;
         this.appointmentRepository = appointmentRepository;
@@ -80,6 +90,8 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         this.serviceRepository = serviceRepository;
         this.requestRepository = requestRepository;
         this.notificationRecorder = notificationRecorder;
+        this.blockedActivityRepository = blockedActivityRepository;
+        this.centerRepository = centerRepository;
     }
 
     @Override
@@ -297,9 +309,11 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
             );
         }
         UserEntity groomer = findActiveGroomer(request.groomerId(), centerId);
+        LocalDateTime assignedStart = LocalDateTime.of(request.date(), request.time());
+        validateNoBlockedActivity(centerId, assignedStart, appointment.getDurationMinutes());
         appointment.setGroomer(groomer);
         appointment.setLocation(request.location().name());
-        appointment.setStartAt(LocalDateTime.of(request.date(), request.time()));
+        appointment.setStartAt(assignedStart);
         appointment.setStatus(GroomingAppointmentStatus.CONFIRMADA);
         GroomingAppointmentEntity saved = this.appointmentRepository.saveAndFlush(appointment);
         List<String> services = findServiceNames(List.of(saved), centerId)
@@ -323,7 +337,9 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         Long centerId = receptionist.getCenter().getId();
         GroomingAppointmentEntity appointment = findAppointmentForMutation(appointmentId, centerId);
         validateAppointmentCanBeManaged(appointment);
-        appointment.setStartAt(LocalDateTime.of(request.date(), request.time()));
+        LocalDateTime newStart = LocalDateTime.of(request.date(), request.time());
+        validateNoBlockedActivity(centerId, newStart, appointment.getDurationMinutes());
+        appointment.setStartAt(newStart);
         GroomingAppointmentEntity saved = this.appointmentRepository.saveAndFlush(appointment);
         return toDetailDto(saved, findServiceNames(List.of(saved), centerId)
                 .getOrDefault(saved.getId(), List.of()));
@@ -431,6 +447,34 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         return this.userRepository
                 .findByIdAndCenter_IdAndRole_NameAndActiveTrue(groomerId, centerId, "PELUQUERO")
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el peluquero indicado"));
+    }
+
+    private void validateNoBlockedActivity(Long centerId, LocalDateTime appointmentStart, Integer durationMinutes) {
+        this.centerRepository.findByIdForUpdate(centerId)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el centro de recepción."));
+        LocalDateTime appointmentEnd = appointmentStart.plusMinutes(durationMinutes);
+        LocalDateTime dayStart = appointmentStart.toLocalDate().atStartOfDay();
+        while (dayStart.isBefore(appointmentEnd)) {
+            LocalDateTime dayEnd = dayStart.plusDays(1);
+            List<BlockedCommonActivityEntity> slots = this.blockedActivityRepository
+                    .findByCenter_IdAndActiveTrueAndDaysOfWeekContainingOrderByStartTimeAsc(
+                            centerId,
+                            dayStart.getDayOfWeek().getValue()
+                    );
+            for (BlockedCommonActivityEntity slot : slots) {
+                LocalDateTime blockedStart = dayStart.toLocalDate().atTime(slot.getStartTime());
+                LocalDateTime blockedEnd = dayStart.toLocalDate().atTime(slot.getEndTime());
+                if (appointmentStart.isBefore(blockedEnd) && appointmentEnd.isAfter(blockedStart)) {
+                    String dayName = dayStart.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es"));
+                    throw new BlockedGroomingSlotException(
+                            "La cita se solapa con una actividad común bloqueada: "
+                                    + dayName + " de " + slot.getStartTime() + " a " + slot.getEndTime()
+                                    + " (" + slot.getReason() + ")."
+                    );
+                }
+            }
+            dayStart = dayEnd;
+        }
     }
 
     private UserEntity findActiveReceptionist(String username) {

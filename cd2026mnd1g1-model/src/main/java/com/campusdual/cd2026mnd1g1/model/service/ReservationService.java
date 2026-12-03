@@ -82,7 +82,7 @@ public class ReservationService {
                         centerId
                 )
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el perro de la reserva"));
-        DaycareGroupEntity group = this.groupRepository.findByIdAndCenterIdForUpdate(
+        DaycareGroupEntity group = this.groupRepository.findActiveByIdAndCenterIdForUpdate(
                         validateId(groupId, "grupo"),
                         centerId
                 )
@@ -147,7 +147,7 @@ public class ReservationService {
             );
         }
         Long centerId = reservation.getDog().getCenter().getId();
-        DaycareGroupEntity group = this.groupRepository.findByIdAndCenterIdForUpdate(
+        DaycareGroupEntity group = this.groupRepository.findActiveByIdAndCenterIdForUpdate(
                         assignedGroup.getId(),
                         centerId
                 )

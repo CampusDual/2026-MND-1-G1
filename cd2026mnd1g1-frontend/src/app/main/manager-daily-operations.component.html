@@ -1,0 +1,254 @@
+<main class="manager-operations-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/tablero-diario" aria-label="PawCare, tablero diario">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Agendas y servicios del día</strong></span>
+    </a>
+    <a class="back-link" routerLink="/tablero-diario">Volver al tablero</a>
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="page-content">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">GERENCIA</p>
+        <h1>Agendas y servicios del día</h1>
+        <p class="subtitle">Consulta la carga de trabajo del centro. Esta pantalla es de solo lectura.</p>
+      </div>
+      <button type="button" [disabled]="isLoading" (click)="loadDashboard()">Actualizar</button>
+    </div>
+
+    @if (hasAccessError) {
+      <section class="notice notice-error" role="alert">
+        <h2>Acceso no disponible</h2>
+        <p>{{ errorMessage }}</p>
+      </section>
+    } @else if (isLoading) {
+      <div class="loading-card" role="status">Cargando agendas y servicios...</div>
+    } @else {
+      @if (errorMessage) {
+        <div class="notice notice-error" role="alert">
+          <p>{{ errorMessage }}</p>
+          <button type="button" (click)="loadDashboard()">Reintentar</button>
+        </div>
+      }
+
+      <section class="panel filters" aria-label="Filtros de consulta">
+        <label>Fecha
+          <input type="date" name="selectedDate" [(ngModel)]="selectedDate" (change)="onDateChanged()">
+        </label>
+        <label>Rol
+          <select name="selectedRole" [(ngModel)]="selectedRole" (ngModelChange)="onRoleChanged()">
+            <option value="">Todo el personal</option>
+            <option value="CUIDADOR">Cuidadores</option>
+            <option value="PELUQUERO">Peluqueros</option>
+          </select>
+        </label>
+        <label>Profesional
+          <select name="professional" [ngModel]="selectedProfessionalId"
+                  (ngModelChange)="onProfessionalChanged($event)">
+            <option [ngValue]="null">Selecciona un profesional</option>
+            @for (professional of professionals; track professional.id) {
+              <option [ngValue]="professional.id">{{ professional.name }} · {{ professional.role }}</option>
+            }
+          </select>
+        </label>
+      </section>
+
+      @if (detailType !== null) {
+        <section class="panel" aria-labelledby="detail-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">DETALLE</p>
+              <h2 id="detail-heading">{{ detailType === 'daycare' ? 'Servicio de guardería' : 'Servicio de peluquería' }}</h2>
+            </div>
+            <button type="button" class="secondary" (click)="closeDetail()">Volver</button>
+          </div>
+          @if (isDetailLoading) {
+            <p role="status">Cargando detalle...</p>
+          } @else {
+            @if (selectedDaycareDetail; as daycare) {
+              <dl class="details-grid">
+                <div><dt>Perro</dt><dd>{{ daycare.dogName }}</dd></div>
+                <div><dt>Fecha</dt><dd>{{ daycare.date }}</dd></div>
+                <div><dt>Estado</dt><dd>{{ reservationStatusLabel(daycare.status) }}</dd></div>
+                <div><dt>Modalidad</dt><dd>{{ daycare.modality }}</dd></div>
+                <div><dt>Grupo</dt><dd>{{ daycare.groupName ?? 'Sin grupo asignado' }}</dd></div>
+                <div><dt>Cuidador</dt><dd>{{ daycare.caregiverName ?? 'Sin cuidador asignado' }}</dd></div>
+                <div><dt>Entrada</dt><dd>{{ daycare.arrivalAt ?? 'Pendiente' }}</dd></div>
+                <div><dt>Salida</dt><dd>{{ daycare.departureAt ?? 'Pendiente' }}</dd></div>
+              </dl>
+              <h3>Cuidados registrados</h3>
+              @if (daycare.careEvents.length === 0) {
+                <p class="empty-state">No hay cuidados registrados para este día.</p>
+              } @else {
+                <ul class="event-list">
+                  @for (event of daycare.careEvents; track event.occurredAt + event.type) {
+                    <li>{{ careEventLabel(event.type) }} · {{ event.occurredAt }}</li>
+                  }
+                </ul>
+              }
+            } @else {
+              @if (selectedGroomingDetail; as grooming) {
+                <dl class="details-grid">
+                  <div><dt>Perro</dt><dd>{{ grooming.dogName }}</dd></div>
+                  <div><dt>Fecha</dt><dd>{{ grooming.date }} · {{ grooming.time }}</dd></div>
+                  <div><dt>Estado</dt><dd>{{ appointmentStatusLabel(grooming.status) }}</dd></div>
+                  <div><dt>Peluquero</dt><dd>{{ grooming.groomerName ?? 'Sin asignar' }}</dd></div>
+                  <div><dt>Servicio</dt><dd>{{ grooming.serviceNames.join(', ') }}</dd></div>
+                  <div><dt>Modalidad</dt><dd>{{ grooming.location ?? 'Sin indicar' }}</dd></div>
+                  <div><dt>Origen</dt><dd>{{ grooming.origin === 'GUARDERIA_INTERNA' ? 'Guardería interna' : 'Guardería cliente B2B' }}</dd></div>
+                  @if (grooming.completedAt) {
+                    <div><dt>Finalizado</dt><dd>{{ grooming.completedAt }}</dd></div>
+                  }
+                </dl>
+                @if (grooming.observations) {
+                  <h3>Observaciones de finalización</h3>
+                  <p class="observations">{{ grooming.observations }}</p>
+                }
+              } @else {
+                <p role="status">No se pudo cargar el detalle solicitado.</p>
+              }
+            }
+          }
+        </section>
+      } @else {
+        <div class="panel" role="region" aria-labelledby="agenda-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">AGENDA</p>
+              <h2 id="agenda-heading">Agenda del profesional</h2>
+            </div>
+          </div>
+          @if (professionals.length === 0) {
+            <p class="empty-state">No hay personal activo disponible con este filtro.</p>
+          } @else if (selectedProfessionalId === null) {
+            <p class="empty-state">Selecciona un cuidador o peluquero para consultar su agenda.</p>
+          } @else if (isAgendaLoading) {
+            <p role="status">Cargando agenda...</p>
+          } @else if (agenda !== null) {
+            <div class="agenda-context">
+              <h3>{{ agenda.professionalName }} · {{ agenda.role }}</h3>
+              @if (agenda.role === 'CUIDADOR') {
+                <p>Grupo: {{ agenda.groupName ?? 'Sin grupo asignado' }} · Turno: {{ shiftLabel(agenda.shift) }}</p>
+                <p>Días: {{ agenda.workDays.length ? dayNames(agenda.workDays) : 'Sin días configurados' }}</p>
+              } @else {
+                <p>Agenda de peluquería por citas asignadas; no hay turnos modelados para este rol.</p>
+              }
+            </div>
+
+            @if (agenda.role === 'CUIDADOR') {
+              <h3>Perros y servicios de guardería</h3>
+              @if (agenda.daycareServices.length === 0) {
+                <p class="empty-state">Sin agenda para este cuidador en la fecha seleccionada.</p>
+              } @else {
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Perro</th><th>Estado</th><th>Modalidad</th><th>Entrada / salida</th><th></th></tr></thead>
+                    <tbody>
+                      @for (service of agenda.daycareServices; track service.reservationId) {
+                        <tr>
+                          <td>{{ service.dogName }}</td>
+                          <td>{{ reservationStatusLabel(service.status) }}</td>
+                          <td>{{ service.modality }}</td>
+                          <td>{{ service.arrivalAt ?? 'Pendiente' }} / {{ service.departureAt ?? 'Pendiente' }}</td>
+                          <td><button type="button" class="secondary" (click)="openDaycareDetail(service)">Ver detalle</button></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            } @else {
+              <h3>Citas de peluquería</h3>
+              @if (agenda.groomingServices.length === 0) {
+                <p class="empty-state">Sin agenda para este peluquero en la fecha seleccionada.</p>
+              } @else {
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Hora</th><th>Perro</th><th>Servicio</th><th>Modalidad</th><th>Estado</th><th>Origen</th><th></th></tr></thead>
+                    <tbody>
+                      @for (service of agenda.groomingServices; track service.appointmentId) {
+                        <tr>
+                          <td>{{ service.time }}</td><td>{{ service.dogName }}</td>
+                          <td>{{ service.serviceNames.join(', ') }}</td><td>{{ service.location ?? 'Sin indicar' }}</td>
+                          <td>{{ appointmentStatusLabel(service.status) }}</td>
+                          <td>{{ service.origin === 'GUARDERIA_INTERNA' ? 'Interna' : 'B2B' }}</td>
+                          <td><button type="button" class="secondary" (click)="openGroomingDetail(service)">Ver detalle</button></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+
+            <h3>Franjas bloqueadas del día</h3>
+            @if (agenda.blockedActivities.length === 0) {
+              <p class="empty-state">No hay franjas bloqueadas este día.</p>
+            } @else {
+              <ul class="event-list">
+                @for (block of agenda.blockedActivities; track block.id) {
+                  <li>{{ block.startTime }}–{{ block.endTime }} · {{ block.reason }}</li>
+                }
+              </ul>
+            }
+          } @else {
+            <p class="empty-state">No hay agenda disponible para este profesional en la fecha seleccionada.</p>
+          }
+        </div>
+
+        <section class="panel" aria-labelledby="services-heading">
+          <div class="section-heading">
+            <div><p class="eyebrow">OPERACIÓN</p><h2 id="services-heading">Servicios del día</h2></div>
+          </div>
+          @if (dayServices; as services) {
+            <h3>Guardería</h3>
+            @if (services.daycareServices.length === 0) {
+              <p class="empty-state">No hay servicios de guardería para esta fecha.</p>
+            } @else {
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Perro</th><th>Grupo</th><th>Cuidador</th><th>Estado</th><th>Entrada / salida</th><th></th></tr></thead>
+                  <tbody>
+                    @for (service of services.daycareServices; track service.reservationId) {
+                      <tr>
+                        <td>{{ service.dogName }}</td><td>{{ service.groupName ?? 'Sin grupo' }}</td>
+                        <td>{{ service.caregiverName ?? 'Sin asignar' }}</td>
+                        <td>{{ reservationStatusLabel(service.status) }}</td>
+                        <td>{{ service.arrivalAt ?? 'Pendiente' }} / {{ service.departureAt ?? 'Pendiente' }}</td>
+                        <td><button type="button" class="secondary" (click)="openDaycareDetail(service)">Ver detalle</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            <h3>Peluquería</h3>
+            @if (services.groomingServices.length === 0) {
+              <p class="empty-state">No hay servicios de peluquería para esta fecha.</p>
+            } @else {
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Hora</th><th>Perro</th><th>Peluquero</th><th>Servicio</th><th>Modalidad</th><th>Estado</th><th>Origen</th><th></th></tr></thead>
+                  <tbody>
+                    @for (service of services.groomingServices; track service.appointmentId) {
+                      <tr>
+                        <td>{{ service.time }}</td><td>{{ service.dogName }}</td><td>{{ service.groomerName ?? 'Sin asignar' }}</td>
+                        <td>{{ service.serviceNames.join(', ') }}</td><td>{{ service.location ?? 'Sin indicar' }}</td>
+                        <td>{{ appointmentStatusLabel(service.status) }}</td>
+                        <td>{{ service.origin === 'GUARDERIA_INTERNA' ? 'Interna' : 'B2B' }}</td>
+                        <td><button type="button" class="secondary" (click)="openGroomingDetail(service)">Ver detalle</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        </section>
+      }
+    }
+  </section>
+</main>

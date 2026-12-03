@@ -10,6 +10,8 @@
     <a class="tutors-link" routerLink="/citas-peluqueria">Citas de peluquería</a>
     @if (canManageCapacity()) {
       <a class="tutors-link" routerLink="/gerente/ocupacion-aforo">Ocupación y aforo</a>
+      <a class="tutors-link" routerLink="/gerente/turnos-grupos">Turnos y grupos</a>
+      <a class="tutors-link" routerLink="/gerente/agendas-servicios">Agendas y servicios del día</a>
     }
     @if (canCreateGroomingAppointment()) {
       <a class="tutors-link" routerLink="/citas-peluqueria/nueva">Crear cita de peluquería</a>

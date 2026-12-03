@@ -46,7 +46,22 @@ public interface ReservationRepository extends JpaRepository<ReservationEntity, 
             ReservationStatus status
     );
 
+    @EntityGraph(attributePaths = {"dog", "group", "group.caregiver"})
+    List<ReservationEntity> findByDateAndGroup_IdAndDog_Center_IdAndStatusNotOrderByIdAsc(
+            LocalDate date,
+            Long groupId,
+            Long centerId,
+            ReservationStatus status
+    );
+
     List<ReservationEntity> findByDateAndDog_Center_Id(LocalDate date, Long centerId);
+
+    @EntityGraph(attributePaths = {"dog", "group", "group.caregiver"})
+    List<ReservationEntity> findByDateAndDog_Center_IdAndStatusNotOrderByIdAsc(
+            LocalDate date,
+            Long centerId,
+            ReservationStatus status
+    );
 
     @EntityGraph(attributePaths = {"dog", "group"})
     @Query("""
@@ -116,6 +131,54 @@ public interface ReservationRepository extends JpaRepository<ReservationEntity, 
 
     @EntityGraph(attributePaths = {"dog", "dog.tutor"})
     Optional<ReservationEntity> findByIdAndDog_Center_Id(Long id, Long centerId);
+
+    /**
+     * Lista las reservas de perros vinculados al tutor y al centro propio de la cuenta.
+     *
+     * @param tutorId tutor autenticado
+     * @param centerId centro propio autenticado
+     * @return reservas ordenadas por fecha e identificador
+     */
+    @EntityGraph(attributePaths = "dog")
+    @Query("""
+            SELECT reservation FROM ReservationEntity reservation
+            JOIN reservation.dog dog
+            JOIN dog.tutor tutor
+            WHERE tutor.id = :tutorId
+              AND dog.center.id = :centerId
+              AND dog.center.type = com.campusdual.cd2026mnd1g1.model.entity.CenterType.PROPIA
+              AND tutor.center.id = :centerId
+            ORDER BY reservation.date ASC, reservation.id ASC
+            """)
+    List<ReservationEntity> findTutorPortalReservations(
+            @Param("tutorId") Long tutorId,
+            @Param("centerId") Long centerId
+    );
+
+    /**
+     * Recupera una reserva solo si perro y tutor pertenecen al centro propio autenticado.
+     *
+     * @param reservationId reserva solicitada
+     * @param tutorId tutor autenticado
+     * @param centerId centro propio autenticado
+     * @return reserva visible para el tutor
+     */
+    @EntityGraph(attributePaths = "dog")
+    @Query("""
+            SELECT reservation FROM ReservationEntity reservation
+            JOIN reservation.dog dog
+            JOIN dog.tutor tutor
+            WHERE reservation.id = :reservationId
+              AND tutor.id = :tutorId
+              AND dog.center.id = :centerId
+              AND dog.center.type = com.campusdual.cd2026mnd1g1.model.entity.CenterType.PROPIA
+              AND tutor.center.id = :centerId
+            """)
+    Optional<ReservationEntity> findTutorPortalReservation(
+            @Param("reservationId") Long reservationId,
+            @Param("tutorId") Long tutorId,
+            @Param("centerId") Long centerId
+    );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

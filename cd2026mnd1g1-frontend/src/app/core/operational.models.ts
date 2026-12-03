@@ -5,6 +5,7 @@ export type IncidentNotificationPreference = 'NOTIFICACION' | 'NADA' | 'LLAMADA'
 export type TutorNotificationType = 'RESUMEN_DIARIO' | 'AVISO_INCIDENCIA';
 export type ReservationModality = 'DIA_COMPLETO' | 'MEDIA_JORNADA' | 'MANANA' | 'TARDE';
 export type ReservationBookingModality = 'DIA_COMPLETO' | 'MANANA' | 'TARDE';
+export type ReservationStatus = 'PENDIENTE' | 'CONFIRMADA' | 'EN_CURSO' | 'COMPLETADA' | 'CANCELADA';
 
 export interface Allergy {
   id: number;
@@ -506,6 +507,129 @@ export interface ManagerCapacityChange {
   changedAt: string;
 }
 
+export type DaycareShift = 'MANANA' | 'TARDE';
+
+export interface ManagerDaycareGroup {
+  groupId: number;
+  name: string;
+  room: string | null;
+  shift: DaycareShift | null;
+  daysOfWeek: number[];
+  capacityMax: number;
+  caregiverId: number | null;
+  caregiverName: string | null;
+  active: boolean;
+}
+
+export interface ManagerCaregiverOption {
+  caregiverId: number;
+  name: string;
+  groupId: number | null;
+  groupName: string | null;
+}
+
+export interface ManagerDaycareGroupRequest {
+  name: string;
+  room: string | null;
+  shift: DaycareShift;
+  daysOfWeek: number[];
+  capacityMax: number;
+}
+
+export interface BlockedCommonActivity {
+  id: number;
+  daysOfWeek: number[];
+  startTime: string;
+  endTime: string;
+  reason: string;
+}
+
+export interface BlockedCommonActivityRequest {
+  daysOfWeek: number[];
+  startTime: string;
+  endTime: string;
+  reason: string;
+}
+
+export type ManagerProfessionalRole = 'CUIDADOR' | 'PELUQUERO';
+
+export interface ManagerProfessionalOption {
+  id: number;
+  name: string;
+  role: ManagerProfessionalRole;
+  groupId: number | null;
+  groupName: string | null;
+  shift: DaycareShift | null;
+  workDays: number[];
+}
+
+export interface ManagerBlockedActivity {
+  id: number;
+  reason: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface ManagerCareEvent {
+  type: string;
+  occurredAt: string;
+}
+
+export interface ManagerDaycareService {
+  reservationId: number;
+  dogId: number;
+  dogName: string;
+  date: string;
+  modality: ReservationModality;
+  status: ReservationStatus;
+  groupId: number | null;
+  groupName: string | null;
+  caregiverId: number | null;
+  caregiverName: string | null;
+  shift: DaycareShift | null;
+  workDays: number[];
+  arrivalAt: string | null;
+  departureAt: string | null;
+  careEvents: ManagerCareEvent[];
+}
+
+export interface ManagerGroomingService {
+  appointmentId: number;
+  dogId: number;
+  dogName: string;
+  groomerId: number | null;
+  groomerName: string | null;
+  date: string;
+  time: string;
+  durationMinutes: number;
+  serviceNames: string[];
+  location: string | null;
+  status: GroomingAppointmentStatus;
+  origin: 'GUARDERIA_INTERNA' | 'GUARDERIA_CLIENTE_B2B';
+  completedAt: string | null;
+  observations: string | null;
+}
+
+export interface ManagerProfessionalAgenda {
+  professionalId: number;
+  professionalName: string;
+  role: ManagerProfessionalRole;
+  date: string;
+  groupId: number | null;
+  groupName: string | null;
+  shift: DaycareShift | null;
+  workDays: number[];
+  daycareServices: ManagerDaycareService[];
+  groomingServices: ManagerGroomingService[];
+  blockedActivities: ManagerBlockedActivity[];
+}
+
+export interface ManagerDayServices {
+  date: string;
+  daycareServices: ManagerDaycareService[];
+  groomingServices: ManagerGroomingService[];
+}
+
 export interface ReceptionReservationCreateRequest {
   dogId: number;
   groupId: number;
@@ -742,6 +866,13 @@ export interface TutorDailySummary {
   dogName: string;
   status: 'PUBLICADO';
   viewed: boolean;
+}
+
+export interface TutorReservation {
+  id: number;
+  date: string;
+  dogName: string;
+  status: ReservationStatus;
 }
 
 export interface TutorDailySummaryDetail extends TutorDailySummary {

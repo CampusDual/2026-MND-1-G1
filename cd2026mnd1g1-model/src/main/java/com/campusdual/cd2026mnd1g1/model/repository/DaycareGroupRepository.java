@@ -16,7 +16,15 @@ public interface DaycareGroupRepository extends JpaRepository<DaycareGroupEntity
 
     List<DaycareGroupEntity> findByCenter_IdOrderByNameAsc(Long centerId);
 
+    List<DaycareGroupEntity> findByCenter_IdAndActiveTrueOrderByNameAsc(Long centerId);
+
     Optional<DaycareGroupEntity> findByIdAndCenter_Id(Long id, Long centerId);
+
+    Optional<DaycareGroupEntity> findByIdAndCenter_IdAndActiveTrue(Long id, Long centerId);
+
+    Optional<DaycareGroupEntity> findByCaregiver_IdAndCenter_Id(Long caregiverId, Long centerId);
+
+    Optional<DaycareGroupEntity> findByCaregiver_IdAndCenter_IdAndActiveTrue(Long caregiverId, Long centerId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -25,6 +33,18 @@ public interface DaycareGroupRepository extends JpaRepository<DaycareGroupEntity
               AND daycareGroup.center.id = :centerId
             """)
     Optional<DaycareGroupEntity> findByIdAndCenterIdForUpdate(
+            @Param("groupId") Long groupId,
+            @Param("centerId") Long centerId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT daycareGroup FROM DaycareGroupEntity daycareGroup
+            WHERE daycareGroup.id = :groupId
+              AND daycareGroup.center.id = :centerId
+              AND daycareGroup.active = true
+            """)
+    Optional<DaycareGroupEntity> findActiveByIdAndCenterIdForUpdate(
             @Param("groupId") Long groupId,
             @Param("centerId") Long centerId
     );

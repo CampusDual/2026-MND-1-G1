@@ -1,0 +1,96 @@
+<main class="tutor-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/mis-perros" aria-label="PawCare, portal tutor">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Portal tutor</strong></span>
+    </a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a routerLink="/mis-perros">Mis perros</a>
+      <a routerLink="/mis-reservas" aria-current="page">Mis reservas</a>
+    </nav>
+    <app-notification-bell />
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    @if (loading) {
+      <div class="state-card" role="status">Cargando reservas...</div>
+    } @else if (configurationMessage) {
+      <div class="notice error" role="alert">{{ configurationMessage }}</div>
+    } @else if (errorMessage) {
+      <div class="notice error" role="alert">
+        <p>{{ errorMessage }}</p>
+        <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
+        <button type="button" class="secondary-button" (click)="returnToReservations()">Volver a Mis reservas</button>
+      </div>
+    } @else if (notFound) {
+      <div class="notice error" role="alert">
+        <p>La reserva no está disponible para esta cuenta.</p>
+        <button type="button" class="secondary-button" (click)="returnToReservations()">Volver a Mis reservas</button>
+      </div>
+    } @else if (reservation) {
+      <button class="back-button" type="button" (click)="returnToReservations()">← Volver a Mis reservas</button>
+      <article class="reservation-card">
+        <p class="eyebrow">DETALLE DE RESERVA</p>
+        <h1>{{ reservation.dogName }}</h1>
+        <dl class="reservation-details">
+          <div><dt>Fecha</dt><dd>{{ reservation.date | date:'dd/MM/yyyy' }}</dd></div>
+          <div>
+            <dt>Estado</dt>
+            <dd><span class="status-badge" [ngClass]="'status-' + reservation.status.toLowerCase()">
+              {{ statusLabel(reservation.status) }}
+            </span></dd>
+          </div>
+        </dl>
+      </article>
+    } @else {
+      <div class="heading">
+        <div>
+          <p class="eyebrow">ACTIVIDAD DE TUS PERROS</p>
+          <h1>Mis reservas</h1>
+          <p class="subtitle">Consulta las plazas de guardería reservadas para tus perros.</p>
+        </div>
+      </div>
+      @if (reservations.length === 0) {
+        <div class="state-card">Todavía no hay reservas para tus perros.</div>
+      } @else {
+        @if (upcomingReservations.length > 0) {
+          <section class="reservation-section" aria-labelledby="upcoming-heading">
+            <h2 id="upcoming-heading">Próximas</h2>
+            <div class="reservation-list">
+              @for (item of upcomingReservations; track item.id) {
+                <a class="reservation-list-item" [routerLink]="['/mis-reservas', item.id]">
+                  <span class="reservation-identity">
+                    <strong>{{ item.date | date:'dd/MM/yyyy' }}</strong>
+                    <span>{{ item.dogName }}</span>
+                  </span>
+                  <span class="status-badge" [ngClass]="'status-' + item.status.toLowerCase()">
+                    {{ statusLabel(item.status) }}
+                  </span>
+                </a>
+              }
+            </div>
+          </section>
+        }
+        @if (historicalReservations.length > 0) {
+          <section class="reservation-section" aria-labelledby="history-heading">
+            <h2 id="history-heading">Historial</h2>
+            <div class="reservation-list">
+              @for (item of historicalReservations; track item.id) {
+                <a class="reservation-list-item" [routerLink]="['/mis-reservas', item.id]">
+                  <span class="reservation-identity">
+                    <strong>{{ item.date | date:'dd/MM/yyyy' }}</strong>
+                    <span>{{ item.dogName }}</span>
+                  </span>
+                  <span class="status-badge" [ngClass]="'status-' + item.status.toLowerCase()">
+                    {{ statusLabel(item.status) }}
+                  </span>
+                </a>
+              }
+            </div>
+          </section>
+        }
+      }
+    }
+  </section>
+</main>

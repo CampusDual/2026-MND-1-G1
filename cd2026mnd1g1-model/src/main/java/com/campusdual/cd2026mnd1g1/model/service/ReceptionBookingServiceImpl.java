@@ -67,7 +67,7 @@ public class ReceptionBookingServiceImpl implements ReceptionBookingService {
     public List<ReceptionGroupOptionDto> findGroups(String username) {
         UserEntity user = findActiveUser(username);
         List<DaycareGroupEntity> groups = this.groupRepository
-                .findByCenter_IdOrderByNameAsc(user.getCenter().getId());
+                .findByCenter_IdAndActiveTrueOrderByNameAsc(user.getCenter().getId());
         if (groups.isEmpty()) {
             LOGGER.warn("No hay grupos configurados para el centro {} al consultar reservas", user.getCenter().getId());
             throw new CapacityConfigurationMissingException(
@@ -90,7 +90,7 @@ public class ReceptionBookingServiceImpl implements ReceptionBookingService {
         validateAllowedDate(date);
         validatePositiveId(groupId, "grupo");
         DaycareGroupEntity group = this.groupRepository
-                .findByIdAndCenter_Id(groupId, user.getCenter().getId())
+                .findByIdAndCenter_IdAndActiveTrue(groupId, user.getCenter().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el grupo indicado en el centro"));
         ReservationCapacitySnapshot snapshot = this.capacityService.findSnapshot(group.getId(), date);
         return toAvailability(date, group, snapshot);
@@ -116,7 +116,7 @@ public class ReceptionBookingServiceImpl implements ReceptionBookingService {
         validateReservationCandidate(dog, centerId);
 
         DaycareGroupEntity group = this.groupRepository
-                .findByIdAndCenterIdForUpdate(request.groupId(), centerId)
+                .findActiveByIdAndCenterIdForUpdate(request.groupId(), centerId)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el grupo indicado en el centro"));
 
         if (this.reservationRepository.existsByDog_IdAndDateAndStatusNot(

@@ -26,6 +26,17 @@ import {
   ManagerGroupCapacity,
   ManagerGroupOccupancy,
   ManagerCapacityChange,
+  ManagerDaycareGroup,
+  ManagerCaregiverOption,
+  ManagerDaycareGroupRequest,
+  BlockedCommonActivity,
+  BlockedCommonActivityRequest,
+  ManagerProfessionalOption,
+  ManagerProfessionalRole,
+  ManagerProfessionalAgenda,
+  ManagerDayServices,
+  ManagerDaycareService,
+  ManagerGroomingService,
   CaregiverDogPage,
   CaregiverDogDetail,
   DailyRecord,
@@ -77,6 +88,7 @@ import {
   TutorDogUpdateRequest,
   TutorDailySummary,
   TutorDailySummaryDetail,
+  TutorReservation,
   TutorNotificationCount,
   TutorNotification,
   TutorIncidentNoticeDetail
@@ -115,6 +127,18 @@ export class DaycareOperationsService {
     return this.http.get<TutorDogPage>(this.tutorDogsPath, {
       headers: this.getAuthHeaders(),
       params
+    });
+  }
+
+  getMyReservations(): Observable<TutorReservation[]> {
+    return this.http.get<TutorReservation[]>('/api/tutor/reservas', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getMyReservation(reservationId: number): Observable<TutorReservation> {
+    return this.http.get<TutorReservation>(`/api/tutor/reservas/${reservationId}`, {
+      headers: this.getAuthHeaders()
     });
   }
 
@@ -735,6 +759,116 @@ export class DaycareOperationsService {
       { capacityMax },
       { headers: this.getAuthHeaders() }
     );
+  }
+
+  getManagerDaycareGroups(): Observable<ManagerDaycareGroup[]> {
+    return this.http.get<ManagerDaycareGroup[]>('/api/gerente/grupos', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getManagerCaregivers(): Observable<ManagerCaregiverOption[]> {
+    return this.http.get<ManagerCaregiverOption[]>('/api/gerente/cuidadores', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  createManagerDaycareGroup(request: ManagerDaycareGroupRequest): Observable<ManagerDaycareGroup> {
+    return this.http.post<ManagerDaycareGroup>('/api/gerente/grupos', request, {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  updateManagerDaycareGroup(
+    groupId: number,
+    request: ManagerDaycareGroupRequest
+  ): Observable<ManagerDaycareGroup> {
+    return this.http.put<ManagerDaycareGroup>(`/api/gerente/grupos/${groupId}`, request, {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  deactivateManagerDaycareGroup(groupId: number): Observable<void> {
+    return this.http.delete<void>(`/api/gerente/grupos/${groupId}`, {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  assignManagerGroupCaregiver(groupId: number, caregiverId: number | null): Observable<ManagerDaycareGroup> {
+    return this.http.put<ManagerDaycareGroup>(
+      `/api/gerente/grupos/${groupId}/cuidador`,
+      { caregiverId },
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getManagerBlockedActivities(): Observable<BlockedCommonActivity[]> {
+    return this.http.get<BlockedCommonActivity[]>('/api/gerente/franjas-bloqueadas', {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  getManagerProfessionals(role?: ManagerProfessionalRole | ''): Observable<ManagerProfessionalOption[]> {
+    let params: HttpParams = new HttpParams();
+    if (role) {
+      params = params.set('role', role);
+    }
+    return this.http.get<ManagerProfessionalOption[]>('/api/gerente/profesionales', {
+      headers: this.getAuthHeaders(),
+      params
+    });
+  }
+
+  getManagerProfessionalAgenda(
+    professionalId: number,
+    date: string
+  ): Observable<ManagerProfessionalAgenda> {
+    return this.http.get<ManagerProfessionalAgenda>(
+      `/api/gerente/profesionales/${professionalId}/agenda`,
+      { headers: this.getAuthHeaders(), params: new HttpParams().set('date', date) }
+    );
+  }
+
+  getManagerDayServices(date: string): Observable<ManagerDayServices> {
+    return this.http.get<ManagerDayServices>('/api/gerente/servicios-del-dia', {
+      headers: this.getAuthHeaders(),
+      params: new HttpParams().set('date', date)
+    });
+  }
+
+  getManagerDaycareService(reservationId: number): Observable<ManagerDaycareService> {
+    return this.http.get<ManagerDaycareService>(
+      `/api/gerente/servicios-del-dia/guarderia/${reservationId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  getManagerGroomingService(appointmentId: number): Observable<ManagerGroomingService> {
+    return this.http.get<ManagerGroomingService>(
+      `/api/gerente/servicios-del-dia/peluqueria/${appointmentId}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  createManagerBlockedActivity(request: BlockedCommonActivityRequest): Observable<BlockedCommonActivity> {
+    return this.http.post<BlockedCommonActivity>('/api/gerente/franjas-bloqueadas', request, {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  updateManagerBlockedActivity(
+    slotId: number,
+    request: BlockedCommonActivityRequest
+  ): Observable<BlockedCommonActivity> {
+    return this.http.put<BlockedCommonActivity>(`/api/gerente/franjas-bloqueadas/${slotId}`, request, {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  deactivateManagerBlockedActivity(slotId: number): Observable<void> {
+    return this.http.delete<void>(`/api/gerente/franjas-bloqueadas/${slotId}`, {
+      headers: this.getAuthHeaders()
+    });
   }
 
   createReceptionReservation(

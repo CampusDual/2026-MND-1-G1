@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -38,6 +39,100 @@ class TutorPortalControllerITTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Test
+    void reservationsAreReadOnlyScopedAndOrderedForTheAuthenticatedTutor() throws Exception {
+        TutorAccount owner = createTutorAccount();
+        TutorAccount otherOwner = createTutorAccount();
+        long ownDogId = createDog(owner.tutorId(), "Luna", null);
+        long otherDogId = createDog(otherOwner.tutorId(), "Bruno", null);
+        LocalDate today = LocalDate.now();
+        long cancelledId = createReservation(ownDogId, today.minusDays(3), "CANCELADA");
+        long completedId = createReservation(ownDogId, today.minusDays(2), "COMPLETADA");
+        long inProgressId = createReservation(ownDogId, today, "EN_CURSO");
+        long confirmedId = createReservation(ownDogId, today.plusDays(1), "CONFIRMADA");
+        long pendingId = createReservation(ownDogId, today.plusDays(2), "PENDIENTE");
+        long foreignReservationId = createReservation(otherDogId, today.plusDays(1), "CONFIRMADA");
+        int reservationsBeforeReads = this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM reserva",
+                Integer.class
+        );
+
+        this.mockMvc.perform(get("/api/tutor/reservas"))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get("/api/tutor/reservas")
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isForbidden());
+
+        this.mockMvc.perform(get("/api/tutor/reservas")
+                        .queryParam("tutor_id", Long.toString(otherOwner.tutorId()))
+                        .queryParam("perro_id", Long.toString(otherDogId))
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].id").value(cancelledId))
+                .andExpect(jsonPath("$[0].status").value("CANCELADA"))
+                .andExpect(jsonPath("$[1].id").value(completedId))
+                .andExpect(jsonPath("$[1].status").value("COMPLETADA"))
+                .andExpect(jsonPath("$[2].id").value(inProgressId))
+                .andExpect(jsonPath("$[2].status").value("EN_CURSO"))
+                .andExpect(jsonPath("$[3].id").value(confirmedId))
+                .andExpect(jsonPath("$[3].status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$[4].id").value(pendingId))
+                .andExpect(jsonPath("$[4].status").value("PENDIENTE"))
+                .andExpect(jsonPath("$[0].dogName").value("Luna"))
+                .andExpect(jsonPath("$[0].tutorId").doesNotExist())
+                .andExpect(jsonPath("$[0].dogId").doesNotExist())
+                .andExpect(jsonPath("$[0].groupId").doesNotExist());
+
+        this.mockMvc.perform(get("/api/tutor/reservas/{id}", confirmedId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(confirmedId))
+                .andExpect(jsonPath("$.dogName").value("Luna"))
+                .andExpect(jsonPath("$.date").value(today.plusDays(1).toString()))
+                .andExpect(jsonPath("$.status").value("CONFIRMADA"));
+
+        this.mockMvc.perform(get("/api/tutor/reservas/{id}", foreignReservationId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isNotFound());
+
+        this.mockMvc.perform(post("/api/tutor/reservas")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isMethodNotAllowed());
+        this.mockMvc.perform(put("/api/tutor/reservas/{id}", confirmedId)
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isMethodNotAllowed());
+        assertEquals(reservationsBeforeReads,
+                this.jdbcTemplate.queryForObject("SELECT COUNT(*) FROM reserva", Integer.class));
+    }
+
+    @Test
+    void emptyReservationListAndTutorAccountConfigurationAreReportedExplicitly() throws Exception {
+        TutorAccount owner = createTutorAccount();
+        createDog(owner.tutorId(), "Sin reservas", null);
+
+        this.mockMvc.perform(get("/api/tutor/reservas")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        this.mockMvc.perform(get("/api/tutor/reservas")
+                        .header("Authorization", basicAuthorization("tutor")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TUTOR_ACCOUNT_NOT_LINKED"));
+    }
+
+    @Test
+    void clientDaycareTutorCannotUseInternalReservationPortal() throws Exception {
+        long clientCenterId = createForeignCenter();
+        TutorAccount clientTutor = createTutorAccount(clientCenterId);
+
+        this.mockMvc.perform(get("/api/tutor/reservas")
+                        .header("Authorization", basicAuthorization(clientTutor.username())))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("TUTOR_RESERVATIONS_FORBIDDEN"));
+    }
 
     @Test
     void unauthenticatedAndNonTutorUsersCannotUseTutorPortal() throws Exception {
@@ -993,6 +1088,19 @@ class TutorPortalControllerITTest {
                 INSERT INTO reserva (perro_id, fecha, modalidad, estado)
                 VALUES (?, ?, 'DIA_COMPLETO', 'COMPLETADA')
                 """, dogId, date);
+        return this.jdbcTemplate.queryForObject(
+                "SELECT id FROM reserva WHERE perro_id = ? AND fecha = ?",
+                Long.class,
+                dogId,
+                date
+        );
+    }
+
+    private long createReservation(long dogId, LocalDate date, String status) {
+        this.jdbcTemplate.update("""
+                INSERT INTO reserva (perro_id, fecha, modalidad, estado)
+                VALUES (?, ?, 'DIA_COMPLETO', ?)
+                """, dogId, date, status);
         return this.jdbcTemplate.queryForObject(
                 "SELECT id FROM reserva WHERE perro_id = ? AND fecha = ?",
                 Long.class,
