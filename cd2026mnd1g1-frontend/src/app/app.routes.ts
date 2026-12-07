@@ -32,6 +32,7 @@ import { TutorNotificationsComponent } from './main/tutor-notifications.componen
 import { ManagerCapacityComponent } from './main/manager-capacity.component';
 import { ManagerGroupsComponent } from './main/manager-groups.component';
 import { ManagerDailyOperationsComponent } from './main/manager-daily-operations.component';
+import { TutorProfileComponent } from './main/tutor-profile.component';
 
 const receptionRoles: string[] = ['RECEPCIONISTA', 'ADMIN', 'GERENTE'];
 
@@ -49,6 +50,7 @@ export const routes: Routes = [
 	{ path: 'mis-perros-hoy/:reservationId', component: CaregiverDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['CUIDADOR'] } },
 	{ path: 'mis-reservas/:id', component: TutorReservationsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },
 	{ path: 'mis-reservas', component: TutorReservationsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },
+	{ path: 'mis-datos', component: TutorProfileComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },
 	{ path: 'mis-perros/nuevo', component: TutorDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },
 	{ path: 'mis-perros/:id/editar', component: TutorDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },
 	{ path: 'mis-perros/:dogId/resumenes/:summaryId', component: TutorDailySummariesComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },

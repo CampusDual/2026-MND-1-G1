@@ -175,6 +175,13 @@ FETCH FIRST 1 ROW ONLY;
 
 Los tests automatizados usan su propia base HSQLDB de pruebas y no dependen de este script ni de los datos manuales. En los tests, la presencia se comprueba desde `check_registro`; una salida sin entrada se muestra como registro incoherente.
 
+## Mis datos como tutor
+- Plan aplicado: el tutor consulta su ficha vinculada en `GET /api/tutor/mis-datos` y puede actualizar nombre, apellidos y teléfono con `PUT /api/tutor/mis-datos` e `If-Match`.
+- DNI, email, centro, rol, usuario y contraseña siguen siendo datos no editables desde este flujo. No existe dirección en el modelo actual.
+- Los cambios de nombre, apellidos y teléfono quedan registrados en `auditoria_perfil_tutor`, vinculados al tutor y a la cuenta que los realizó.
+- El cambio de contraseña y el cambio sincronizado de email quedan fuera de alcance; el email no se modifica para evitar incoherencias entre `tutor.email` y `USUARIOS.email/username`.
+- La navegación del tutor incluye **Mis datos** junto a **Mis perros** y **Mis reservas**.
+
 ## Consulta de reservas como tutor
 - Plan aplicado (aprobado antes de implementar la Entrega 34): consultar reservas existentes de perros propios en centros `PROPIA`, sin cambios de esquema ni acciones de escritura. Se muestran los cinco estados definidos por el modelo; las reservas futuras y el historial se presentan por separado. El origen no se almacena y no se añade en esta entrega.
 - `GET /api/tutor/reservas` y `GET /api/tutor/reservas/{id}` derivan usuario, tutor y centro de la sesión. Las consultas se limitan a perros vinculados al tutor autenticado y a centros propios; una reserva ajena o B2B no se expone. La respuesta solo incluye identificador, fecha, nombre del perro y estado.

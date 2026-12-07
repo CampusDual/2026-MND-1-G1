@@ -13,6 +13,9 @@ import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationCountDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorIncidentNoticeDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorReservationDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorProfileDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorProfileEditResultDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorProfileUpdateRequestDto;
 
 import java.util.List;
 
@@ -20,6 +23,20 @@ import java.util.List;
  * Consultas privadas del tutor autenticado sobre sus perros.
  */
 public interface TutorPortalService {
+
+    /**
+     * Consulta los datos personales de la ficha vinculada al tutor autenticado.
+     */
+    TutorProfileEditResultDto findMyProfile(String username);
+
+    /**
+     * Actualiza nombre, apellidos y teléfono de la ficha propia.
+     */
+    TutorProfileEditResultDto updateMyProfile(
+            TutorProfileUpdateRequestDto request,
+            String ifMatch,
+            String username
+    );
 
     /**
      * Lista perros asociados al tutor vinculado a la cuenta autenticada.

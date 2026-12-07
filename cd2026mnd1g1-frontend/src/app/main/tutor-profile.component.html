@@ -1,0 +1,73 @@
+<main class="tutor-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/mis-perros" aria-label="PawCare, portal tutor">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>PawCare <span class="brand-divider">·</span> <strong>Portal tutor</strong></span>
+    </a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a routerLink="/mis-perros">Mis perros</a>
+      <a routerLink="/mis-reservas">Mis reservas</a>
+      <a routerLink="/mis-datos" aria-current="page">Mis datos</a>
+    </nav>
+    <app-notification-bell />
+    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="content">
+    @if (loading) {
+      <div class="state-card" role="status">Cargando tus datos...</div>
+    } @else if (configurationMessage) {
+      <div class="notice error" role="alert">{{ configurationMessage }}</div>
+    } @else if (profile) {
+      <div class="heading">
+        <div>
+          <p class="eyebrow">TU PERFIL</p>
+          <h1>Mis datos</h1>
+          <p class="subtitle">Consulta y actualiza únicamente tus datos personales editables.</p>
+        </div>
+      </div>
+
+      @if (successMessage) {
+        <div class="notice success" role="status">{{ successMessage }}</div>
+      }
+      @if (errorMessage) {
+        <div class="notice error" role="alert">
+          <p>{{ errorMessage }}</p>
+          <button type="button" class="secondary-button" (click)="retry()">Recargar perfil</button>
+        </div>
+      }
+
+      <form class="profile-form" (ngSubmit)="save()">
+        <fieldset [disabled]="isSaving">
+          <section class="detail-card">
+            <h2>Datos editables</h2>
+            <label for="profile-first-name">Nombre <span>*</span></label>
+            <input id="profile-first-name" name="firstName" maxlength="120" required [(ngModel)]="firstName">
+
+            <label for="profile-last-name">Apellidos <span>*</span></label>
+            <input id="profile-last-name" name="lastName" maxlength="160" required [(ngModel)]="lastName">
+
+            <label for="profile-phone">Teléfono <span>*</span></label>
+            <input id="profile-phone" name="phone" maxlength="30" required [(ngModel)]="phone">
+          </section>
+
+          <section class="detail-card">
+            <h2>Datos no editables</h2>
+            <dl>
+              <div><dt>DNI</dt><dd>{{ profile.nationalId }}</dd></div>
+              <div><dt>Email</dt><dd>{{ profile.email }}</dd></div>
+              <div><dt>Centro</dt><dd>{{ profile.centerName || 'No indicado' }}</dd></div>
+            </dl>
+          </section>
+
+          <div class="form-actions">
+            <button type="button" class="secondary-button" (click)="cancel()">Volver sin guardar</button>
+            <button type="submit" class="primary-button" [disabled]="isSaving">
+              {{ isSaving ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    }
+  </section>
+</main>

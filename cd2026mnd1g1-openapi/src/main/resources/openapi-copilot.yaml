@@ -237,6 +237,82 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/tutor/mis-datos:
+    get:
+      tags: [Tutors]
+      summary: Consulta los datos personales del tutor autenticado
+      description: >
+        Resuelve el tutor desde la cuenta autenticada. Los campos DNI, email,
+        centro y credenciales se muestran solo donde procede y no son editables.
+      operationId: getMyTutorProfile
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Perfil personal y cabecera ETag.
+          headers:
+            ETag:
+              description: Versión actual para actualización concurrente.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutorProfileDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      tags: [Tutors]
+      summary: Actualiza nombre, apellidos y teléfono del tutor
+      operationId: updateMyTutorProfile
+      security:
+        - basicAuth: []
+      parameters:
+        - in: header
+          name: If-Match
+          required: true
+          description: Versión ETag obtenida al consultar el perfil.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TutorProfileUpdateRequestDto'
+      responses:
+        '200':
+          description: Perfil actualizado y nueva cabecera ETag.
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutorProfileDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/tutor/reservas:
     get:
       tags: [Tutors]
@@ -3873,6 +3949,59 @@ components:
       properties:
         incompatibleDogName: { type: string, maxLength: 120 }
         reason: { type: string, maxLength: 1000, nullable: true }
+    TutorProfileDto:
+      type: object
+      additionalProperties: false
+      required: [id, firstName, lastName, nationalId, phone, email]
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        nationalId:
+          type: string
+          minLength: 1
+          maxLength: 20
+          description: DNI de solo lectura.
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Email de solo lectura en esta entrega.
+        centerName:
+          type: string
+          nullable: true
+          maxLength: 120
+          description: Centro de solo lectura.
+    TutorProfileUpdateRequestDto:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, phone]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 30
     TutorReservationDto:
       type: object
       required: [id, date, dogName, status]

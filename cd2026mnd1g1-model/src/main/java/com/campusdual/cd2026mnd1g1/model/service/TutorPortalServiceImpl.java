@@ -20,6 +20,9 @@ import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationTypeDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorNotificationCountDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorReservationDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorProfileDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorProfileEditResultDto;
+import com.campusdual.cd2026mnd1g1.api.dto.TutorProfileUpdateRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.IncidentSeverityDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorMedicationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.TutorDogUpdateRequestDto;
@@ -40,6 +43,7 @@ import com.campusdual.cd2026mnd1g1.model.entity.TutorEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.TutorDogSubmissionEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
 import com.campusdual.cd2026mnd1g1.model.entity.ReservationEntity;
+import com.campusdual.cd2026mnd1g1.model.entity.TutorProfileAuditEntity;
 import com.campusdual.cd2026mnd1g1.model.exception.DuplicateTutorDogSubmissionException;
 import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.TutorAccountInconsistentException;
@@ -56,6 +60,7 @@ import com.campusdual.cd2026mnd1g1.model.repository.MedicationRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.TutorDogSubmissionRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.TutorRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.ReservationRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.TutorProfileAuditRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -101,6 +106,7 @@ public class TutorPortalServiceImpl implements TutorPortalService {
     private final IncidentRepository incidentRepository;
     private final IncidentReadRepository incidentReadRepository;
     private final ReservationRepository reservationRepository;
+    private final TutorProfileAuditRepository tutorProfileAuditRepository;
     private final Clock receptionClock;
 
     public TutorPortalServiceImpl(
@@ -116,6 +122,7 @@ public class TutorPortalServiceImpl implements TutorPortalService {
             IncidentRepository incidentRepository,
             IncidentReadRepository incidentReadRepository,
             ReservationRepository reservationRepository,
+            TutorProfileAuditRepository tutorProfileAuditRepository,
             Clock receptionClock
     ) {
         this.userRepository = userRepository;
@@ -130,7 +137,117 @@ public class TutorPortalServiceImpl implements TutorPortalService {
         this.incidentRepository = incidentRepository;
         this.incidentReadRepository = incidentReadRepository;
         this.reservationRepository = reservationRepository;
+        this.tutorProfileAuditRepository = tutorProfileAuditRepository;
         this.receptionClock = receptionClock;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TutorProfileEditResultDto findMyProfile(String username) {
+        UserEntity account = findLinkedAccount(username);
+        TutorEntity tutor = account.getTutor();
+        return new TutorProfileEditResultDto(mapProfile(tutor), tutorProfileTag(tutor));
+    }
+
+    @Override
+    public TutorProfileEditResultDto updateMyProfile(
+            TutorProfileUpdateRequestDto request,
+            String ifMatch,
+            String username
+    ) {
+        if (request == null) {
+            throw new IllegalArgumentException("El cuerpo de la petición no puede ser nulo");
+        }
+        if (ifMatch == null || ifMatch.isBlank()) {
+            throw new IllegalArgumentException("La ficha debe enviarse con su versión actual");
+        }
+        UserEntity account = findLinkedAccount(username);
+        TutorEntity tutor = this.tutorRepository.findByIdForUpdate(account.getTutor().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe la ficha vinculada"));
+
+        String currentTag = tutorProfileTag(tutor);
+        if (!ifMatch.trim().equals(currentTag)) {
+            throw new IllegalStateException(
+                    "El perfil ha cambiado desde que lo abriste. Recarga sus datos antes de guardar."
+            );
+        }
+
+        String firstName = requiredProfileText(request.firstName(), "El nombre es obligatorio", 120);
+        String lastName = requiredProfileText(request.lastName(), "Los apellidos son obligatorios", 160);
+        String phone = requiredProfileText(request.phone(), "El teléfono es obligatorio", 30);
+
+        if (!Objects.equals(tutor.getFirstName(), firstName)
+                || !Objects.equals(tutor.getLastName(), lastName)
+                || !Objects.equals(tutor.getPhone(), phone)) {
+            String previousFirstName = tutor.getFirstName();
+            String previousLastName = tutor.getLastName();
+            String previousPhone = tutor.getPhone();
+
+            tutor.setFirstName(firstName);
+            tutor.setLastName(lastName);
+            tutor.setPhone(phone);
+            TutorEntity saved = this.tutorRepository.saveAndFlush(tutor);
+
+            TutorProfileAuditEntity audit = new TutorProfileAuditEntity();
+            audit.setTutor(saved);
+            audit.setChangedBy(account);
+            audit.setPreviousFirstName(previousFirstName);
+            audit.setNewFirstName(saved.getFirstName());
+            audit.setPreviousLastName(previousLastName);
+            audit.setNewLastName(saved.getLastName());
+            audit.setPreviousPhone(previousPhone);
+            audit.setNewPhone(saved.getPhone());
+            audit.setChangedAt(LocalDateTime.now(this.receptionClock));
+            this.tutorProfileAuditRepository.save(audit);
+            return new TutorProfileEditResultDto(mapProfile(saved), tutorProfileTag(saved));
+        }
+        return new TutorProfileEditResultDto(mapProfile(tutor), currentTag);
+    }
+
+    public static String tutorProfileTag(TutorEntity tutor) {
+        StringBuilder value = new StringBuilder();
+        appendTagValue(value, tutor.getId() == null ? "0" : String.valueOf(tutor.getId()));
+        appendTagValue(value, tutor.getFirstName());
+        appendTagValue(value, tutor.getLastName());
+        appendTagValue(value, tutor.getNationalId());
+        appendTagValue(value, tutor.getPhone());
+        appendTagValue(value, tutor.getEmail());
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.toString().getBytes(StandardCharsets.UTF_8));
+            return "\"" + HexFormat.of().formatHex(digest) + "\"";
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("No se pudo verificar la versión del perfil", exception);
+        }
+    }
+
+    private TutorProfileDto mapProfile(TutorEntity tutor) {
+        return new TutorProfileDto(
+                tutor.getId(),
+                tutor.getFirstName(),
+                tutor.getLastName(),
+                tutor.getNationalId(),
+                tutor.getPhone(),
+                tutor.getEmail(),
+                tutor.getCenter() == null ? null : tutor.getCenter().getName()
+        );
+    }
+
+    private String requiredProfileText(String value, String message, int maxLength) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(message);
+        }
+        String normalized = value.trim();
+        if (normalized.length() > maxLength) {
+            throw new IllegalArgumentException(message.replace("obligatorio", "no válido")
+                    + " (máximo " + maxLength + " caracteres)");
+        }
+        return normalized;
+    }
+
+    private static void appendTagValue(StringBuilder target, String value) {
+        String safeValue = value == null ? "" : value;
+        target.append(safeValue.length()).append(':').append(safeValue);
     }
 
     @Override

@@ -41,6 +41,83 @@ class TutorPortalControllerITTest {
     private PasswordEncoder passwordEncoder;
 
     @Test
+    void tutorProfileCanBeReadAndUpdatedWithAuditOnlyForEditableFields() throws Exception {
+        TutorAccount owner = createTutorAccount();
+        long ownerTutorId = owner.tutorId();
+        String originalNationalId = this.jdbcTemplate.queryForObject(
+                "SELECT dni FROM tutor WHERE id = ?", String.class, ownerTutorId
+        );
+        String originalEmail = this.jdbcTemplate.queryForObject(
+                "SELECT email FROM tutor WHERE id = ?", String.class, ownerTutorId
+        );
+
+        this.mockMvc.perform(get("/api/tutor/mis-datos"))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get("/api/tutor/mis-datos")
+                        .header("Authorization", basicAuthorization("recepcionista")))
+                .andExpect(status().isForbidden());
+
+        MvcResult profileResult = this.mockMvc.perform(get("/api/tutor/mis-datos")
+                        .header("Authorization", basicAuthorization(owner.username())))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("ETag"))
+                .andExpect(jsonPath("$.id").value(ownerTutorId))
+                .andExpect(jsonPath("$.nationalId").value(originalNationalId))
+                .andExpect(jsonPath("$.email").value(originalEmail))
+                .andReturn();
+        String etag = profileResult.getResponse().getHeader("ETag");
+
+        this.mockMvc.perform(put("/api/tutor/mis-datos")
+                        .header("Authorization", basicAuthorization(owner.username()))
+                        .header("If-Match", etag)
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "firstName":"Nombre actualizado",
+                                  "lastName":"Apellidos actualizados",
+                                  "phone":"+34 600 123 456"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("ETag"))
+                .andExpect(jsonPath("$.firstName").value("Nombre actualizado"))
+                .andExpect(jsonPath("$.lastName").value("Apellidos actualizados"))
+                .andExpect(jsonPath("$.phone").value("+34 600 123 456"))
+                .andExpect(jsonPath("$.nationalId").value(originalNationalId))
+                .andExpect(jsonPath("$.email").value(originalEmail));
+
+        assertEquals(originalNationalId, this.jdbcTemplate.queryForObject(
+                "SELECT dni FROM tutor WHERE id = ?", String.class, ownerTutorId
+        ));
+        assertEquals(originalEmail, this.jdbcTemplate.queryForObject(
+                "SELECT email FROM tutor WHERE id = ?", String.class, ownerTutorId
+        ));
+        assertEquals(1, this.jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM auditoria_perfil_tutor WHERE tutor_id = ?",
+                Integer.class,
+                ownerTutorId
+        ));
+
+        this.mockMvc.perform(put("/api/tutor/mis-datos")
+                        .header("Authorization", basicAuthorization(owner.username()))
+                        .header("If-Match", etag)
+                        .contentType("application/json")
+                        .content("""
+                                {"firstName":"Nombre obsoleto","lastName":"Apellidos","phone":"600000000"}
+                                """))
+                .andExpect(status().isConflict());
+
+        this.mockMvc.perform(put("/api/tutor/mis-datos")
+                        .header("Authorization", basicAuthorization(owner.username()))
+                        .header("If-Match", profileResult.getResponse().getHeader("ETag"))
+                        .contentType("application/json")
+                        .content("""
+                                {"firstName":"","lastName":"Apellidos","phone":"600000000"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void reservationsAreReadOnlyScopedAndOrderedForTheAuthenticatedTutor() throws Exception {
         TutorAccount owner = createTutorAccount();
         TutorAccount otherOwner = createTutorAccount();

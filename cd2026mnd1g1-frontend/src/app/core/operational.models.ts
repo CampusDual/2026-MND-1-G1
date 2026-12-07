@@ -811,6 +811,27 @@ export interface TutorAuthorizedPerson {
   phone: string;
 }
 
+export interface TutorProfile {
+  id: number;
+  firstName: string;
+  lastName: string;
+  nationalId: string;
+  phone: string;
+  email: string;
+  centerName: string | null;
+}
+
+export interface TutorProfileUpdateRequest {
+  firstName: string;
+  lastName: string;
+  phone: string;
+}
+
+export interface TutorProfileVersionedResponse {
+  profile: TutorProfile;
+  etag: string;
+}
+
 export interface TutorDogVersionedResponse {
   dog: TutorDogDetail;
   etag: string;

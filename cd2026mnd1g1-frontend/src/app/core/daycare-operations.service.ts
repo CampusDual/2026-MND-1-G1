@@ -91,7 +91,10 @@ import {
   TutorReservation,
   TutorNotificationCount,
   TutorNotification,
-  TutorIncidentNoticeDetail
+  TutorIncidentNoticeDetail,
+  TutorProfile,
+  TutorProfileUpdateRequest,
+  TutorProfileVersionedResponse
 } from './operational.models';
 import { AuthService } from './auth.service';
 
@@ -140,6 +143,23 @@ export class DaycareOperationsService {
     return this.http.get<TutorReservation>(`/api/tutor/reservas/${reservationId}`, {
       headers: this.getAuthHeaders()
     });
+  }
+
+  getMyProfile(): Observable<TutorProfileVersionedResponse> {
+    return this.http.get<TutorProfile>('/api/tutor/mis-datos', {
+      headers: this.getAuthHeaders(),
+      observe: 'response'
+    }).pipe(map((response: HttpResponse<TutorProfile>) => this.mapTutorProfileResponse(response)));
+  }
+
+  updateMyProfile(
+    request: TutorProfileUpdateRequest,
+    etag: string
+  ): Observable<TutorProfileVersionedResponse> {
+    return this.http.put<TutorProfile>('/api/tutor/mis-datos', request, {
+      headers: this.getAuthHeaders().set('If-Match', etag),
+      observe: 'response'
+    }).pipe(map((response: HttpResponse<TutorProfile>) => this.mapTutorProfileResponse(response)));
   }
 
   getMyDogDailySummaries(dogId: number): Observable<TutorDailySummary[]> {
@@ -929,6 +949,19 @@ export class DaycareOperationsService {
       throw new Error('El servidor no devolvió la versión de la ficha del perro.');
     }
     return { dog: response.body, etag };
+  }
+
+  private mapTutorProfileResponse(
+    response: HttpResponse<TutorProfile>
+  ): TutorProfileVersionedResponse {
+    if (response.body === null) {
+      throw new Error('El servidor devolvió un perfil vacío.');
+    }
+    const etag: string | null = response.headers.get('ETag');
+    if (etag === null) {
+      throw new Error('El servidor no devolvió la versión del perfil.');
+    }
+    return { profile: response.body, etag };
   }
 
   private mapDogResponse(response: HttpResponse<Dog>): DogVersionedResponse {
