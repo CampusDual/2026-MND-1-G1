@@ -98,22 +98,3 @@ export function getNavigationModules(
   }
   return [];
 }
-
-export function getPanelTitle(
-  hasRole: (role: string) => boolean,
-  isClientDaycare: boolean
-): string {
-  if (hasRole('TUTOR')) {
-    return isClientDaycare ? 'Guardería cliente' : 'Portal tutor';
-  }
-  if (hasRole('CUIDADOR')) {
-    return 'Cuidado';
-  }
-  if (hasRole('PELUQUERO')) {
-    return 'Peluquería';
-  }
-  if (hasRole('GERENTE')) {
-    return 'Panel de gerencia';
-  }
-  return 'Tablero de recepción';
-}

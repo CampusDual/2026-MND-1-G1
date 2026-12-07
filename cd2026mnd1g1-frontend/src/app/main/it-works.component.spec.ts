@@ -3,7 +3,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
-import { ReceptionReservationPage } from '../core/operational.models';
+import {
+  ReceptionPresenceStatus,
+  ReceptionReservation,
+  ReceptionReservationPage
+} from '../core/operational.models';
 import { ItWorksComponent } from './it-works.component';
 
 describe('ItWorksComponent', () => {
@@ -64,6 +68,66 @@ describe('ItWorksComponent', () => {
 
     expect(daycareService.getReceptionReservations).toHaveBeenCalledWith('2026-11-19', 0, 50);
   });
+
+  it('orders reservations by presence while preserving order within each status', () => {
+    const items: ReceptionReservation[] = [
+      reservation(2, 'EN_EL_CENTRO'),
+      reservation(1, 'SIN_ENTRADA_REGISTRADA'),
+      reservation(3, 'SALIDA_REGISTRADA'),
+      reservation(4, 'REGISTRO_INCOHERENTE'),
+      reservation(5, 'EN_EL_CENTRO', 'CANCELADA'),
+      reservation(6, 'SIN_ENTRADA_REGISTRADA')
+    ];
+    daycareService.getReceptionReservations.and.returnValue(of({
+      items,
+      page: 0,
+      size: 50,
+      totalElements: items.length,
+      totalPages: 1
+    }));
+    fixture = TestBed.createComponent(ItWorksComponent);
+    fixture.detectChanges();
+    routeParameters.next(convertToParamMap({ date: '2026-11-20' }));
+
+    expect(fixture.componentInstance.reservations.map((item) => item.id))
+      .toEqual([1, 6, 2, 3, 4, 5]);
+  });
+
+  it('uses presence indicators for active reservations and keeps cancellation as reservation status', () => {
+    fixture = TestBed.createComponent(ItWorksComponent);
+    const component: ItWorksComponent = fixture.componentInstance;
+
+    expect(component.presenceIndicator(reservation(1, 'SIN_ENTRADA_REGISTRADA'))?.cssClass)
+      .toBe('presence-pending');
+    expect(component.presenceIndicator(reservation(2, 'EN_EL_CENTRO'))?.cssClass)
+      .toBe('presence-in-center');
+    expect(component.presenceIndicator(reservation(3, 'SALIDA_REGISTRADA'))?.cssClass)
+      .toBe('presence-exited');
+    expect(component.presenceIndicator(reservation(4, 'EN_EL_CENTRO', 'CANCELADA')))
+      .toBeNull();
+  });
+
+  it('provides the right icon and label for each reservation modality', () => {
+    fixture = TestBed.createComponent(ItWorksComponent);
+    const component: ItWorksComponent = fixture.componentInstance;
+
+    expect(component.modalityIndicator('DIA_COMPLETO').label).toBe('Día completo');
+    expect(component.modalityIndicator('DIA_COMPLETO').icon).toBeTruthy();
+    expect(component.modalityIndicator('MANANA').label).toBe('Mañana');
+    expect(component.modalityIndicator('MANANA').icon).toBeTruthy();
+    expect(component.modalityIndicator('TARDE').label).toBe('Tarde');
+    expect(component.modalityIndicator('TARDE').icon).toBeTruthy();
+    expect(component.modalityIndicator('MEDIA_JORNADA').icon).toBeNull();
+  });
+
+  it('shows the generic avatar after a dog photo fails to load', () => {
+    fixture = TestBed.createComponent(ItWorksComponent);
+    const component: ItWorksComponent = fixture.componentInstance;
+
+    expect(component.hasDogPhotoFailed(12)).toBeFalse();
+    component.onDogPhotoError(12);
+    expect(component.hasDogPhotoFailed(12)).toBeTrue();
+  });
 });
 
 function pageWithDog(dogName: string): ReceptionReservationPage {
@@ -87,4 +151,21 @@ function pageWithDog(dogName: string): ReceptionReservationPage {
 
 function emptyPage(): ReceptionReservationPage {
   return { items: [], page: 0, size: 50, totalElements: 0, totalPages: 0 };
+}
+
+function reservation(
+  id: number,
+  presenceStatus: ReceptionPresenceStatus,
+  status: ReceptionReservation['status'] = 'CONFIRMADA'
+): ReceptionReservation {
+  return {
+    id,
+    date: '2026-11-20',
+    modality: 'DIA_COMPLETO',
+    status,
+    dogId: id,
+    dogName: `Perro ${id}`,
+    tutorName: 'Ana Núñez',
+    presenceStatus
+  };
 }

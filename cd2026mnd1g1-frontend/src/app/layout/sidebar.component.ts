@@ -8,7 +8,7 @@ import {
   LucideX
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
-import { getNavigationModules, getPanelTitle, NavigationModule } from './navigation.config';
+import { getNavigationModules, NavigationModule } from './navigation.config';
 const exactMatchOptions: IsActiveMatchOptions = {
   paths: 'exact',
   queryParams: 'ignored',
@@ -46,13 +46,6 @@ export class SidebarComponent {
     private readonly router: Router
   ) {}
 
-  get panelTitle(): string {
-    return getPanelTitle(
-      (role: string) => this.authService.hasRole(role),
-      this.isClientDaycare
-    );
-  }
-
   get modules(): NavigationModule[] {
     return getNavigationModules(
       (role: string) => this.authService.hasRole(role),
@@ -60,8 +53,13 @@ export class SidebarComponent {
     );
   }
 
-  get username(): string {
-    return this.authService.getCurrentUser()?.username ?? '';
+  get displayName(): string {
+    const user = this.authService.getCurrentUser();
+    const firstName: string = user?.firstName?.trim() ?? '';
+    const lastName: string = user?.lastName?.trim() ?? '';
+    return firstName && lastName
+      ? `${firstName} ${lastName}`
+      : user?.username ?? '';
   }
 
   get homeRoute(): string {

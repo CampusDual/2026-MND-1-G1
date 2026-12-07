@@ -141,6 +141,8 @@ public class UserServiceImpl implements UserService {
         return new UserDto(
                 userEntity.getId(),
                 userEntity.getUsername(),
+                userEntity.getFirstName(),
+                userEntity.getLastName(),
                 userEntity.getActive(),
                 roles,
                 userEntity.getCenter() == null ? null : userEntity.getCenter().getId(),

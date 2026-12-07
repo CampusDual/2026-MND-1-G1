@@ -5,6 +5,8 @@ import { Observable, catchError, map, of } from 'rxjs';
 export interface AuthenticatedUser {
   id: number;
   username: string;
+  firstName?: string | null;
+  lastName?: string | null;
   enabled: boolean;
   roles: string[];
   centerId: number | null;
@@ -129,10 +131,42 @@ export class AuthService {
       this.authHeaderSignal.set(authHeader);
       this.currentUserSignal.set(user);
       this.authenticatedSignal.set(true);
+      this.refreshRestoredUser(authHeader);
     } catch {
       this.logout();
       this.errorMessageSignal.set('No se pudo recuperar la sesión del navegador. Inicia sesión de nuevo.');
     }
+  }
+
+  private refreshRestoredUser(authHeader: string): void {
+    const headers: HttpHeaders = new HttpHeaders({ Authorization: authHeader });
+    this.http.get<unknown>(this.authenticationPath, { headers }).subscribe({
+      next: (response: unknown): void => {
+        if (this.authHeaderSignal() !== authHeader) {
+          return;
+        }
+        if (!this.isAuthenticatedUser(response)) {
+          this.errorMessageSignal.set('El backend devolvió un perfil de usuario no válido.');
+          return;
+        }
+        try {
+          sessionStorage.setItem(this.sessionUserKey, JSON.stringify(response));
+          this.currentUserSignal.set(response);
+        } catch {
+          this.errorMessageSignal.set('No se pudo actualizar el perfil de usuario de la sesión.');
+        }
+      },
+      error: (error: HttpErrorResponse): void => {
+        if (this.authHeaderSignal() !== authHeader) {
+          return;
+        }
+        if (error.status === 401 || error.status === 403) {
+          this.logout();
+          return;
+        }
+        this.errorMessageSignal.set('No se pudo actualizar el perfil desde el backend.');
+      }
+    });
   }
 
   private isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
@@ -142,6 +176,8 @@ export class AuthService {
     const user: Record<string, unknown> = value as Record<string, unknown>;
     return typeof user['id'] === 'number'
       && typeof user['username'] === 'string'
+      && (user['firstName'] === undefined || user['firstName'] === null || typeof user['firstName'] === 'string')
+      && (user['lastName'] === undefined || user['lastName'] === null || typeof user['lastName'] === 'string')
       && typeof user['enabled'] === 'boolean'
       && Array.isArray(user['roles'])
       && user['roles'].every((role: unknown) => typeof role === 'string')

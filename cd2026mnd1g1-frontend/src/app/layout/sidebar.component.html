@@ -20,7 +20,6 @@
       </span>
       <span class="brand-name" title="PawCare Manager">PawCare Manager</span>
     </a>
-    <p class="panel-title">{{ panelTitle }}</p>
   </div>
 
   <nav class="module-nav" aria-label="Navegación principal">
@@ -38,8 +37,8 @@
   </nav>
 
   <div class="sidebar-footer">
-    @if (username) {
-      <p class="username" [title]="username">{{ username }}</p>
+    @if (displayName) {
+      <p class="username" [title]="displayName">{{ displayName }}</p>
     }
     <button class="logout-button" type="button" (click)="logout()">
       <svg [lucideIcon]="logoutIcon" aria-hidden="true"></svg>

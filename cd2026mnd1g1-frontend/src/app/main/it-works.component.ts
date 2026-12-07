@@ -3,11 +3,25 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  LucideCalendarPlus,
+  LucideCircleCheck,
+  LucideClock,
+  LucideDynamicIcon,
+  LucideIconData,
+  LucidePawPrint,
+  LucideRefreshCw,
+  LucideSun,
+  LucideSunrise,
+  LucideSunset
+} from '@lucide/angular';
 import { Observable, Subject, Subscription, catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   ReceptionPresenceStatus,
+  ReservationModality,
   ReceptionReservation,
   ReceptionReservationPage
 } from '../core/operational.models';
@@ -16,20 +30,82 @@ type ReservationLoadResult =
   | { kind: 'success'; page: ReceptionReservationPage }
   | { kind: 'error'; error: HttpErrorResponse };
 
+interface PresenceIndicator {
+  label: string;
+  icon: LucideIconData;
+  cssClass: string;
+  priority: number;
+}
+
+interface ModalityIndicator {
+  label: string;
+  icon: LucideIconData | null;
+}
+
+const presenceIndicators: Record<ReceptionPresenceStatus, PresenceIndicator> = {
+  SIN_ENTRADA_REGISTRADA: {
+    label: 'Sin entrada registrada',
+    icon: LucideClock.icon,
+    cssClass: 'presence-pending',
+    priority: 0
+  },
+  EN_EL_CENTRO: {
+    label: 'En el centro',
+    icon: LucidePawPrint.icon,
+    cssClass: 'presence-in-center',
+    priority: 1
+  },
+  SALIDA_REGISTRADA: {
+    label: 'Salida registrada',
+    icon: LucideCircleCheck.icon,
+    cssClass: 'presence-exited',
+    priority: 2
+  },
+  REGISTRO_INCOHERENTE: {
+    label: 'Registro incoherente: salida sin entrada',
+    icon: LucideClock.icon,
+    cssClass: 'presence-inconsistent',
+    priority: 3
+  }
+};
+
+const modalityIndicators: Partial<Record<ReservationModality, ModalityIndicator>> = {
+  DIA_COMPLETO: {
+    label: 'Día completo',
+    icon: LucideSun.icon
+  },
+  MANANA: {
+    label: 'Mañana',
+    icon: LucideSunrise.icon
+  },
+  TARDE: {
+    label: 'Tarde',
+    icon: LucideSunset.icon
+  },
+  MEDIA_JORNADA: {
+    label: 'Media jornada (franja histórica desconocida)',
+    icon: null
+  }
+};
+
 /**
  * Consulta de solo lectura de reservas para recepción.
  */
 @Component({
   selector: 'app-it-works',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, LucideDynamicIcon, RouterLink],
   templateUrl: './it-works.component.html',
   styleUrls: ['./it-works.component.scss']
 })
 export class ItWorksComponent implements OnInit, OnDestroy {
   private readonly pageSize: number = 50;
+  private readonly failedDogPhotos: Set<number> = new Set<number>();
   private readonly loadRequests: Subject<{ date: string; page: number }> = new Subject();
   private readonly subscriptions: Subscription = new Subscription();
+
+  readonly refreshIcon = LucideRefreshCw.icon;
+  readonly newReservationIcon = LucideCalendarPlus.icon;
 
   selectedDate: string = '';
   reservations: ReceptionReservation[] = [];
@@ -131,23 +207,33 @@ export class ItWorksComponent implements OnInit, OnDestroy {
   }
 
   modalityLabel(modality: ReceptionReservation['modality']): string {
-    const labels: Record<ReceptionReservation['modality'], string> = {
-      DIA_COMPLETO: 'Día completo',
-      MEDIA_JORNADA: 'Media jornada (franja histórica desconocida)',
-      MANANA: 'Mañana',
-      TARDE: 'Tarde'
-    };
-    return labels[modality];
+    return this.modalityIndicator(modality).label;
+  }
+
+  modalityIndicator(modality: ReservationModality): ModalityIndicator {
+    return modalityIndicators[modality] ?? { label: String(modality), icon: null };
   }
 
   presenceLabel(status: ReceptionPresenceStatus): string {
-    const labels: Record<ReceptionPresenceStatus, string> = {
-      SIN_ENTRADA_REGISTRADA: 'Sin entrada registrada',
-      EN_EL_CENTRO: 'En el centro',
-      SALIDA_REGISTRADA: 'Salida registrada',
-      REGISTRO_INCOHERENTE: 'Registro incoherente: salida sin entrada'
-    };
-    return labels[status];
+    return presenceIndicators[status].label;
+  }
+
+  presenceIndicator(reservation: ReceptionReservation): PresenceIndicator | null {
+    return reservation.status === 'CANCELADA'
+      ? null
+      : presenceIndicators[reservation.presenceStatus];
+  }
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
+
+  hasDogPhotoFailed(dogId: number): boolean {
+    return this.failedDogPhotos.has(dogId);
+  }
+
+  onDogPhotoError(dogId: number): void {
+    this.failedDogPhotos.add(dogId);
   }
 
   canRegisterArrival(reservation: ReceptionReservation): boolean {
@@ -186,7 +272,7 @@ export class ItWorksComponent implements OnInit, OnDestroy {
   private handleLoadResult(result: ReservationLoadResult): void {
     this.isLoading = false;
     if (result.kind === 'success') {
-      this.reservations = result.page.items;
+      this.reservations = this.sortReservations(result.page.items);
       this.currentPage = result.page.page;
       this.totalPages = result.page.totalPages;
       this.totalElements = result.page.totalElements;
@@ -210,6 +296,21 @@ export class ItWorksComponent implements OnInit, OnDestroy {
     const returnUrl: string = this.router.url;
     this.authService.logout();
     this.router.navigate(['/login'], { queryParams: { returnUrl } });
+  }
+
+  private sortReservations(reservations: ReceptionReservation[]): ReceptionReservation[] {
+    return reservations
+      .map((reservation: ReceptionReservation, index: number) => ({ reservation, index }))
+      .sort((left, right) => {
+        const leftPriority: number = left.reservation.status === 'CANCELADA'
+          ? 4
+          : presenceIndicators[left.reservation.presenceStatus].priority;
+        const rightPriority: number = right.reservation.status === 'CANCELADA'
+          ? 4
+          : presenceIndicators[right.reservation.presenceStatus].priority;
+        return leftPriority - rightPriority || left.index - right.index;
+      })
+      .map(({ reservation }) => reservation);
   }
 
   private isValidDate(value: string): boolean {

@@ -57,12 +57,22 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   get userName(): string {
-    return this.authService.getCurrentUser()?.username ?? '';
+    const user = this.authService.getCurrentUser();
+    const firstName: string = user?.firstName?.trim() ?? '';
+    const lastName: string = user?.lastName?.trim() ?? '';
+    return firstName && lastName
+      ? `${firstName} ${lastName}`
+      : user?.username ?? '';
   }
 
   get userInitials(): string {
-    const name: string = this.userName.trim();
-    return name.slice(0, 2).toLocaleUpperCase('es-ES') || 'PC';
+    const user = this.authService.getCurrentUser();
+    const firstName: string = user?.firstName?.trim() ?? '';
+    const lastName: string = user?.lastName?.trim() ?? '';
+    const initials: string = firstName && lastName
+      ? `${firstName.charAt(0)}${lastName.charAt(0)}`
+      : (user?.username ?? '').trim().slice(0, 2);
+    return initials.toLocaleUpperCase('es-ES') || 'PC';
   }
 
   get userRole(): string {
@@ -89,24 +99,6 @@ export class AppComponent implements OnInit, OnDestroy {
     return 'Usuario';
   }
 
-  get panelDescription(): string {
-    if (this.authService.hasRole('GERENTE')) {
-      return 'Supervisa la actividad y el bienestar de tu centro.';
-    }
-    if (this.authService.hasRole('RECEPCIONISTA') || this.authService.hasRole('ADMIN')) {
-      return 'Gestiona la atención diaria y los servicios del centro.';
-    }
-    if (this.authService.hasRole('CUIDADOR')) {
-      return 'Consulta la jornada y acompaña a cada perro.';
-    }
-    if (this.authService.hasRole('PELUQUERO')) {
-      return 'Organiza tus citas y servicios de peluquería.';
-    }
-    return this.authService.getCurrentUser()?.centerType === 'CLIENTE'
-      ? 'Consulta y gestiona los servicios de tu guardería.'
-      : 'Encuentra la información y los servicios de tu perro.';
-  }
-
   get greeting(): string {
     const hour: number = new Date().getHours();
     const greeting: string = hour < 12
@@ -114,7 +106,9 @@ export class AppComponent implements OnInit, OnDestroy {
       : hour < 20
         ? '¡Buenas tardes'
         : '¡Buenas noches';
-    return this.userName ? `${greeting}, ${this.userName}!` : `${greeting}!`;
+    const firstName: string = this.authService.getCurrentUser()?.firstName?.trim() ?? '';
+    const greetingName: string = firstName || this.authService.getCurrentUser()?.username || '';
+    return greetingName ? `${greeting}, ${greetingName}!` : `${greeting}!`;
   }
 
   get showNotificationBell(): boolean {
