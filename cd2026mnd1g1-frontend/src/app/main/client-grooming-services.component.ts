@@ -5,7 +5,6 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
-import { NotificationBellComponent } from '../shared/notification-bell.component';
 import {
   ClientGroomingDog,
   ClientGroomingService,
@@ -18,7 +17,7 @@ import {
 @Component({
   selector: 'app-client-grooming-services',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, NotificationBellComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './client-grooming-services.component.html',
   styleUrl: './client-grooming-services.component.scss'
 })

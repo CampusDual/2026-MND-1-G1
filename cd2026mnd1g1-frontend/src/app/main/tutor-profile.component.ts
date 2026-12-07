@@ -7,7 +7,6 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { TutorProfile } from '../core/operational.models';
-import { NotificationBellComponent } from '../shared/notification-bell.component';
 
 /**
  * Consulta y actualiza únicamente los datos personales editables del tutor.
@@ -15,7 +14,7 @@ import { NotificationBellComponent } from '../shared/notification-bell.component
 @Component({
   selector: 'app-tutor-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, NotificationBellComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './tutor-profile.component.html',
   styleUrl: './tutor-profile.component.scss'
 })

@@ -1,18 +1,4 @@
 <main class="tutor-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/mis-perros" aria-label="PawCare, mis perros">
-      <span class="brand-mark" aria-hidden="true">P</span>
-      <span>PawCare <span class="brand-divider">·</span> <strong>Portal tutor</strong></span>
-    </a>
-    <nav class="main-nav" aria-label="Navegación principal">
-      <a routerLink="/mis-perros">Mis perros</a>
-      <a routerLink="/mis-reservas">Mis reservas</a>
-      <a routerLink="/notificaciones" aria-current="page">Notificaciones</a>
-    </nav>
-    <app-notification-bell />
-    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
-  </header>
-
   <section class="content">
     @if (loading) {
       <div class="state-card" role="status">Cargando notificaciones...</div>

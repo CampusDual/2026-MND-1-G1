@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, ViewChild } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { NotificationRefreshService } from '../shared/notification-refresh.service';
 import { TutorDailySummary, TutorDailySummaryDetail } from '../core/operational.models';
-import { NotificationBellComponent } from '../shared/notification-bell.component';
 
 /**
  * Consulta los resúmenes diarios publicados de un perro propio del tutor.
@@ -14,13 +14,11 @@ import { NotificationBellComponent } from '../shared/notification-bell.component
 @Component({
   selector: 'app-tutor-daily-summaries',
   standalone: true,
-  imports: [CommonModule, RouterLink, NotificationBellComponent],
+  imports: [CommonModule, RouterLink],
   templateUrl: './tutor-daily-summaries.component.html',
   styleUrl: './tutor-daily-summaries.component.scss'
 })
 export class TutorDailySummariesComponent implements OnDestroy {
-  @ViewChild(NotificationBellComponent) private notificationBell?: NotificationBellComponent;
-
   private readonly routeSubscription: Subscription;
   private requestSubscription: Subscription = new Subscription();
   private isDetailRoute: boolean = false;
@@ -36,6 +34,7 @@ export class TutorDailySummariesComponent implements OnDestroy {
   constructor(
     private readonly authService: AuthService,
     private readonly operationsService: DaycareOperationsService,
+    private readonly notificationRefreshService: NotificationRefreshService,
     private readonly router: Router,
     route: ActivatedRoute
   ) {
@@ -111,7 +110,7 @@ export class TutorDailySummariesComponent implements OnDestroy {
       .markMyDogDailySummaryAsViewed(dogId, summaryId)
       .subscribe({
         next: () => {
-          this.notificationBell?.refresh();
+          this.notificationRefreshService.requestRefresh('TUTOR');
           this.requestSubscription.add(this.operationsService
             .getMyDogDailySummary(dogId, summaryId)
             .subscribe({

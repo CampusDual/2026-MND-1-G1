@@ -19,7 +19,7 @@ import {
 @Component({
   selector: 'app-groomer-assigned-service-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './groomer-assigned-service-detail.component.html',
   styleUrl: './groomer-assigned-service-detail.component.scss'
 })

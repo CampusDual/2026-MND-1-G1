@@ -1,12 +1,4 @@
 <main class="arrival-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/tablero-diario" aria-label="PawCare, tablero de recepción">
-      <span class="brand-mark" aria-hidden="true">P</span>
-      <span>PawCare <span class="brand-divider">·</span> <strong>Registrar llegada</strong></span>
-    </a>
-    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
-  </header>
-
   <section class="content">
     <button class="back-button" type="button" (click)="cancel()">← Cancelar y volver</button>
     @if (isLoading) {

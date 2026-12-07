@@ -13,7 +13,7 @@ import { ReceptionReservationDetail } from '../core/operational.models';
 @Component({
   selector: 'app-reception-arrival',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './reception-arrival.component.html',
   styleUrl: './reception-arrival.component.scss'
 })

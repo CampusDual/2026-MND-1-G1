@@ -6,7 +6,6 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { ReservationStatus, TutorReservation } from '../core/operational.models';
-import { NotificationBellComponent } from '../shared/notification-bell.component';
 
 /**
  * Consulta las reservas propias del tutor sin ofrecer acciones de escritura.
@@ -14,7 +13,7 @@ import { NotificationBellComponent } from '../shared/notification-bell.component
 @Component({
   selector: 'app-tutor-reservations',
   standalone: true,
-  imports: [CommonModule, RouterLink, NotificationBellComponent],
+  imports: [CommonModule, RouterLink],
   templateUrl: './tutor-reservations.component.html',
   styleUrl: './tutor-reservations.component.scss'
 })

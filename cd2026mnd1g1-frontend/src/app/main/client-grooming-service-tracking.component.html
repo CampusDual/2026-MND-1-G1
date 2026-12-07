@@ -1,15 +1,4 @@
 <main class="client-tracking-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/servicios-peluqueria" aria-label="PawCare, guardería cliente">
-      <span class="brand-mark" aria-hidden="true">P</span>
-      <span>PawCare <span class="brand-divider">·</span> <strong>Guardería cliente</strong></span>
-    </a>
-    <a class="nav-link" routerLink="/servicios-peluqueria">Servicios disponibles</a>
-    <a class="nav-link" routerLink="/mis-solicitudes">Mis solicitudes</a>
-    <app-notification-bell [clientDaycare]="true"></app-notification-bell>
-    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
-  </header>
-
   <section class="content">
     @if (isDetailRoute) {
       <a class="back-link" routerLink="/guarderia-cliente/servicios-seguimiento">← Volver a servicios</a>

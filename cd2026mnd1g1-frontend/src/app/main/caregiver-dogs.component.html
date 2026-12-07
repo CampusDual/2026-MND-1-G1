@@ -1,12 +1,4 @@
 <main class="caregiver-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/mis-perros-hoy" aria-label="PawCare, mis perros de hoy">
-      <span class="brand-mark" aria-hidden="true">P</span>
-      <span>PawCare <span class="brand-divider">·</span> <strong>Cuidado</strong></span>
-    </a>
-    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
-  </header>
-
   <section class="content">
     @if (isLoading) {
       <div class="state-card" role="status">Cargando...</div>

@@ -21,7 +21,7 @@ import {
 @Component({
   selector: 'app-manager-daily-operations',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './manager-daily-operations.component.html',
   styleUrls: ['./manager-daily-operations.component.scss']
 })

@@ -1,24 +1,4 @@
 <main class="dashboard">
-  <header class="topbar">
-    <a class="brand" routerLink="/tablero-diario" aria-label="PawCare, tablero diario">
-      <span class="brand-mark" aria-hidden="true">P</span>
-      <span>PawCare <span class="brand-divider">·</span> <strong>Tablero de recepción</strong></span>
-    </a>
-    <a class="tutors-link" routerLink="/tutores">Tutores</a>
-    <a class="tutors-link" routerLink="/perros">Perros</a>
-    <a class="tutors-link" routerLink="/solicitudes-peluqueria">Solicitudes de peluquería</a>
-    <a class="tutors-link" routerLink="/citas-peluqueria">Citas de peluquería</a>
-    @if (canManageCapacity()) {
-      <a class="tutors-link" routerLink="/gerente/ocupacion-aforo">Ocupación y aforo</a>
-      <a class="tutors-link" routerLink="/gerente/turnos-grupos">Turnos y grupos</a>
-      <a class="tutors-link" routerLink="/gerente/agendas-servicios">Agendas y servicios del día</a>
-    }
-    @if (canCreateGroomingAppointment()) {
-      <a class="tutors-link" routerLink="/citas-peluqueria/nueva">Crear cita de peluquería</a>
-    }
-    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
-  </header>
-
   <section class="page-content">
     <div class="page-heading">
       <div>

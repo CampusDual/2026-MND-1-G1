@@ -1,1 +1,67 @@
-<router-outlet></router-outlet>
+@if (shouldShowSidebar()) {
+  <app-sidebar />
+  <main class="app-content">
+    <header class="topbar">
+      <div class="topbar-user">
+        @if (showNotificationBell) {
+          <app-notification-bell [clientDaycare]="isClientDaycare" [iconOnly]="true" />
+        }
+        <span class="user-avatar" aria-hidden="true">{{ userInitials }}</span>
+        <div class="user-identity">
+          <span class="user-name">{{ userName }}</span>
+          <span class="user-role">{{ userRole }}</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="welcome" aria-label="Bienvenida">
+      <h1>{{ greeting }}</h1>
+      <p>{{ panelDescription }}</p>
+    </section>
+
+    @if (dashboardCards.length > 0) {
+      <section class="dashboard-section" aria-label="Indicadores del centro">
+        @if (dashboardLoading) {
+          <p class="dashboard-status" role="status">Cargando indicadores del centro…</p>
+        } @else if (dashboardError) {
+          <div class="dashboard-error" role="alert">
+            <span>{{ dashboardError }}</span>
+            <button type="button" (click)="retryDashboard()">Reintentar</button>
+          </div>
+        } @else if (dashboardMetrics) {
+          <div class="dashboard-cards">
+            @for (card of dashboardCards; track card.key) {
+              <article class="dashboard-card">
+                <div class="card-heading">
+                  <span>{{ card.title }}</span>
+                  <span [class]="'card-icon ' + card.colorClass">
+                    <svg [lucideIcon]="card.icon" aria-hidden="true"></svg>
+                  </span>
+                </div>
+                <strong class="card-value">{{ cardValue(card) }}</strong>
+                @if (card.key === 'occupancy') {
+                  <div
+                    class="progress-track"
+                    role="progressbar"
+                    [attr.aria-valuenow]="cardProgress(card)"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-label="Porcentaje de ocupación">
+                    <span [style.width.%]="cardProgress(card)"></span>
+                  </div>
+                }
+                <p class="card-detail">{{ cardDetail(card) }}</p>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <div class="page-content">
+      <router-outlet />
+    </div>
+  </main>
+} @else {
+  <router-outlet />
+}

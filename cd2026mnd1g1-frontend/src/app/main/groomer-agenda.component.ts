@@ -19,7 +19,7 @@ import {
 @Component({
   selector: 'app-groomer-agenda',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './groomer-agenda.component.html',
   styleUrl: './groomer-agenda.component.scss'
 })

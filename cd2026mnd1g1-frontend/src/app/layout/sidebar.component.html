@@ -1,0 +1,49 @@
+@if (isOpen) {
+  <button class="sidebar-backdrop" type="button" aria-label="Cerrar menú" (click)="closeMenu()"></button>
+}
+
+<button
+  class="menu-toggle"
+  type="button"
+  [attr.aria-expanded]="isOpen"
+  aria-controls="pawcare-sidebar"
+  [attr.aria-label]="isOpen ? 'Cerrar menú' : 'Abrir menú'"
+  (click)="toggleMenu()">
+  <svg [lucideIcon]="isOpen ? closeIcon : menuIcon" aria-hidden="true"></svg>
+</button>
+
+<aside id="pawcare-sidebar" class="sidebar" [class.sidebar-open]="isOpen">
+  <div class="sidebar-heading">
+    <a class="brand" [routerLink]="homeRoute" aria-label="PawCare" (click)="closeMenu()">
+      <span class="brand-mark">
+        <img src="/images/home/logo.jpg" alt="" />
+      </span>
+      <span class="brand-name">PawCare</span>
+    </a>
+    <p class="panel-title">{{ panelTitle }}</p>
+  </div>
+
+  <nav class="module-nav" aria-label="Navegación principal">
+    @for (module of modules; track module.route) {
+      <a
+        class="module-link"
+        [routerLink]="module.route"
+        [class.active]="isModuleActive(module)"
+        [attr.aria-current]="isModuleActive(module) ? 'page' : null"
+        (click)="closeMenu()">
+        <svg [lucideIcon]="module.icon" aria-hidden="true"></svg>
+        <span>{{ module.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    @if (username) {
+      <p class="username" [title]="username">{{ username }}</p>
+    }
+    <button class="logout-button" type="button" (click)="logout()">
+      <svg [lucideIcon]="logoutIcon" aria-hidden="true"></svg>
+      <span>Cerrar sesión</span>
+    </button>
+  </div>
+</aside>

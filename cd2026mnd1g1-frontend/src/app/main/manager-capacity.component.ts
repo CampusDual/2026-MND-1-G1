@@ -18,7 +18,7 @@ import {
 @Component({
   selector: 'app-manager-capacity',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './manager-capacity.component.html',
   styleUrls: ['./manager-capacity.component.scss']
 })

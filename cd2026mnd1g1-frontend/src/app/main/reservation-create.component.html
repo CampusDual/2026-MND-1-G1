@@ -1,17 +1,4 @@
 <main class="booking-page">
-  <header class="topbar">
-    <a class="brand" routerLink="/tablero-diario" aria-label="PawCare, tablero diario">
-      <span class="brand-mark" aria-hidden="true">P</span>
-      <span>PawCare <span class="brand-divider">·</span> <strong>Recepción</strong></span>
-    </a>
-    <nav class="main-nav" aria-label="Navegación principal">
-      <a routerLink="/tablero-diario" aria-current="page">Reservas</a>
-      <a routerLink="/tutores">Tutores</a>
-      <a routerLink="/perros">Perros</a>
-    </nav>
-    <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
-  </header>
-
   <section class="content">
     <a class="back-button" [routerLink]="['/tablero-diario']" [queryParams]="{ date: selectedDate }">
       ← Volver al tablero de {{ selectedDate }}

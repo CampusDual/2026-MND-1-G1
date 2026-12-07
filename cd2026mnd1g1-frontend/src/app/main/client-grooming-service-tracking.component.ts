@@ -6,7 +6,6 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { ClientGroomingTrackedService, GroomingAppointmentLocation } from '../core/operational.models';
-import { NotificationBellComponent } from '../shared/notification-bell.component';
 
 /**
  * Permite a la guardería cliente consultar sus servicios B2B confirmados y finalizados.
@@ -14,7 +13,7 @@ import { NotificationBellComponent } from '../shared/notification-bell.component
 @Component({
   selector: 'app-client-grooming-service-tracking',
   standalone: true,
-  imports: [CommonModule, RouterLink, NotificationBellComponent],
+  imports: [CommonModule, RouterLink],
   templateUrl: './client-grooming-service-tracking.component.html',
   styleUrl: './client-grooming-service-tracking.component.scss'
 })

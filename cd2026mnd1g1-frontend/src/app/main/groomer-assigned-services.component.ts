@@ -13,7 +13,7 @@ import { GroomerAssignedService, GroomingAppointmentLocation } from '../core/ope
 @Component({
   selector: 'app-groomer-assigned-services',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './groomer-assigned-services.component.html',
   styleUrl: './groomer-assigned-services.component.scss'
 })

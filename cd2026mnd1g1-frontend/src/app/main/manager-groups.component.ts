@@ -21,7 +21,7 @@ import {
 @Component({
   selector: 'app-manager-groups',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './manager-groups.component.html',
   styleUrls: ['./manager-groups.component.scss']
 })

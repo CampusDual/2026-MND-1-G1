@@ -1,0 +1,260 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.app-content {
+  min-width: 0;
+  min-height: 100vh;
+  margin-left: 256px;
+  background: #f4f7f7;
+}
+
+.topbar {
+  display: flex;
+  min-height: 5rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.75rem 2.2rem;
+  border-bottom: 1px solid #e3eceb;
+  background: #fff;
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-avatar {
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #578786;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.user-identity {
+  display: grid;
+  line-height: 1.35;
+}
+
+.user-name {
+  max-width: 15rem;
+  overflow: hidden;
+  color: #183f41;
+  font-size: 0.88rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-role {
+  color: #718384;
+  font-size: 0.76rem;
+}
+
+.welcome {
+  padding: 1.8rem 2.2rem 0.5rem;
+}
+
+.welcome h1 {
+  margin: 0;
+  color: #144144;
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.welcome p {
+  margin: 0.45rem 0 0;
+  color: #688081;
+  font-size: 0.94rem;
+}
+
+.dashboard-section {
+  padding: 1.1rem 2.2rem 0;
+}
+
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.dashboard-card {
+  min-width: 0;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid #e6eeee;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(20 65 68 / 4%);
+}
+
+.card-heading {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #667d7e;
+  font-size: 0.79rem;
+  font-weight: 650;
+}
+
+.card-icon {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.75rem;
+}
+
+.card-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.card-icon.teal {
+  color: #1e585c;
+  background: #e8f1f0;
+}
+
+.card-icon.green {
+  color: #438269;
+  background: #e8f4ed;
+}
+
+.card-icon.blue {
+  color: #527d9b;
+  background: #e9f1f6;
+}
+
+.card-icon.amber {
+  color: #a77335;
+  background: #fbf1e4;
+}
+
+.card-value {
+  display: block;
+  margin-top: 0.55rem;
+  color: #144144;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+.progress-track {
+  height: 0.4rem;
+  overflow: hidden;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+  background: #e8f1f0;
+}
+
+.progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #578786;
+  transition: width 180ms ease;
+}
+
+.card-detail {
+  min-height: 1.25rem;
+  margin: 0.55rem 0 0;
+  color: #718384;
+  font-size: 0.75rem;
+}
+
+.dashboard-status,
+.dashboard-error {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  color: #405f60;
+  background: #fff;
+  font-size: 0.88rem;
+}
+
+.dashboard-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #8d322c;
+}
+
+.dashboard-error button {
+  padding: 0.45rem 0.75rem;
+  border: 0;
+  border-radius: 0.55rem;
+  color: #fff;
+  background: #1e585c;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.page-content {
+  min-width: 0;
+  padding-top: 1.6rem;
+}
+
+@media (max-width: 1199px) {
+  .dashboard-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .app-content {
+    margin-left: 0;
+  }
+
+  .topbar {
+    min-height: 4.5rem;
+    padding: 0.6rem 1rem 0.6rem 4.25rem;
+  }
+
+  .welcome {
+    padding: 1.4rem 1.25rem 0.45rem;
+  }
+
+  .dashboard-section {
+    padding: 1rem 1.25rem 0;
+  }
+
+  .page-content {
+    padding-top: 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topbar-user {
+    gap: 0.55rem;
+  }
+
+  .user-name {
+    max-width: 10rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-track span {
+    transition: none;
+  }
+}

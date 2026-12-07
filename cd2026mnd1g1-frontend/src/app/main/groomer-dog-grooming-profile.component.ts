@@ -13,7 +13,7 @@ import { GroomerDogGroomingProfile } from '../core/operational.models';
 @Component({
   selector: 'app-groomer-dog-grooming-profile',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './groomer-dog-grooming-profile.component.html',
   styleUrl: './groomer-dog-grooming-profile.component.scss'
 })

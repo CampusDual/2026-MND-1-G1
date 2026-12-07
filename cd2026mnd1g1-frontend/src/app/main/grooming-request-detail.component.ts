@@ -35,7 +35,7 @@ interface GroomingRescheduleDraft {
 @Component({
   selector: 'app-grooming-request-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './grooming-request-detail.component.html',
   styleUrl: './grooming-request-detail.component.scss'
 })

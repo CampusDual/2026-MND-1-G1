@@ -1,17 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, ViewChild } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { NotificationRefreshService } from '../shared/notification-refresh.service';
 import {
   ClientGroomingNotification,
   ClientGroomingNotificationDetail,
   ClientGroomingNotificationType,
   GroomingAppointmentStatus
 } from '../core/operational.models';
-import { NotificationBellComponent } from '../shared/notification-bell.component';
 
 /**
  * Permite consultar avisos B2B y abrir el detalle de la solicitud relacionada.
@@ -19,12 +19,11 @@ import { NotificationBellComponent } from '../shared/notification-bell.component
 @Component({
   selector: 'app-client-grooming-notifications',
   standalone: true,
-  imports: [CommonModule, RouterLink, NotificationBellComponent],
+  imports: [CommonModule, RouterLink],
   templateUrl: './client-grooming-notifications.component.html',
   styleUrl: './client-grooming-notifications.component.scss'
 })
 export class ClientGroomingNotificationsComponent implements OnDestroy {
-  @ViewChild(NotificationBellComponent) private notificationBell?: NotificationBellComponent;
   private readonly routeSubscription: Subscription;
   private requestSubscription: Subscription = new Subscription();
   isDetailRoute: boolean = false;
@@ -39,6 +38,7 @@ export class ClientGroomingNotificationsComponent implements OnDestroy {
   constructor(
     private readonly authService: AuthService,
     private readonly operationsService: DaycareOperationsService,
+    private readonly notificationRefreshService: NotificationRefreshService,
     private readonly router: Router,
     route: ActivatedRoute
   ) {
@@ -122,7 +122,7 @@ export class ClientGroomingNotificationsComponent implements OnDestroy {
     this.requestSubscription.add(
       this.operationsService.markMyClientGroomingNotificationAsRead(notificationId).subscribe({
         next: () => {
-          this.notificationBell?.refresh();
+          this.notificationRefreshService.requestRefresh('CLIENT_DAYCARE');
           this.requestSubscription.add(
             this.operationsService.getMyClientGroomingNotification(notificationId).subscribe({
               next: (notification) => {

@@ -1,0 +1,112 @@
+import { Component, HostListener } from '@angular/core';
+import { IsActiveMatchOptions, Router, RouterLink } from '@angular/router';
+import {
+  LucideDynamicIcon,
+  LucideLogOut,
+  LucideMenu,
+  LucideX
+} from '@lucide/angular';
+import { AuthService } from '../core/auth.service';
+import { getNavigationModules, getPanelTitle, NavigationModule } from './navigation.config';
+
+const exactMatchOptions: IsActiveMatchOptions = {
+  paths: 'exact',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored'
+};
+
+const subsetMatchOptions: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored'
+};
+
+/**
+ * Navegación lateral compartida para las zonas autenticadas de PawCare.
+ */
+@Component({
+  selector: 'app-sidebar',
+  standalone: true,
+  imports: [LucideDynamicIcon, RouterLink],
+  templateUrl: './sidebar.component.html',
+  styleUrl: './sidebar.component.scss'
+})
+export class SidebarComponent {
+  readonly menuIcon = LucideMenu.icon;
+  readonly closeIcon = LucideX.icon;
+  readonly logoutIcon = LucideLogOut.icon;
+  isOpen: boolean = false;
+
+  constructor(
+    private readonly authService: AuthService,
+    private readonly router: Router
+  ) {}
+
+  get panelTitle(): string {
+    return getPanelTitle(
+      (role: string) => this.authService.hasRole(role),
+      this.isClientDaycare
+    );
+  }
+
+  get modules(): NavigationModule[] {
+    return getNavigationModules(
+      (role: string) => this.authService.hasRole(role),
+      this.isClientDaycare
+    );
+  }
+
+  get username(): string {
+    return this.authService.getCurrentUser()?.username ?? '';
+  }
+
+  get homeRoute(): string {
+    if (this.authService.hasRole('TUTOR')) {
+      return this.isClientDaycare ? '/servicios-peluqueria' : '/mis-perros';
+    }
+    if (this.authService.hasRole('CUIDADOR')) {
+      return '/mis-perros-hoy';
+    }
+    if (this.authService.hasRole('PELUQUERO')) {
+      return '/mis-servicios';
+    }
+    return '/tablero-diario';
+  }
+
+  isModuleActive(module: NavigationModule): boolean {
+    const isExcludedRoute: boolean = module.excludedRoutes?.some(
+      (route: string) => this.router.isActive(route, subsetMatchOptions)
+    ) ?? false;
+    if (isExcludedRoute) {
+      return false;
+    }
+    return this.router.isActive(
+      module.route,
+      module.exact ? exactMatchOptions : subsetMatchOptions
+    );
+  }
+
+  get isClientDaycare(): boolean {
+    return this.authService.getCurrentUser()?.centerType === 'CLIENTE';
+  }
+
+  toggleMenu(): void {
+    this.isOpen = !this.isOpen;
+  }
+
+  closeMenu(): void {
+    this.isOpen = false;
+  }
+
+  logout(): void {
+    this.authService.logout();
+    void this.router.navigate(['/login']);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeMenuOnEscape(): void {
+    this.closeMenu();
+  }
+}

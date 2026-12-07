@@ -1,16 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, ViewChild } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { NotificationRefreshService } from '../shared/notification-refresh.service';
 import {
   IncidentSeverity,
   TutorIncidentNoticeDetail,
   TutorNotification
 } from '../core/operational.models';
-import { NotificationBellComponent } from '../shared/notification-bell.component';
 
 /**
  * Permite consultar las novedades y los avisos de incidencia del tutor.
@@ -18,13 +18,11 @@ import { NotificationBellComponent } from '../shared/notification-bell.component
 @Component({
   selector: 'app-tutor-notifications',
   standalone: true,
-  imports: [CommonModule, RouterLink, NotificationBellComponent],
+  imports: [CommonModule, RouterLink],
   templateUrl: './tutor-notifications.component.html',
   styleUrl: './tutor-notifications.component.scss'
 })
 export class TutorNotificationsComponent implements OnDestroy {
-  @ViewChild(NotificationBellComponent) private notificationBell?: NotificationBellComponent;
-
   private readonly routeSubscription: Subscription;
   private requestSubscription: Subscription = new Subscription();
   private isDetailRoute: boolean = false;
@@ -39,6 +37,7 @@ export class TutorNotificationsComponent implements OnDestroy {
   constructor(
     private readonly authService: AuthService,
     private readonly operationsService: DaycareOperationsService,
+    private readonly notificationRefreshService: NotificationRefreshService,
     private readonly router: Router,
     route: ActivatedRoute
   ) {
@@ -114,7 +113,7 @@ export class TutorNotificationsComponent implements OnDestroy {
   private markReadAndLoadDetail(incidentId: number): void {
     this.requestSubscription.add(this.operationsService.markMyIncidentNoticeAsRead(incidentId).subscribe({
       next: () => {
-        this.notificationBell?.refresh();
+        this.notificationRefreshService.requestRefresh('TUTOR');
         this.requestSubscription.add(this.operationsService.getMyIncidentNotice(incidentId).subscribe({
           next: (incident) => {
             this.incident = incident;

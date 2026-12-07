@@ -20,7 +20,7 @@ import {
 @Component({
   selector: 'app-grooming-appointment-create',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './grooming-appointment-create.component.html',
   styleUrl: './grooming-appointment-create.component.scss'
 })

@@ -4,7 +4,6 @@ import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
-import { NotificationBellComponent } from '../shared/notification-bell.component';
 import { ClientGroomingRequest, GroomingRequestStatus } from '../core/operational.models';
 
 /**
@@ -13,7 +12,7 @@ import { ClientGroomingRequest, GroomingRequestStatus } from '../core/operationa
 @Component({
   selector: 'app-client-grooming-requests',
   standalone: true,
-  imports: [CommonModule, RouterLink, NotificationBellComponent],
+  imports: [CommonModule, RouterLink],
   templateUrl: './client-grooming-requests.component.html',
   styleUrl: './client-grooming-requests.component.scss'
 })

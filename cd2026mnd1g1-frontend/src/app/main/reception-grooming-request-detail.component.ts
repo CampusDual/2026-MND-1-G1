@@ -18,7 +18,7 @@ type GroomingRequestAction = 'CONFIRMAR' | 'RECHAZAR';
 @Component({
   selector: 'app-reception-grooming-request-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './reception-grooming-request-detail.component.html',
   styleUrl: './reception-grooming-request-detail.component.scss'
 })
