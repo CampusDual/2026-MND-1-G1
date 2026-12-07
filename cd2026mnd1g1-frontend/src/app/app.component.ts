@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideChevronDown, LucideDynamicIcon, LucideLogOut } from '@lucide/angular';
 import { filter, Subscription } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { ManagerDashboardMetrics, ManagerDashboardService } from './core/manager-dashboard.service';
@@ -22,11 +22,15 @@ export class AppComponent implements OnInit, OnDestroy {
   dashboardMetrics: ManagerDashboardMetrics | null = null;
   dashboardError: string = '';
   dashboardLoading: boolean = false;
+  userMenuOpen: boolean = false;
+  readonly chevronDownIcon = LucideChevronDown.icon;
+  readonly logoutIcon = LucideLogOut.icon;
 
   constructor(
     private readonly authService: AuthService,
     private readonly router: Router,
-    private readonly managerDashboardService: ManagerDashboardService
+    private readonly managerDashboardService: ManagerDashboardService,
+    private readonly elementRef: ElementRef<HTMLElement>
   ) {}
 
   ngOnInit(): void {
@@ -166,6 +170,34 @@ export class AppComponent implements OnInit, OnDestroy {
   retryDashboard(): void {
     this.managerDashboardRequested = false;
     this.loadManagerDashboard();
+  }
+
+  toggleUserMenu(): void {
+    this.userMenuOpen = !this.userMenuOpen;
+  }
+
+  closeUserMenu(): void {
+    this.userMenuOpen = false;
+  }
+
+  logout(): void {
+    this.closeUserMenu();
+    this.authService.logout();
+    void this.router.navigate(['/login']);
+  }
+
+  @HostListener('document:click', ['$event'])
+  closeUserMenuOnOutsideClick(event: MouseEvent): void {
+    const target: EventTarget | null = event.target;
+    const menuWrapper: Element | null = this.elementRef.nativeElement.querySelector('.user-menu-wrapper');
+    if (!(target instanceof Node) || !menuWrapper?.contains(target)) {
+      this.closeUserMenu();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  closeUserMenuOnEscape(): void {
+    this.closeUserMenu();
   }
 
   private loadManagerDashboard(): void {

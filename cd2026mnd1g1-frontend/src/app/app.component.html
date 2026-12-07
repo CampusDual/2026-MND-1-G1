@@ -1,16 +1,35 @@
 @if (shouldShowSidebar()) {
-  <app-sidebar />
+  <app-sidebar (logoutRequested)="logout()" />
   <main class="app-content">
     <header class="topbar">
       <div class="topbar-user">
         @if (showNotificationBell) {
           <app-notification-bell [clientDaycare]="isClientDaycare" [iconOnly]="true" />
         }
-        <span class="user-avatar" aria-hidden="true">{{ userInitials }}</span>
-        <div class="user-identity">
-          <span class="user-name">{{ userName }}</span>
-          <span class="user-role">{{ userRole }}</span>
-        </div>
+      <div class="user-menu-wrapper">
+        <button
+          class="user-menu-trigger"
+          type="button"
+          aria-haspopup="menu"
+          aria-controls="user-actions-menu"
+          [attr.aria-expanded]="userMenuOpen"
+          (click)="toggleUserMenu()">
+          <span class="user-avatar" aria-hidden="true">{{ userInitials }}</span>
+          <span class="user-identity">
+            <span class="user-name">{{ userName }}</span>
+            <span class="user-role">{{ userRole }}</span>
+          </span>
+          <svg class="user-chevron" [lucideIcon]="chevronDownIcon" aria-hidden="true"></svg>
+        </button>
+        @if (userMenuOpen) {
+          <div id="user-actions-menu" class="user-menu" role="menu" aria-label="Opciones de usuario">
+            <button class="user-menu-item" type="button" role="menuitem" (click)="logout()">
+              <svg [lucideIcon]="logoutIcon" aria-hidden="true"></svg>
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
+        }
+      </div>
       </div>
     </header>
 

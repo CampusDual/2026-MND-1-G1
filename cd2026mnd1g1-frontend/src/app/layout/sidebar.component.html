@@ -15,10 +15,10 @@
 <aside id="pawcare-sidebar" class="sidebar" [class.sidebar-open]="isOpen">
   <div class="sidebar-heading">
     <a class="brand" [routerLink]="homeRoute" aria-label="PawCare" (click)="closeMenu()">
-      <span class="brand-mark">
-        <img src="/images/home/logo.jpg" alt="" />
+    <span class="brand-icon">
+    <svg [lucideIcon]="pawIcon" aria-hidden="true"></svg>
       </span>
-      <span class="brand-name">PawCare</span>
+      <span class="brand-name" title="PawCare Manager">PawCare Manager</span>
     </a>
     <p class="panel-title">{{ panelTitle }}</p>
   </div>
@@ -32,7 +32,7 @@
         [attr.aria-current]="isModuleActive(module) ? 'page' : null"
         (click)="closeMenu()">
         <svg [lucideIcon]="module.icon" aria-hidden="true"></svg>
-        <span>{{ module.label }}</span>
+        <span [title]="module.label">{{ module.label }}</span>
       </a>
     }
   </nav>

@@ -1,5 +1,5 @@
 :host {
-  --sidebar-width: 256px;
+  --sidebar-width: var(--app-sidebar-width, 288px);
 }
 
 .sidebar {
@@ -22,6 +22,7 @@
 
 .brand {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 0.75rem;
   color: #fff;
@@ -46,6 +47,30 @@
   object-fit: cover;
 }
 
+.brand-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-icon svg {
+  width: 22px;
+  height: 22px;
+  color: #99f6e4;
+}
+
 .panel-title {
   margin: 0.8rem 0 0;
   color: #d7e8e8;
@@ -63,6 +88,7 @@
 
 .module-link {
   display: flex;
+  min-width: 0;
   min-height: 2.85rem;
   align-items: center;
   gap: 0.8rem;
@@ -80,7 +106,14 @@
 .logout-button svg {
   width: 1.15rem;
   height: 1.15rem;
-  flex: none;
+  flex: 0 0 1.15rem;
+}
+
+.module-link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .module-link:hover,

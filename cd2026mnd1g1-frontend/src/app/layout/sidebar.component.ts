@@ -1,14 +1,14 @@
-import { Component, HostListener } from '@angular/core';
+import { Component, EventEmitter, HostListener, Output } from '@angular/core';
 import { IsActiveMatchOptions, Router, RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
   LucideLogOut,
   LucideMenu,
+  LucidePawPrint,
   LucideX
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { getNavigationModules, getPanelTitle, NavigationModule } from './navigation.config';
-
 const exactMatchOptions: IsActiveMatchOptions = {
   paths: 'exact',
   queryParams: 'ignored',
@@ -37,7 +37,9 @@ export class SidebarComponent {
   readonly menuIcon = LucideMenu.icon;
   readonly closeIcon = LucideX.icon;
   readonly logoutIcon = LucideLogOut.icon;
+  readonly pawIcon = LucidePawPrint.icon;
   isOpen: boolean = false;
+  @Output() logoutRequested: EventEmitter<void> = new EventEmitter<void>();
 
   constructor(
     private readonly authService: AuthService,
@@ -101,8 +103,7 @@ export class SidebarComponent {
   }
 
   logout(): void {
-    this.authService.logout();
-    void this.router.navigate(['/login']);
+    this.logoutRequested.emit();
   }
 
   @HostListener('document:keydown.escape')
