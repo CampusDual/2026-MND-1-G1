@@ -56,7 +56,17 @@
             <tbody>
               @for (item of dogs; track item.id) {
                 <tr>
-                  <td>{{ item.name }}</td>
+                  <td>
+                    <div class="dog-name-cell">
+                      @if (hasPhotoFailed(item.id)) {
+                        <span class="dog-avatar" aria-hidden="true">{{ item.name.charAt(0) }}</span>
+                      } @else {
+                        <img class="dog-thumbnail" [src]="getLocalPhotoUrl(item.id)"
+                             [alt]="'Foto de ' + item.name" (error)="onPhotoError(item.id)">
+                      }
+                      {{ item.name }}
+                    </div>
+                  </td>
                   <td>
                     @if (item.tutorName) {
                       {{ item.tutorName }} <span class="secondary-text">· {{ item.tutorNationalId }}</span>
@@ -95,6 +105,14 @@
         <button type="button" class="primary-button" (click)="editDog()">Editar</button>
       </div>
       <section class="detail-card">
+        <div class="dog-detail-photo">
+          @if (hasPhotoFailed(dog.id)) {
+            <span class="dog-avatar" aria-hidden="true">{{ dog.name.charAt(0) }}</span>
+          } @else {
+            <img [src]="getLocalPhotoUrl(dog.id)" [alt]="'Foto de ' + dog.name"
+                 (error)="onPhotoError(dog.id)">
+          }
+        </div>
         <dl>
           <div><dt>Nombre</dt><dd>{{ dog.name }}</dd></div>
           <div><dt>Tutor</dt><dd>{{ dog.tutorName || 'Sin tutor asignado' }}</dd></div>

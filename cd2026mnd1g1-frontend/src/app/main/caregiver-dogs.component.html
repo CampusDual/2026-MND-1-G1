@@ -103,8 +103,12 @@
       }
 
       <section class="detail-card">
-        @if (dog.photoAvailable && getPhotoUrl(dog.reservationId) && !hasPhotoFailed(dog.reservationId)) {
-          <img class="dog-photo" [src]="getPhotoUrl(dog.reservationId)" [alt]="dog.name">
+        @if (dog.photoAvailable && !hasStaticPhotoFailed(dog.id)) {
+          <img class="dog-photo" [src]="getLocalPhotoUrl(dog.id)" [alt]="dog.name"
+               (error)="onStaticPhotoError(dog.id, dog.reservationId)">
+        } @else if (dog.photoAvailable && getPhotoUrl(dog.reservationId) && !hasPhotoFailed(dog.reservationId)) {
+          <img class="dog-photo" [src]="getPhotoUrl(dog.reservationId)" [alt]="dog.name"
+               (error)="onPhotoError(dog.reservationId)">
         } @else {
           <div class="dog-avatar" aria-label="Foto no disponible">{{ dog.name.charAt(0) }}</div>
         }
@@ -229,8 +233,12 @@
         <div class="dog-grid">
           @for (dog of dogs; track dog.reservationId) {
             <article class="dog-card">
-              @if (dog.photoAvailable && getPhotoUrl(dog.reservationId) && !hasPhotoFailed(dog.reservationId)) {
-                <img [src]="getPhotoUrl(dog.reservationId)" [alt]="dog.name">
+              @if (dog.photoAvailable && !hasStaticPhotoFailed(dog.id)) {
+                <img [src]="getLocalPhotoUrl(dog.id)" [alt]="dog.name"
+                     (error)="onStaticPhotoError(dog.id, dog.reservationId)">
+              } @else if (dog.photoAvailable && getPhotoUrl(dog.reservationId) && !hasPhotoFailed(dog.reservationId)) {
+                <img [src]="getPhotoUrl(dog.reservationId)" [alt]="dog.name"
+                     (error)="onPhotoError(dog.reservationId)">
               } @else {
                 <div class="dog-avatar" aria-label="Foto no disponible">{{ dog.name.charAt(0) }}</div>
               }

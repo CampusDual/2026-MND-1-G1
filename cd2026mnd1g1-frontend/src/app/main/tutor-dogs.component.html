@@ -213,8 +213,15 @@
       <section class="detail-card" aria-labelledby="basic-heading">
         <h2 id="basic-heading">Datos básicos</h2>
         <div class="dog-photo detail-photo">
-          @if (getPhotoUrl(dog.id); as photoUrl) {
-            <img [src]="photoUrl" [alt]="'Foto de ' + dog.name" (error)="onPhotoError(dog.id)">
+          @if (dog.photoAvailable && !hasStaticPhotoFailed(dog.id)) {
+            <img [src]="getLocalPhotoUrl(dog.id)" [alt]="'Foto de ' + dog.name"
+                 (error)="onStaticPhotoError(dog.id)">
+          } @else if (dog.photoAvailable) {
+            @if (getPhotoUrl(dog.id); as photoUrl) {
+              <img [src]="photoUrl" [alt]="'Foto de ' + dog.name" (error)="onPhotoError(dog.id)">
+            } @else {
+              <div class="photo-placeholder" role="img" [attr.aria-label]="'Foto no disponible para ' + dog.name">P</div>
+            }
           } @else {
             <div class="photo-placeholder" role="img" [attr.aria-label]="'Foto no disponible para ' + dog.name">P</div>
           }
@@ -306,8 +313,15 @@
           @for (item of dogs; track item.id) {
             <article class="dog-card">
               <div class="dog-photo">
-                @if (getPhotoUrl(item.id); as photoUrl) {
-                  <img [src]="photoUrl" [alt]="'Foto de ' + item.name" (error)="onPhotoError(item.id)">
+                @if (item.photoAvailable && !hasStaticPhotoFailed(item.id)) {
+                  <img [src]="getLocalPhotoUrl(item.id)" [alt]="'Foto de ' + item.name"
+                       (error)="onStaticPhotoError(item.id)">
+                } @else if (item.photoAvailable) {
+                  @if (getPhotoUrl(item.id); as photoUrl) {
+                    <img [src]="photoUrl" [alt]="'Foto de ' + item.name" (error)="onPhotoError(item.id)">
+                  } @else {
+                    <div class="photo-placeholder" role="img" [attr.aria-label]="'Foto no disponible para ' + item.name">P</div>
+                  }
                 } @else {
                   <div class="photo-placeholder" role="img" [attr.aria-label]="'Foto no disponible para ' + item.name">P</div>
                 }

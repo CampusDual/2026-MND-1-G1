@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   AuthorizedPerson,
   Dog,
@@ -61,6 +62,7 @@ export class DogsComponent implements OnInit, OnDestroy {
   totalElements: number = 0;
   dogs: Dog[] = [];
   dog: Dog | null = null;
+  readonly failedPhotoIds: Set<number> = new Set<number>();
   authorizedPersons: AuthorizedPerson[] = [];
   tutors: Tutor[] = [];
   selectedTutor: Tutor | null = null;
@@ -128,6 +130,18 @@ export class DogsComponent implements OnInit, OnDestroy {
 
   get isDetail(): boolean {
     return this.screen === 'detail';
+  }
+
+  getLocalPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
+
+  hasPhotoFailed(dogId: number): boolean {
+    return this.failedPhotoIds.has(dogId);
+  }
+
+  onPhotoError(dogId: number): void {
+    this.failedPhotoIds.add(dogId);
   }
 
   loadDogs(): void {

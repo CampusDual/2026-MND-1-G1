@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   DogSize,
   IncidentNotificationPreference,
@@ -33,6 +34,7 @@ export class TutorDogsComponent implements OnDestroy {
   private readonly isEditRoute: boolean;
   private readonly photoUrls: Map<number, string> = new Map<number, string>();
   private readonly failedPhotos: Set<number> = new Set<number>();
+  private readonly failedStaticPhotos: Set<number> = new Set<number>();
   page: number = 0;
   private currentDogId: number | null = null;
   private etag: string | null = null;
@@ -126,6 +128,19 @@ export class TutorDogsComponent implements OnDestroy {
 
   getPhotoUrl(dogId: number): string | null {
     return this.photoUrls.get(dogId) ?? null;
+  }
+
+  getLocalPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
+
+  hasStaticPhotoFailed(dogId: number): boolean {
+    return this.failedStaticPhotos.has(dogId);
+  }
+
+  onStaticPhotoError(dogId: number): void {
+    this.failedStaticPhotos.add(dogId);
+    this.loadPhoto(dogId);
   }
 
   getDuplicateReference(dog: TutorDogSummary): string | null {
@@ -277,6 +292,7 @@ export class TutorDogsComponent implements OnDestroy {
     this.requestSubscriptions = new Subscription();
     this.revokePhotoUrls();
     this.failedPhotos.clear();
+    this.failedStaticPhotos.clear();
     this.dogs = [];
     this.dog = null;
     this.errorMessage = '';
@@ -319,8 +335,6 @@ export class TutorDogsComponent implements OnDestroy {
         this.totalPages = result.totalPages;
         this.totalElements = result.totalElements;
         this.loading = false;
-        result.items.filter((item: TutorDogSummary) => item.photoAvailable)
-          .forEach((item: TutorDogSummary) => this.loadPhoto(item.id));
       },
       error: (error: HttpErrorResponse) => this.handleError(error)
     }));
@@ -335,7 +349,7 @@ export class TutorDogsComponent implements OnDestroy {
           this.populateEditForm(result.dog);
         }
         this.loading = false;
-        if (result.dog.photoAvailable) {
+        if (this.isEdit && result.dog.photoAvailable) {
           this.loadPhoto(result.dog.id);
         }
       },

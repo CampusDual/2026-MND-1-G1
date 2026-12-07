@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   CaregiverDogDetail,
   CaregiverDogSummary,
@@ -31,6 +32,7 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
   private readonly subscriptions: Subscription = new Subscription();
   private readonly photoUrls: Map<number, string> = new Map<number, string>();
   private readonly failedPhotos: Set<number> = new Set<number>();
+  private readonly failedStaticPhotos: Set<number> = new Set<number>();
 
   page: number = 0;
   readonly pageSize: number = 50;
@@ -117,6 +119,24 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
 
   getPhotoUrl(reservationId: number): string | null {
     return this.photoUrls.get(reservationId) ?? null;
+  }
+
+  getLocalPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
+
+  hasStaticPhotoFailed(dogId: number): boolean {
+    return this.failedStaticPhotos.has(dogId);
+  }
+
+  onStaticPhotoError(dogId: number, reservationId: number): void {
+    this.failedStaticPhotos.add(dogId);
+    this.loadPhoto(reservationId);
+  }
+
+  onPhotoError(reservationId: number): void {
+    this.failedPhotos.add(reservationId);
+    this.revokePhotoUrl(reservationId);
   }
 
   hasPhotoFailed(reservationId: number): boolean {
@@ -309,7 +329,6 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
           this.totalPages = result.totalPages;
           this.totalElements = result.totalElements;
           this.isLoading = false;
-          this.loadPhotos();
         },
         error: (error: HttpErrorResponse) => this.handleError(error)
       }));
@@ -324,21 +343,12 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
         next: (dog) => {
           this.dog = dog;
           this.isLoading = false;
-          this.loadPhoto(reservationId);
           this.loadRecords(reservationId);
           this.loadSummary(reservationId);
           this.loadIncidents(reservationId);
         },
         error: (error: HttpErrorResponse) => this.handleError(error)
       }));
-  }
-
-  private loadPhotos(): void {
-    for (const dog of this.dogs) {
-      if (dog.photoAvailable) {
-        this.loadPhoto(dog.reservationId);
-      }
-    }
   }
 
   private loadPhoto(reservationId: number): void {
@@ -396,8 +406,14 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
   }
 
   private revokePhotoUrls(): void {
-    for (const url of this.photoUrls.values()) {
-      URL.revokeObjectURL(url);
+    Array.from(this.photoUrls.keys()).forEach((reservationId: number) => this.revokePhotoUrl(reservationId));
+  }
+
+  private revokePhotoUrl(reservationId: number): void {
+    const photoUrl: string | undefined = this.photoUrls.get(reservationId);
+    if (photoUrl !== undefined) {
+      URL.revokeObjectURL(photoUrl);
+      this.photoUrls.delete(reservationId);
     }
   }
 }
