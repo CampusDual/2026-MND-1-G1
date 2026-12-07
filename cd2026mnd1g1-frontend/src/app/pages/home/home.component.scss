@@ -25,24 +25,55 @@
 }
 
 .btn {
-  display: inline-block;
-  padding: .75rem 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  padding: .8rem 1.75rem;
   border: 2px solid var(--teal);
   border-radius: 999px;
-  font: inherit;
-  font-weight: 700;
+  font-family: "Nunito", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: .01em;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color .2s, color .2s;
+  transition:
+    background-color .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease,
+    transform .25s ease;
+
+  .btn-icon {
+    flex-shrink: 0;
+  }
+
+  &:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--teal) 40%, transparent);
+    outline-offset: 3px;
+  }
 
   &.btn-primary {
     color: #fff;
     background: var(--teal);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--teal) 30%, transparent);
 
     &:hover {
-      border-color: var(--teal);
+      border-color: var(--navy);
       background: var(--navy);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--navy) 30%, transparent);
+      /* .btn-icon { transform: translateX(2px); }  ← eliminar */
     }
+
+    &:active {
+      background: color-mix(in srgb, var(--navy) 85%, black);
+      border-color: color-mix(in srgb, var(--navy) 85%, black);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
   }
 }
 
@@ -53,6 +84,7 @@
   min-height: 100vh;
   overflow: hidden;
   background: #fff;
+  align-self: center;
 }
 
 .hero-text {
@@ -60,6 +92,10 @@
   z-index: 2;
   align-self: center;
   padding: 7rem clamp(1.25rem, 5vw, 4rem) 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .hero-logo {
