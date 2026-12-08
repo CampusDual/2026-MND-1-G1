@@ -1,0 +1,38 @@
+<header class="reservation-heading">
+  @if (dogPhotoFailed) {
+    <div class="dog-portrait dog-avatar" aria-hidden="true">🐶</div>
+  } @else {
+    <img class="dog-portrait" [src]="dogPhotoUrl(reservation.dog.id)"
+         [alt]="'Foto de ' + reservation.dog.name" (error)="onDogPhotoError()">
+  }
+  <div class="reservation-title">
+    @if (titleLevel === 'h2') {
+      <h2>{{ reservation.dog.name }}</h2>
+    } @else {
+      <h1>{{ reservation.dog.name }}</h1>
+    }
+    <p>{{ reservation.tutor?.name || 'Tutor no asignado' }} · {{ formatDate(reservation.date) }}</p>
+    @if (staySummary) {
+      <p class="stay-summary">{{ staySummary }}</p>
+    }
+  </div>
+  <div class="heading-actions">
+    <span class="modality-badge">
+      @if (modalityIndicator(reservation.modality).icon; as modalityIcon) {
+        <svg [lucideIcon]="modalityIcon" aria-hidden="true"></svg>
+      }
+      <span>{{ modalityIndicator(reservation.modality).label }}</span>
+    </span>
+    @if (presenceIndicator(reservation); as indicator) {
+      <span [class]="'status-badge presence-badge ' + indicator.cssClass">
+        <svg [lucideIcon]="indicator.icon" aria-hidden="true"></svg>
+        <span>{{ indicator.label }}</span>
+      </span>
+    } @else {
+      <span class="status-badge" [class.status-cancelled]="reservation.status === 'CANCELADA'">
+        {{ statusLabel(reservation.status) }}
+      </span>
+    }
+    <ng-content select="[header-actions]"></ng-content>
+  </div>
+</header>

@@ -3,10 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { LucideDynamicIcon, LucideInfo, LucideTriangleAlert } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
-import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
 import {
   ReceptionDepartureData,
@@ -14,10 +12,10 @@ import {
   ReceptionReservationDetail
 } from '../core/operational.models';
 import {
-  getModalityIndicator,
-  getPresenceIndicatorForReservation,
-  getReservationStatusLabel
+  getModalityIndicator
 } from './reservation-presentation.config';
+import { ReceptionReservationHeaderComponent } from '../shared/reception-reservation-header.component';
+import { ReservationCareCardComponent } from '../shared/reservation-care-card.component';
 
 /**
  * Muestra el detalle y permite registrar las operaciones de recepción de una reserva.
@@ -25,7 +23,7 @@ import {
 @Component({
   selector: 'app-reservation-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideDynamicIcon],
+  imports: [CommonModule, FormsModule, ReceptionReservationHeaderComponent, ReservationCareCardComponent],
   templateUrl: './reservation-detail.component.html',
   styleUrl: './reservation-detail.component.scss'
 })
@@ -44,10 +42,6 @@ export class ReservationDetailComponent implements OnInit {
   isSaving: boolean = false;
   actionError: string = '';
   actionNotice: string = '';
-  dogPhotoFailed: boolean = false;
-  readonly infoIcon = LucideInfo.icon;
-  readonly allergyAlertIcon = LucideTriangleAlert.icon;
-
   constructor(
     private readonly authService: AuthService,
     private readonly daycareOperationsService: DaycareOperationsService,
@@ -82,16 +76,8 @@ export class ReservationDetailComponent implements OnInit {
     });
   }
 
-  statusLabel(status: ReceptionReservationDetail['status']): string {
-    return getReservationStatusLabel(status);
-  }
-
   modalityIndicator(modality: ReceptionReservationDetail['modality']): ReturnType<typeof getModalityIndicator> {
     return getModalityIndicator(modality);
-  }
-
-  presenceIndicator(item: ReceptionReservationDetail): ReturnType<typeof getPresenceIndicatorForReservation> {
-    return getPresenceIndicatorForReservation(item.status, item.presence.status);
   }
 
   canRegisterArrival(item: ReceptionReservationDetail): boolean {
@@ -106,14 +92,6 @@ export class ReservationDetailComponent implements OnInit {
       && item.status === 'EN_CURSO'
       && item.presence.status === 'EN_EL_CENTRO'
       && item.presence.lastEntryAt !== null;
-  }
-
-  dogPhotoUrl(dogId: number): string {
-    return getSharedDogPhotoUrl(dogId);
-  }
-
-  onDogPhotoError(): void {
-    this.dogPhotoFailed = true;
   }
 
   dogSizeLabel(size: ReceptionReservationDetail['dog']['size']): string {
@@ -142,37 +120,6 @@ export class ReservationDetailComponent implements OnInit {
       return `${years} ${years === 1 ? 'año' : 'años'}`;
     }
     return months === 0 ? 'Menos de un mes' : `${months} ${months === 1 ? 'mes' : 'meses'}`;
-  }
-
-  allCareInformationFromTutor(item: ReceptionReservationDetail): boolean {
-    const sources: boolean[] = [];
-    if (item.dog.temperament?.trim()) {
-      sources.push(item.dog.temperamentDeclaredByTutor);
-    }
-    if (item.dog.feedingInstructions?.trim()) {
-      sources.push(item.dog.feedingDeclaredByTutor);
-    }
-    if (item.dog.allergies.length > 0) {
-      sources.push(item.dog.allergies.every((allergy) => allergy.declaredByTutor));
-    }
-    if (item.dog.medications.length > 0) {
-      sources.push(item.dog.medications.every((medication) => medication.declaredByTutor));
-    }
-    return sources.length > 0 && sources.every(Boolean);
-  }
-
-  allergiesFromTutor(item: ReceptionReservationDetail): boolean {
-    return item.dog.allergies.length > 0
-      && item.dog.allergies.every((allergy) => allergy.declaredByTutor);
-  }
-
-  medicationsFromTutor(item: ReceptionReservationDetail): boolean {
-    return item.dog.medications.length > 0
-      && item.dog.medications.every((medication) => medication.declaredByTutor);
-  }
-
-  showSectionSource(item: ReceptionReservationDetail, declaredByTutor: boolean): boolean {
-    return declaredByTutor && !this.allCareInformationFromTutor(item);
   }
 
   birthDateTitle(birthDate: string): string {

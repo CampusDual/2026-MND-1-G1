@@ -1,11 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { ReceptionReservationDetail } from '../core/operational.models';
+import { ReceptionActionHeadingComponent } from '../shared/reception-action-heading.component';
+import { ReceptionObservationsCardComponent } from '../shared/reception-observations-card.component';
+import { ReceptionReservationHeaderComponent } from '../shared/reception-reservation-header.component';
+import { ReservationCareCardComponent } from '../shared/reservation-care-card.component';
 
 /**
  * Formulario de llegada de una reserva, sin datos de hora o responsable editables.
@@ -13,7 +17,13 @@ import { ReceptionReservationDetail } from '../core/operational.models';
 @Component({
   selector: 'app-reception-arrival',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    ReceptionActionHeadingComponent,
+    ReceptionObservationsCardComponent,
+    ReceptionReservationHeaderComponent,
+    ReservationCareCardComponent
+  ],
   templateUrl: './reception-arrival.component.html',
   styleUrl: './reception-arrival.component.scss'
 })
@@ -28,7 +38,8 @@ export class ReceptionArrivalComponent implements OnInit {
     private readonly authService: AuthService,
     private readonly daycareOperationsService: DaycareOperationsService,
     private readonly route: ActivatedRoute,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly title: Title
   ) {}
 
   ngOnInit(): void {
@@ -45,37 +56,6 @@ export class ReceptionArrivalComponent implements OnInit {
     return item.date === this.getTodayDateInCenterZone()
       && item.status === 'CONFIRMADA'
       && item.presence.status === 'SIN_ENTRADA_REGISTRADA';
-  }
-
-  statusLabel(status: ReceptionReservationDetail['status']): string {
-    const labels: Record<ReceptionReservationDetail['status'], string> = {
-      PENDIENTE: 'Pendiente',
-      CONFIRMADA: 'Confirmada',
-      EN_CURSO: 'En curso',
-      COMPLETADA: 'Completada',
-      CANCELADA: 'Cancelada'
-    };
-    return labels[status];
-  }
-
-  modalityLabel(modality: ReceptionReservationDetail['modality']): string {
-    const labels: Record<ReceptionReservationDetail['modality'], string> = {
-      DIA_COMPLETO: 'Día completo',
-      MEDIA_JORNADA: 'Media jornada (franja histórica desconocida)',
-      MANANA: 'Mañana',
-      TARDE: 'Tarde'
-    };
-    return labels[modality];
-  }
-
-  formatDate(date: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
   }
 
   cancel(): void {
@@ -104,15 +84,11 @@ export class ReceptionArrivalComponent implements OnInit {
     });
   }
 
-  logout(): void {
-    this.authService.logout();
-    this.router.navigate(['/login']);
-  }
-
   private loadReservation(reservationId: number): void {
     this.daycareOperationsService.getReceptionReservation(reservationId).subscribe({
       next: (reservation: ReceptionReservationDetail) => {
         this.reservation = reservation;
+        this.title.setTitle(`Registrar llegada · ${reservation.dog.name}`);
         this.isLoading = false;
       },
       error: (error: HttpErrorResponse) => {

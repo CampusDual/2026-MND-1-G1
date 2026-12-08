@@ -12,78 +12,50 @@
       <div class="state-card error" role="alert">{{ errorMessage }}</div>
     } @else {
       @if (reservation; as item) {
-        <header class="reservation-heading">
-          @if (dogPhotoFailed) {
-            <div class="dog-portrait dog-avatar" aria-hidden="true">🐶</div>
-          } @else {
-            <img class="dog-portrait" [src]="dogPhotoUrl(item.dog.id)" [alt]="'Foto de ' + item.dog.name"
-                 (error)="onDogPhotoError()">
+        <app-reception-reservation-header [reservation]="item">
+          @if (canRegisterArrival(item)) {
+            <button header-actions class="primary-action" type="button" (click)="openArrivalForm()">
+              Registrar llegada
+            </button>
+          } @else if (canRegisterDeparture(item)) {
+            <button header-actions class="primary-action" type="button" [disabled]="isLoadingDepartureData"
+                    (click)="openDepartureForm()">
+              {{ isLoadingDepartureData ? 'Cargando...' : 'Registrar salida' }}
+            </button>
           }
-          <div class="reservation-title">
-            <h1>{{ item.dog.name }}</h1>
-            <p>{{ item.tutor?.name || 'Tutor no asignado' }} · {{ formatDate(item.date) }}</p>
-          </div>
-          <div class="heading-actions">
-            <span class="modality-badge">
-              @if (modalityIndicator(item.modality).icon; as modalityIcon) {
-                <svg [lucideIcon]="modalityIcon" aria-hidden="true"></svg>
-              }
-              <span>{{ modalityIndicator(item.modality).label }}</span>
-            </span>
-            @if (presenceIndicator(item); as indicator) {
-              <span [class]="'status-badge presence-badge ' + indicator.cssClass">
-                <svg [lucideIcon]="indicator.icon" aria-hidden="true"></svg>
-                <span>{{ indicator.label }}</span>
-              </span>
-            } @else {
-              <span class="status-badge" [class.status-cancelled]="item.status === 'CANCELADA'">
-                {{ statusLabel(item.status) }}
-              </span>
+        </app-reception-reservation-header>
+        @if (item.presence.lastEntryAt || item.presence.lastExitAt || item.presence.inconsistent) {
+          <div class="presence-details">
+            @if (item.presence.lastEntryAt) {
+              <span><strong>Entrada:</strong> {{ formatDateTime(item.presence.lastEntryAt) }}</span>
             }
-            @if (canRegisterArrival(item)) {
-              <button class="primary-action" type="button" (click)="openArrivalForm()">
-                Registrar llegada
-              </button>
-            } @else if (canRegisterDeparture(item)) {
-              <button class="primary-action" type="button" [disabled]="isLoadingDepartureData"
-                      (click)="openDepartureForm()">
-                {{ isLoadingDepartureData ? 'Cargando...' : 'Registrar salida' }}
-              </button>
+            @if (item.presence.entryResponsible) {
+              <span><strong>Recibió:</strong> {{ item.presence.entryResponsible }}</span>
+            }
+            @if (item.presence.entryObservations) {
+              <span><strong>Observaciones de llegada:</strong> {{ item.presence.entryObservations }}</span>
+            }
+            @if (item.presence.entryPetCondition) {
+              <span><strong>Estado en la entrada:</strong> {{ item.presence.entryPetCondition }}</span>
+            }
+            @if (item.presence.lastExitAt) {
+              <span><strong>Salida:</strong> {{ formatDateTime(item.presence.lastExitAt) }}</span>
+            }
+            @if (item.presence.exitResponsible) {
+              <span><strong>Entregó:</strong> {{ item.presence.exitResponsible }}</span>
+            }
+            @if (item.presence.collectorName) {
+              <span><strong>Entregado a:</strong> {{ item.presence.collectorName }}
+                ({{ item.presence.collectorType === 'TUTOR' ? 'tutor' : 'persona autorizada' }})</span>
+            }
+            @if (item.presence.exitObservations) {
+              <span><strong>Observaciones de salida:</strong> {{ item.presence.exitObservations }}</span>
+            }
+            @if (item.presence.inconsistent) {
+              <span class="inconsistent-note">Hay una salida sin una entrada previa. Revisa el registro.</span>
             }
           </div>
-          @if (item.presence.lastEntryAt || item.presence.lastExitAt || item.presence.inconsistent) {
-            <div class="presence-details">
-              @if (item.presence.lastEntryAt) {
-                <span><strong>Entrada:</strong> {{ formatDateTime(item.presence.lastEntryAt) }}</span>
-              }
-              @if (item.presence.entryResponsible) {
-                <span><strong>Recibió:</strong> {{ item.presence.entryResponsible }}</span>
-              }
-              @if (item.presence.entryObservations) {
-                <span><strong>Observaciones de llegada:</strong> {{ item.presence.entryObservations }}</span>
-              }
-              @if (item.presence.entryPetCondition) {
-                <span><strong>Estado en la entrada:</strong> {{ item.presence.entryPetCondition }}</span>
-              }
-              @if (item.presence.lastExitAt) {
-                <span><strong>Salida:</strong> {{ formatDateTime(item.presence.lastExitAt) }}</span>
-              }
-              @if (item.presence.exitResponsible) {
-                <span><strong>Entregó:</strong> {{ item.presence.exitResponsible }}</span>
-              }
-              @if (item.presence.collectorName) {
-                <span><strong>Entregado a:</strong> {{ item.presence.collectorName }}
-                  ({{ item.presence.collectorType === 'TUTOR' ? 'tutor' : 'persona autorizada' }})</span>
-              }
-              @if (item.presence.exitObservations) {
-                <span><strong>Observaciones de salida:</strong> {{ item.presence.exitObservations }}</span>
-              }
-              @if (item.presence.inconsistent) {
-                <span class="inconsistent-note">Hay una salida sin una entrada previa. Revisa el registro.</span>
-              }
-            </div>
-          }
-        </header>
+        }
 
         @if (actionNotice) {
           <p class="action-notice" role="status">{{ actionNotice }}</p>
@@ -183,77 +155,7 @@
           }
         </section>
 
-        <section class="detail-card care-card">
-          <h2>Información de cuidados registrada</h2>
-          @if (allCareInformationFromTutor(item)) {
-            <p class="source-note">Información aportada por el tutor</p>
-          }
-          <div class="care-section">
-            <h3>Temperamento
-              @if (showSectionSource(item, item.dog.temperamentDeclaredByTutor)) {
-                <span class="source-label">· aportado por el tutor</span>
-              }
-            </h3>
-            <p>{{ item.dog.temperament || 'No hay datos de temperamento registrados.' }}</p>
-          </div>
-          <div class="care-section">
-            <h3>Pautas de alimentación
-              @if (showSectionSource(item, item.dog.feedingDeclaredByTutor)) {
-                <span class="source-label">· aportadas por el tutor</span>
-              }
-            </h3>
-            <p>{{ item.dog.feedingInstructions || 'No hay pautas de alimentación registradas.' }}</p>
-          </div>
-          <div class="care-section">
-            @if (item.dog.allergies.length > 0) {
-              <div class="allergy-section">
-                <h3><svg [lucideIcon]="allergyAlertIcon" aria-hidden="true"></svg>Alergias
-                  @if (showSectionSource(item, allergiesFromTutor(item))) {
-                    <span class="source-label">· aportadas por el tutor</span>
-                  }
-                </h3>
-                <ul>
-                  @for (allergy of item.dog.allergies; track $index) {
-                    <li>{{ allergy.description }}
-                      @if (allergy.declaredByTutor && !allergiesFromTutor(item) && !allCareInformationFromTutor(item)) {
-                        <span class="source-label">(aportada por el tutor)</span>
-                      }
-                    </li>
-                  }
-                </ul>
-              </div>
-            } @else {
-              <h3>Alergias</h3>
-              <p class="muted">Sin alergias registradas</p>
-            }
-          </div>
-          <div class="care-section">
-            <h3>Medicación
-              @if (showSectionSource(item, medicationsFromTutor(item))) {
-                <span class="source-label">· aportada por el tutor</span>
-              }
-            </h3>
-            @if (item.dog.medications.length > 0) {
-              <ul>
-                @for (medication of item.dog.medications; track medication.id) {
-                  <li><strong>{{ medication.medication }}</strong>
-                    @if (medication.dosage) { — {{ medication.dosage }} }
-                    · Pauta registrada: {{ medication.instructions }}
-                    @if (medication.declaredByTutor && !medicationsFromTutor(item) && !allCareInformationFromTutor(item)) {
-                      <span class="source-label">(aportada por el tutor)</span>
-                    }
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="muted">No hay medicación registrada.</p>
-            }
-            <p class="medication-note">
-              <svg [lucideIcon]="infoIcon" aria-hidden="true"></svg>
-              Información de consulta únicamente. No se administra ni modifica medicación desde la llegada.
-            </p>
-          </div>
-        </section>
+        <app-reservation-care-card [reservation]="item"></app-reservation-care-card>
       }
     }
   </section>

@@ -1,0 +1,19 @@
+.reservation-heading{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:1rem;margin:1.2rem 0 1.4rem}
+.dog-portrait{grid-column:1;grid-row:1;width:78px;height:78px;border-radius:50%;object-fit:cover}
+.dog-avatar{display:grid;place-items:center;background:#fff4e8;font-size:2rem}
+.reservation-title{grid-column:2;grid-row:1;min-width:0}
+.reservation-title h1{margin:0;color:var(--navy);font-size:clamp(1.7rem,3vw,2.25rem);font-weight:800;letter-spacing:-.04em}
+.reservation-title h2{margin:0;color:var(--navy);font-size:1.55rem;font-weight:800;letter-spacing:-.035em}
+.reservation-title p{margin:.35rem 0 0;color:#657987;font-size:.88rem;text-transform:capitalize}
+.reservation-title p.stay-summary{margin-top:.2rem;font-size:.78rem}
+.heading-actions{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.45rem}
+.modality-badge,.status-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.32rem .5rem;border:1px solid transparent;border-radius:99px;font-size:.7rem;font-weight:700;line-height:1.25}
+.modality-badge{border-color:var(--line);color:var(--navy);background:#fff}
+.modality-badge svg,.status-badge svg{width:.82rem;height:.82rem;flex:none}
+.presence-pending,.presence-inconsistent{color:#8b671d;background:#fff7df}
+.presence-in-center{color:var(--accent);background:var(--brand-light)}
+.presence-exited{color:#48677b;background:#eef4f7}
+.status-cancelled{color:#9e3f36;background:#ffebe8}
+
+@media(max-width:760px){.reservation-heading{grid-template-columns:68px minmax(0,1fr);gap:.8rem}.dog-portrait{width:68px;height:68px}.heading-actions{grid-column:1/-1;grid-row:2;justify-content:flex-start}}
+@media(max-width:480px){.reservation-heading{grid-template-columns:58px minmax(0,1fr)}.dog-portrait{width:58px;height:58px}.reservation-title h1,.reservation-title h2{font-size:1.4rem}.reservation-title p{font-size:.78rem}.heading-actions{gap:.35rem}.modality-badge,.status-badge{font-size:.66rem}}

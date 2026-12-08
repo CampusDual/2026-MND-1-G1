@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../core/auth.service';
@@ -31,6 +32,7 @@ describe('ReceptionArrivalComponent', () => {
       imports: [ReceptionArrivalComponent],
       providers: [
         { provide: AuthService, useValue: { logout: jasmine.createSpy('logout') } },
+        { provide: Title, useValue: { setTitle: jasmine.createSpy('setTitle') } },
         { provide: DaycareOperationsService, useValue: daycareService },
         {
           provide: ActivatedRoute,
@@ -51,6 +53,7 @@ describe('ReceptionArrivalComponent', () => {
     fixture.detectChanges();
     fixture.componentInstance.observations = 'Mochila y correa';
 
+    expect(TestBed.inject(Title).setTitle).toHaveBeenCalledWith('Registrar llegada · Luna');
     fixture.componentInstance.submit();
 
     expect(daycareService.registerReceptionArrival).toHaveBeenCalledWith(12, {

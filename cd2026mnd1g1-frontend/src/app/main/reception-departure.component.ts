@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import {
@@ -10,6 +12,10 @@ import {
   ReceptionDepartureRequest,
   ReceptionReservationDetail
 } from '../core/operational.models';
+import { ReceptionActionHeadingComponent } from '../shared/reception-action-heading.component';
+import { ReceptionObservationsCardComponent } from '../shared/reception-observations-card.component';
+import { ReceptionReservationHeaderComponent } from '../shared/reception-reservation-header.component';
+import { ReservationCareCardComponent } from '../shared/reservation-care-card.component';
 
 /**
  * Registra la salida del perro y sus observaciones opcionales en recepción.
@@ -17,13 +23,21 @@ import {
 @Component({
   selector: 'app-reception-departure',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    ReceptionActionHeadingComponent,
+    ReceptionObservationsCardComponent,
+    ReceptionReservationHeaderComponent,
+    ReservationCareCardComponent
+  ],
   templateUrl: './reception-departure.component.html',
   styleUrl: './reception-departure.component.scss'
 })
 export class ReceptionDepartureComponent implements OnInit {
   departureData: ReceptionDepartureData | null = null;
-  existingDeparture: ReceptionReservationDetail | null = null;
+  reservation: ReceptionReservationDetail | null = null;
   collectorType: 'TUTOR' | 'PERSONA_AUTORIZADA' = 'TUTOR';
   authorizedPersonId: number | null = null;
   observations: string = '';
@@ -37,7 +51,8 @@ export class ReceptionDepartureComponent implements OnInit {
     private readonly authService: AuthService,
     private readonly daycareOperationsService: DaycareOperationsService,
     private readonly route: ActivatedRoute,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly title: Title
   ) {}
 
   ngOnInit(): void {
@@ -65,6 +80,36 @@ export class ReceptionDepartureComponent implements OnInit {
     return this.departureData !== null && this.departureData.date < this.currentDate;
   }
 
+  get staySummary(): string | null {
+    const entryAt: string | null = this.departureData?.entryAt ?? null;
+    if (!entryAt) {
+      return null;
+    }
+    const entryDate: Date = new Date(entryAt);
+    if (Number.isNaN(entryDate.getTime())) {
+      return null;
+    }
+    const entryTime: string = new Intl.DateTimeFormat('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(entryDate);
+    const elapsedMinutes: number = Math.max(0, Math.floor((Date.now() - entryDate.getTime()) / 60000));
+    const elapsedDays: number = Math.floor(elapsedMinutes / 1440);
+    const elapsedHours: number = Math.floor((elapsedMinutes % 1440) / 60);
+    const remainingMinutes: number = elapsedMinutes % 60;
+    const duration: string[] = [];
+    if (elapsedDays > 0) {
+      duration.push(`${elapsedDays} d`);
+    }
+    if (elapsedHours > 0) {
+      duration.push(`${elapsedHours} h`);
+    }
+    if (remainingMinutes > 0 || duration.length === 0) {
+      duration.push(`${remainingMinutes} min`);
+    }
+    return `Llegó a las ${entryTime} · lleva ${duration.join(' ')} en el centro`;
+  }
+
   canRegisterDeparture(data: ReceptionDepartureData): boolean {
     const hasCollector: boolean = this.collectorType === 'TUTOR'
       ? data.tutorId !== null && data.tutorName !== null
@@ -73,27 +118,6 @@ export class ReceptionDepartureComponent implements OnInit {
       && data.presenceStatus === 'EN_EL_CENTRO'
       && data.entryAt !== null
       && hasCollector;
-  }
-
-  statusLabel(status: ReceptionDepartureData['reservationStatus']): string {
-    const labels: Record<ReceptionDepartureData['reservationStatus'], string> = {
-      PENDIENTE: 'Pendiente',
-      CONFIRMADA: 'Confirmada',
-      EN_CURSO: 'En curso',
-      COMPLETADA: 'Completada',
-      CANCELADA: 'Cancelada'
-    };
-    return labels[status];
-  }
-
-  modalityLabel(modality: ReceptionDepartureData['modality']): string {
-    const labels: Record<ReceptionDepartureData['modality'], string> = {
-      DIA_COMPLETO: 'Día completo',
-      MEDIA_JORNADA: 'Media jornada (franja histórica desconocida)',
-      MANANA: 'Mañana',
-      TARDE: 'Tarde'
-    };
-    return labels[modality];
   }
 
   formatDate(date: string): string {
@@ -145,24 +169,27 @@ export class ReceptionDepartureComponent implements OnInit {
     });
   }
 
-  logout(): void {
-    this.authService.logout();
-    this.router.navigate(['/login']);
-  }
-
   private loadDepartureData(reservationId: number, initial: boolean): void {
     if (initial) {
       this.isLoading = true;
     }
-    this.daycareOperationsService.getReceptionDepartureData(reservationId).subscribe({
-      next: (data: ReceptionDepartureData) => {
-        this.departureData = data;
+    forkJoin({
+      departureData: this.daycareOperationsService.getReceptionDepartureData(reservationId),
+      reservation: this.daycareOperationsService.getReceptionReservation(reservationId)
+    }).subscribe({
+      next: ({ departureData, reservation }: {
+        departureData: ReceptionDepartureData;
+        reservation: ReceptionReservationDetail;
+      }) => {
+        this.departureData = departureData;
+        this.reservation = reservation;
+        this.title.setTitle(`Registrar salida · ${reservation.dog.name}`);
         this.isLoading = false;
-        if (data.presenceStatus === 'SALIDA_REGISTRADA') {
-          this.loadExistingDepartureDetails(reservationId);
+        if (departureData.presenceStatus === 'SALIDA_REGISTRADA') {
+          this.noticeMessage = 'Otra persona ya registró la salida. No vuelvas a enviar la operación.';
         }
         if (this.collectorType === 'PERSONA_AUTORIZADA'
-          && !data.authorizedPersons.some((person) => person.id === this.authorizedPersonId)) {
+          && !departureData.authorizedPersons.some((person) => person.id === this.authorizedPersonId)) {
           this.authorizedPersonId = null;
         }
       },
@@ -177,17 +204,6 @@ export class ReceptionDepartureComponent implements OnInit {
         } else {
           this.errorMessage = 'No se pudieron cargar los datos de salida. Comprueba la conexión e inténtalo de nuevo.';
         }
-      }
-    });
-  }
-
-  private loadExistingDepartureDetails(reservationId: number): void {
-    this.daycareOperationsService.getReceptionReservation(reservationId).subscribe({
-      next: (reservation: ReceptionReservationDetail) => {
-        this.existingDeparture = reservation;
-      },
-      error: () => {
-        this.noticeMessage = 'La salida ya está registrada. No se pudo cargar su detalle actualizado; vuelve al detalle de la reserva.';
       }
     });
   }
