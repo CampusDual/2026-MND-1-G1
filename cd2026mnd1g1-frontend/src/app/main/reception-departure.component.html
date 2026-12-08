@@ -28,8 +28,9 @@
               <p><strong>Entregado a:</strong> {{ reservation.presence.collectorName }}</p>
             }
           }
-          <a class="app-detail-link" [routerLink]="['/tablero-diario/reservas', data.reservationId]"
-             [queryParams]="selectedDate ? { date: selectedDate } : {}">Ver detalle actualizado</a>
+          <a class="app-detail-link" [routerLink]="['/tablero-diario/reservas', data.reservationId]">
+            Ver detalle actualizado
+          </a>
         </div>
       } @else if (data.reservationStatus !== 'EN_CURSO' || data.presenceStatus !== 'EN_EL_CENTRO' || !data.entryAt) {
         <div class="state-card error" role="alert">

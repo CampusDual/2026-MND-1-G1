@@ -2,91 +2,35 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   LucideCalendarPlus,
-  LucideCircleCheck,
-  LucideClock,
   LucideDynamicIcon,
-  LucideIconData,
-  LucidePawPrint,
   LucideRefreshCw,
-  LucideSun,
-  LucideSunrise,
-  LucideSunset
 } from '@lucide/angular';
 import { Observable, Subject, Subscription, catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
 import {
   ReceptionPresenceStatus,
   ReservationModality,
   ReceptionReservation,
   ReceptionReservationPage
 } from '../core/operational.models';
+import {
+  getModalityIndicator,
+  getPresenceIndicator,
+  getPresenceIndicatorForReservation,
+  getReservationStatusLabel,
+  ModalityIndicator,
+  PresenceIndicator
+} from './reservation-presentation.config';
 
 type ReservationLoadResult =
   | { kind: 'success'; page: ReceptionReservationPage }
   | { kind: 'error'; error: HttpErrorResponse };
-
-interface PresenceIndicator {
-  label: string;
-  icon: LucideIconData;
-  cssClass: string;
-  priority: number;
-}
-
-interface ModalityIndicator {
-  label: string;
-  icon: LucideIconData | null;
-}
-
-const presenceIndicators: Record<ReceptionPresenceStatus, PresenceIndicator> = {
-  SIN_ENTRADA_REGISTRADA: {
-    label: 'Sin entrada registrada',
-    icon: LucideClock.icon,
-    cssClass: 'presence-pending',
-    priority: 0
-  },
-  EN_EL_CENTRO: {
-    label: 'En el centro',
-    icon: LucidePawPrint.icon,
-    cssClass: 'presence-in-center',
-    priority: 1
-  },
-  SALIDA_REGISTRADA: {
-    label: 'Salida registrada',
-    icon: LucideCircleCheck.icon,
-    cssClass: 'presence-exited',
-    priority: 2
-  },
-  REGISTRO_INCOHERENTE: {
-    label: 'Registro incoherente: salida sin entrada',
-    icon: LucideClock.icon,
-    cssClass: 'presence-inconsistent',
-    priority: 3
-  }
-};
-
-const modalityIndicators: Partial<Record<ReservationModality, ModalityIndicator>> = {
-  DIA_COMPLETO: {
-    label: 'Día completo',
-    icon: LucideSun.icon
-  },
-  MANANA: {
-    label: 'Mañana',
-    icon: LucideSunrise.icon
-  },
-  TARDE: {
-    label: 'Tarde',
-    icon: LucideSunset.icon
-  },
-  MEDIA_JORNADA: {
-    label: 'Media jornada (franja histórica desconocida)',
-    icon: null
-  }
-};
 
 /**
  * Consulta de solo lectura de reservas para recepción.
@@ -119,8 +63,8 @@ export class ItWorksComponent implements OnInit, OnDestroy {
   constructor(
     private readonly authService: AuthService,
     private readonly router: Router,
-    private readonly route: ActivatedRoute,
-    private readonly daycareOperationsService: DaycareOperationsService
+    private readonly daycareOperationsService: DaycareOperationsService,
+    private readonly navigationState: ReceptionNavigationStateService
   ) {}
 
   ngOnInit(): void {
@@ -143,10 +87,9 @@ export class ItWorksComponent implements OnInit, OnDestroy {
       )
     ).subscribe((result: ReservationLoadResult) => this.handleLoadResult(result)));
 
-    this.subscriptions.add(this.route.queryParamMap.subscribe((parameters) => {
-      this.selectedDate = parameters.get('date') ?? this.getTodayDateInCenterZone();
-      this.requestReservations(0);
-    }));
+    this.selectedDate = this.navigationState.getSelectedDate() ?? this.getTodayDateInCenterZone();
+    this.navigationState.setSelectedDate(this.selectedDate);
+    this.requestReservations(0);
   }
 
   canCreateGroomingAppointment(): boolean {
@@ -173,16 +116,8 @@ export class ItWorksComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const currentDate: string | null = this.route.snapshot.queryParamMap.get('date');
-    if (currentDate === this.selectedDate) {
-      this.requestReservations(0);
-      return;
-    }
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { date: this.selectedDate },
-      replaceUrl: true
-    });
+    this.navigationState.setSelectedDate(this.selectedDate);
+    this.requestReservations(0);
   }
 
   loadReservations(): void {
@@ -196,14 +131,7 @@ export class ItWorksComponent implements OnInit, OnDestroy {
   }
 
   statusLabel(status: ReceptionReservation['status']): string {
-    const labels: Record<ReceptionReservation['status'], string> = {
-      PENDIENTE: 'Pendiente',
-      CONFIRMADA: 'Confirmada',
-      EN_CURSO: 'En curso',
-      COMPLETADA: 'Completada',
-      CANCELADA: 'Cancelada'
-    };
-    return labels[status];
+    return getReservationStatusLabel(status);
   }
 
   modalityLabel(modality: ReceptionReservation['modality']): string {
@@ -211,17 +139,15 @@ export class ItWorksComponent implements OnInit, OnDestroy {
   }
 
   modalityIndicator(modality: ReservationModality): ModalityIndicator {
-    return modalityIndicators[modality] ?? { label: String(modality), icon: null };
+    return getModalityIndicator(modality);
   }
 
   presenceLabel(status: ReceptionPresenceStatus): string {
-    return presenceIndicators[status].label;
+    return getPresenceIndicator(status).label;
   }
 
   presenceIndicator(reservation: ReceptionReservation): PresenceIndicator | null {
-    return reservation.status === 'CANCELADA'
-      ? null
-      : presenceIndicators[reservation.presenceStatus];
+    return getPresenceIndicatorForReservation(reservation.status, reservation.presenceStatus);
   }
 
   dogPhotoUrl(dogId: number): string {
@@ -302,12 +228,14 @@ export class ItWorksComponent implements OnInit, OnDestroy {
     return reservations
       .map((reservation: ReceptionReservation, index: number) => ({ reservation, index }))
       .sort((left, right) => {
-        const leftPriority: number = left.reservation.status === 'CANCELADA'
-          ? 4
-          : presenceIndicators[left.reservation.presenceStatus].priority;
-        const rightPriority: number = right.reservation.status === 'CANCELADA'
-          ? 4
-          : presenceIndicators[right.reservation.presenceStatus].priority;
+        const leftPriority: number = getPresenceIndicatorForReservation(
+          left.reservation.status,
+          left.reservation.presenceStatus
+        )?.priority ?? 4;
+        const rightPriority: number = getPresenceIndicatorForReservation(
+          right.reservation.status,
+          right.reservation.presenceStatus
+        )?.priority ?? 4;
         return leftPriority - rightPriority || left.index - right.index;
       })
       .map(({ reservation }) => reservation);

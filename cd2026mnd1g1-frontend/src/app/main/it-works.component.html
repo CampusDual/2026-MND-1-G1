@@ -11,8 +11,7 @@
           <svg [lucideIcon]="refreshIcon" aria-hidden="true"></svg>
           <span>Actualizar</span>
         </button>
-        <a class="primary-action" [routerLink]="['/reservas/nueva']"
-           [queryParams]="{ date: selectedDate }">
+        <a class="primary-action" [routerLink]="['/reservas/nueva']">
           <svg [lucideIcon]="newReservationIcon" aria-hidden="true"></svg>
           <span>Nueva reserva</span>
         </a>
@@ -89,15 +88,16 @@
               <div class="reservation-footer">
                 <div class="reservation-actions">
                   @if (canRegisterArrival(reservation)) {
-                    <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id, 'entrada']"
-                       [queryParams]="{ date: selectedDate }">Registrar llegada</a>
+                    <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id, 'entrada']">
+                      Registrar llegada
+                    </a>
                   }
                   @if (canRegisterDeparture(reservation)) {
-                    <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id, 'salida']"
-                       [queryParams]="{ date: selectedDate }">Registrar salida</a>
+                    <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id, 'salida']">
+                      Registrar salida
+                    </a>
                   }
-                  <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id]"
-                     [queryParams]="{ date: selectedDate }">Ver detalle</a>
+                  <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id]">Ver detalle</a>
                 </div>
               </div>
             </div>

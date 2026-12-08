@@ -1,8 +1,9 @@
-import { ActivatedRoute, ParamMap, Router, convertToParamMap } from '@angular/router';
+import { Router } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
 import {
   ReceptionPresenceStatus,
   ReceptionReservation,
@@ -12,11 +13,11 @@ import { ItWorksComponent } from './it-works.component';
 
 describe('ItWorksComponent', () => {
   let fixture: ComponentFixture<ItWorksComponent>;
-  let routeParameters: Subject<ParamMap>;
   let daycareService: jasmine.SpyObj<DaycareOperationsService>;
+  let navigationState: ReceptionNavigationStateService;
 
   beforeEach(async () => {
-    routeParameters = new Subject<ParamMap>();
+    navigationState = new ReceptionNavigationStateService();
     daycareService = jasmine.createSpyObj<DaycareOperationsService>(
       'DaycareOperationsService',
       ['getReceptionReservations']
@@ -27,13 +28,7 @@ describe('ItWorksComponent', () => {
       providers: [
         { provide: AuthService, useValue: { logout: jasmine.createSpy('logout') } },
         { provide: DaycareOperationsService, useValue: daycareService },
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            queryParamMap: routeParameters.asObservable(),
-            snapshot: { queryParamMap: convertToParamMap({}) }
-          }
-        },
+        { provide: ReceptionNavigationStateService, useValue: navigationState },
         {
           provide: Router,
           useValue: {
@@ -52,8 +47,10 @@ describe('ItWorksComponent', () => {
     fixture = TestBed.createComponent(ItWorksComponent);
     fixture.detectChanges();
 
-    routeParameters.next(convertToParamMap({ date: '2026-11-17' }));
-    routeParameters.next(convertToParamMap({ date: '2026-11-18' }));
+    fixture.componentInstance.selectedDate = '2026-11-17';
+    fixture.componentInstance.onDateChanged();
+    fixture.componentInstance.selectedDate = '2026-11-18';
+    fixture.componentInstance.onDateChanged();
     oldResponse.next(pageWithDog('Fecha antigua'));
     currentResponse.next(pageWithDog('Fecha seleccionada'));
 
@@ -61,10 +58,10 @@ describe('ItWorksComponent', () => {
   });
 
   it('requests the selected date from the backend', () => {
+    navigationState.setSelectedDate('2026-11-19');
     daycareService.getReceptionReservations.and.returnValue(of(emptyPage()));
     fixture = TestBed.createComponent(ItWorksComponent);
     fixture.detectChanges();
-    routeParameters.next(convertToParamMap({ date: '2026-11-19' }));
 
     expect(daycareService.getReceptionReservations).toHaveBeenCalledWith('2026-11-19', 0, 50);
   });
@@ -76,7 +73,8 @@ describe('ItWorksComponent', () => {
       reservation(3, 'SALIDA_REGISTRADA'),
       reservation(4, 'REGISTRO_INCOHERENTE'),
       reservation(5, 'EN_EL_CENTRO', 'CANCELADA'),
-      reservation(6, 'SIN_ENTRADA_REGISTRADA')
+      reservation(6, 'SIN_ENTRADA_REGISTRADA'),
+      reservation(7, 'SIN_ENTRADA_REGISTRADA', 'PENDIENTE')
     ];
     daycareService.getReceptionReservations.and.returnValue(of({
       items,
@@ -85,12 +83,12 @@ describe('ItWorksComponent', () => {
       totalElements: items.length,
       totalPages: 1
     }));
+    navigationState.setSelectedDate('2026-11-20');
     fixture = TestBed.createComponent(ItWorksComponent);
     fixture.detectChanges();
-    routeParameters.next(convertToParamMap({ date: '2026-11-20' }));
 
     expect(fixture.componentInstance.reservations.map((item) => item.id))
-      .toEqual([1, 6, 2, 3, 4, 5]);
+      .toEqual([1, 6, 2, 3, 4, 5, 7]);
   });
 
   it('uses presence indicators for active reservations and keeps cancellation as reservation status', () => {
@@ -104,6 +102,8 @@ describe('ItWorksComponent', () => {
     expect(component.presenceIndicator(reservation(3, 'SALIDA_REGISTRADA'))?.cssClass)
       .toBe('presence-exited');
     expect(component.presenceIndicator(reservation(4, 'EN_EL_CENTRO', 'CANCELADA')))
+      .toBeNull();
+    expect(component.presenceIndicator(reservation(5, 'SIN_ENTRADA_REGISTRADA', 'PENDIENTE')))
       .toBeNull();
   });
 

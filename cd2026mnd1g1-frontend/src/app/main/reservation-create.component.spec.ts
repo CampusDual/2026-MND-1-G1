@@ -107,8 +107,7 @@ describe('ReservationCreateComponent', () => {
     });
 
     expect(router.navigate).toHaveBeenCalledWith(
-      ['/tablero-diario/reservas', 42],
-      { queryParams: { date: '2099-01-05' } }
+      ['/tablero-diario/reservas', 42]
     );
   });
 

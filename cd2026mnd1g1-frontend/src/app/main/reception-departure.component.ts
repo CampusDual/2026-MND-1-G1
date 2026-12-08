@@ -24,7 +24,6 @@ import {
 export class ReceptionDepartureComponent implements OnInit {
   departureData: ReceptionDepartureData | null = null;
   existingDeparture: ReceptionReservationDetail | null = null;
-  selectedDate: string = '';
   collectorType: 'TUTOR' | 'PERSONA_AUTORIZADA' = 'TUTOR';
   authorizedPersonId: number | null = null;
   observations: string = '';
@@ -42,7 +41,6 @@ export class ReceptionDepartureComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.selectedDate = this.route.snapshot.queryParamMap.get('date') ?? '';
     const reservationId: number = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isSafeInteger(reservationId) || reservationId <= 0) {
       this.isLoading = false;
@@ -115,12 +113,10 @@ export class ReceptionDepartureComponent implements OnInit {
 
   cancel(): void {
     if (this.departureData) {
-      this.router.navigate(['/tablero-diario/reservas', this.departureData.reservationId], {
-        queryParams: this.getDateQueryParams()
-      });
+      this.router.navigate(['/tablero-diario/reservas', this.departureData.reservationId]);
       return;
     }
-    this.router.navigate(['/tablero-diario'], { queryParams: this.getDateQueryParams() });
+    this.router.navigate(['/tablero-diario']);
   }
 
   submit(): void {
@@ -144,9 +140,7 @@ export class ReceptionDepartureComponent implements OnInit {
     this.errorMessage = '';
     this.noticeMessage = '';
     this.daycareOperationsService.registerReceptionDeparture(data.reservationId, request).subscribe({
-      next: () => this.router.navigate(['/tablero-diario/reservas', data.reservationId], {
-        queryParams: this.getDateQueryParams()
-      }),
+      next: () => this.router.navigate(['/tablero-diario/reservas', data.reservationId]),
       error: (error: HttpErrorResponse) => this.handleSubmitError(error, data.reservationId)
     });
   }
@@ -223,9 +217,7 @@ export class ReceptionDepartureComponent implements OnInit {
       next: (reservation: ReceptionReservationDetail) => {
         this.isSaving = false;
         if (reservation.presence.status === 'SALIDA_REGISTRADA') {
-          this.router.navigate(['/tablero-diario/reservas', reservationId], {
-            queryParams: this.getDateQueryParams()
-          });
+          this.router.navigate(['/tablero-diario/reservas', reservationId]);
           return;
         }
         this.errorMessage = 'No se pudo confirmar si la salida se guardó. Comprueba el estado antes de reintentar.';
@@ -241,10 +233,6 @@ export class ReceptionDepartureComponent implements OnInit {
   private confirmationText(data: ReceptionDepartureData): string {
     return `Confirmar la salida de ${data.dogName} y entregarlo a ${this.selectedCollectorName}?\n\n`
       + `Observaciones: ${this.observations.trim() || 'Ninguna'}`;
-  }
-
-  private getDateQueryParams(): Record<string, string> {
-    return this.selectedDate ? { date: this.selectedDate } : {};
   }
 
   private getTodayDateInCenterZone(): string {

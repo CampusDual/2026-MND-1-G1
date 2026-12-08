@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   Observable,
   Subject,
@@ -15,6 +15,7 @@ import {
 } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
 import {
   Dog,
   DogPage,
@@ -76,12 +77,12 @@ export class ReservationCreateComponent implements OnInit, OnDestroy {
   constructor(
     private readonly authService: AuthService,
     private readonly daycareOperationsService: DaycareOperationsService,
-    private readonly route: ActivatedRoute,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly navigationState: ReceptionNavigationStateService
   ) {}
 
   ngOnInit(): void {
-    const requestedDate: string | null = this.route.snapshot.queryParamMap.get('date');
+    const requestedDate: string | null = this.navigationState.getSelectedDate();
     this.selectedDate = requestedDate !== null && this.isAllowedDate(requestedDate)
       ? requestedDate
       : this.getNextOperationalDate();
@@ -133,6 +134,9 @@ export class ReservationCreateComponent implements OnInit, OnDestroy {
 
   onBookingCriteriaChanged(): void {
     this.bookingError = '';
+    if (this.isAllowedDate(this.selectedDate)) {
+      this.navigationState.setSelectedDate(this.selectedDate);
+    }
     this.requestAvailability();
   }
 
@@ -180,9 +184,8 @@ export class ReservationCreateComponent implements OnInit, OnDestroy {
     this.subscriptions.add(this.daycareOperationsService.createReceptionReservation(request).subscribe({
       next: (created) => {
         this.isSubmitting = false;
-        this.router.navigate(['/tablero-diario/reservas', created.id], {
-          queryParams: { date: created.date }
-        });
+        this.navigationState.setSelectedDate(created.date);
+        this.router.navigate(['/tablero-diario/reservas', created.id]);
       },
       error: (error: HttpErrorResponse) => {
         this.isSubmitting = false;
@@ -200,7 +203,10 @@ export class ReservationCreateComponent implements OnInit, OnDestroy {
   }
 
   cancel(): void {
-    this.router.navigate(['/tablero-diario'], { queryParams: { date: this.selectedDate } });
+    if (this.isAllowedDate(this.selectedDate)) {
+      this.navigationState.setSelectedDate(this.selectedDate);
+    }
+    this.router.navigate(['/tablero-diario']);
   }
 
   logout(): void {

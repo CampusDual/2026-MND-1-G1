@@ -19,7 +19,6 @@ import { ReceptionReservationDetail } from '../core/operational.models';
 })
 export class ReceptionArrivalComponent implements OnInit {
   reservation: ReceptionReservationDetail | null = null;
-  selectedDate: string = '';
   observations: string = '';
   isLoading: boolean = true;
   isSaving: boolean = false;
@@ -33,7 +32,6 @@ export class ReceptionArrivalComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.selectedDate = this.route.snapshot.queryParamMap.get('date') ?? '';
     const reservationId: number = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isSafeInteger(reservationId) || reservationId < 0) {
       this.isLoading = false;
@@ -81,12 +79,11 @@ export class ReceptionArrivalComponent implements OnInit {
   }
 
   cancel(): void {
-    const queryParams: Record<string, string> = this.getDateQueryParams();
     if (this.reservation) {
-      this.router.navigate(['/tablero-diario/reservas', this.reservation.id], { queryParams });
+      this.router.navigate(['/tablero-diario/reservas', this.reservation.id]);
       return;
     }
-    this.router.navigate(['/tablero-diario'], { queryParams });
+    this.router.navigate(['/tablero-diario']);
   }
 
   submit(): void {
@@ -102,9 +99,7 @@ export class ReceptionArrivalComponent implements OnInit {
     this.daycareOperationsService.registerReceptionArrival(this.reservation.id, {
       observations: this.observations.trim() || null
     }).subscribe({
-      next: () => this.router.navigate(['/tablero-diario/reservas', this.reservation?.id], {
-        queryParams: this.getDateQueryParams()
-      }),
+      next: () => this.router.navigate(['/tablero-diario/reservas', this.reservation?.id]),
       error: (error: HttpErrorResponse) => this.handleSubmitError(error)
     });
   }
@@ -172,10 +167,6 @@ export class ReceptionArrivalComponent implements OnInit {
         this.errorMessage = 'No se pudo confirmar si la llegada se guardó. Actualiza el detalle antes de reintentar.';
       }
     });
-  }
-
-  private getDateQueryParams(): Record<string, string> {
-    return this.selectedDate ? { date: this.selectedDate } : {};
   }
 
   private getTodayDateInCenterZone(): string {

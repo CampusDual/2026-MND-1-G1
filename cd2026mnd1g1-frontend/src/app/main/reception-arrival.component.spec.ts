@@ -57,8 +57,7 @@ describe('ReceptionArrivalComponent', () => {
       observations: 'Mochila y correa'
     });
     expect(router.navigate).toHaveBeenCalledWith(
-      ['/tablero-diario/reservas', 12],
-      { queryParams: { date: todayInMadrid() } }
+      ['/tablero-diario/reservas', 12]
     );
   });
 });

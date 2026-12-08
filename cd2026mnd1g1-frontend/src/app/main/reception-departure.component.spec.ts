@@ -76,8 +76,7 @@ describe('ReceptionDepartureComponent', () => {
       observations: 'Entrega confirmada'
     });
     expect(router.navigate).toHaveBeenCalledWith(
-      ['/tablero-diario/reservas', 12],
-      { queryParams: { date: '2026-11-19' } }
+      ['/tablero-diario/reservas', 12]
     );
   });
 });
