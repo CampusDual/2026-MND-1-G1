@@ -1,12 +1,14 @@
 <main class="client-tracking-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (isDetailRoute) {
-      <a class="back-link" routerLink="/guarderia-cliente/servicios-seguimiento">← Volver a servicios</a>
-      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
-      <h1>Detalle del servicio</h1>
+      <header class="app-page-heading"><div>
+        <a class="app-page-back-link app-detail-link" routerLink="/guarderia-cliente/servicios-seguimiento">← Volver a servicios</a>
+        <p class="app-page-eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p><h1 class="app-page-title">Detalle del servicio</h1>
+      </div></header>
     } @else {
-      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
-      <h1>Servicios confirmados y finalizados</h1>
+      <header class="app-page-heading"><div>
+        <p class="app-page-eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p><h1 class="app-page-title">Servicios confirmados y finalizados</h1>
+      </div></header>
     }
 
     @if (loading) {
@@ -20,7 +22,7 @@
     } @else if (errorMessage) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
       </section>
     } @else if (isDetailRoute && selectedService) {
       <article class="service-card detail-card">
@@ -49,7 +51,7 @@
                 <p><strong>Servicio:</strong> {{ service.serviceNames.join(', ') }}</p>
                 <p><strong>Modalidad:</strong> {{ locationLabel(service.location) }}</p>
                 <p><strong>Estado:</strong> {{ statusLabel(service.status) }}</p>
-                <a class="detail-link" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
+                <a class="app-detail-link" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
                   Ver detalle
                 </a>
               </article>
@@ -72,7 +74,7 @@
                 <p><strong>Servicio:</strong> {{ service.serviceNames.join(', ') }}</p>
                 <p><strong>Modalidad:</strong> {{ locationLabel(service.location) }}</p>
                 <p><strong>Estado:</strong> {{ statusLabel(service.status) }}</p>
-                <a class="detail-link" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
+                <a class="app-detail-link" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
                   Ver detalle
                 </a>
               </article>

@@ -1,7 +1,7 @@
 .client-notifications-page {
   min-height: 100vh;
-  background: #f5f7fb;
-  color: #233044;
+  background: var(--page-background, #f5f8fa);
+  color: var(--page-text, #19384a);
 }
 
 .topbar {
@@ -37,51 +37,20 @@
   color: #9aa6b7;
 }
 
-.nav-link,
-.back-link {
+.nav-link {
   color: #176a61;
   font-weight: 650;
   text-decoration: none;
-}
-
-.logout-button,
-.retry-button {
-  border: 0;
-  border-radius: 0.55rem;
-  padding: 0.65rem 0.9rem;
-  background: #e9edf4;
-  color: #263448;
-  cursor: pointer;
-  font: inherit;
-}
-
-.content {
-  width: min(100% - 2rem, 54rem);
-  margin: 0 auto;
-  padding: 2rem 0 4rem;
-}
-
-.eyebrow {
-  margin: 1.25rem 0 0.4rem;
-  color: #66748a;
-  font-size: 0.75rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-}
-
-h1 {
-  margin: 0 0 1.5rem;
-  font-size: clamp(1.7rem, 4vw, 2.4rem);
 }
 
 .state-card,
 .empty-state,
 .notice-detail,
 .notice-card {
-  border: 1px solid #e1e7ef;
-  border-radius: 1rem;
+  border: 1px solid var(--page-border);
+  border-radius: var(--page-card-radius);
   padding: 1.25rem;
-  background: #fff;
+  background: var(--page-surface);
 }
 
 .state-card.error {
@@ -90,7 +59,7 @@ h1 {
 }
 
 .empty-state p {
-  color: #637187;
+  color: var(--page-secondary-text);
 }
 
 .notice-list {
@@ -130,7 +99,7 @@ h1 {
 .notice-card time,
 .read-state,
 .notice-date {
-  color: #6a778b;
+  color: var(--page-secondary-text);
   font-size: 0.9rem;
 }
 
@@ -164,7 +133,7 @@ dl div {
 }
 
 dt {
-  color: #68758a;
+  color: var(--page-secondary-text);
 }
 
 dd {
@@ -175,23 +144,13 @@ dd {
 .appointment-details {
   margin: 1.5rem 0;
   padding: 1rem;
-  border-radius: 0.75rem;
-  background: #f5f7fb;
+  border-radius: var(--page-card-radius);
+  background: var(--page-background);
 }
 
 .appointment-details h2 {
   margin-top: 0;
   font-size: 1.1rem;
-}
-
-.primary-link {
-  display: inline-flex;
-  padding: 0.75rem 1rem;
-  border-radius: 0.6rem;
-  background: #176a61;
-  color: #fff;
-  font-weight: 700;
-  text-decoration: none;
 }
 
 @media (max-width: 600px) {

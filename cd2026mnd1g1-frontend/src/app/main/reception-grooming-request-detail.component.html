@@ -1,6 +1,6 @@
 <main class="detail-page">
-  <section class="content">
-    <button class="back-button" type="button" (click)="backToList()">← Volver a solicitudes</button>
+  <section class="app-page-content">
+    <button class="app-detail-link app-page-back-link" type="button" (click)="backToList()">← Volver a solicitudes</button>
     @if (isLoading) {
       <div class="state-card" role="status">Cargando el detalle de la solicitud...</div>
     } @else if (hasAccessError) {
@@ -8,12 +8,11 @@
     } @else if (errorMessage) {
       <div class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="loadRequest()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="loadRequest()">Reintentar</button>
       </div>
     } @else {
       @if (request; as item) {
-      <p class="eyebrow">SOLICITUD DE PELUQUERÍA</p>
-      <h1>Solicitud #{{ item.id }}</h1>
+      <header class="app-page-heading"><div><p class="app-page-eyebrow">SOLICITUD DE PELUQUERÍA</p><h1 class="app-page-title">Solicitud #{{ item.id }}</h1></div></header>
       <p class="date">{{ formatDate(item.requestedDate, item.requestedTime) }}</p>
 
       @if (successMessage) {
@@ -61,11 +60,11 @@
       @if (item.status === 'SOLICITADA') {
         <section class="decision-actions" aria-label="Decidir solicitud">
           @if (item.origin === 'B2B') {
-            <button class="confirm-button" type="button" (click)="startAppointmentCreation()">
+            <button class="app-primary-action" type="button" (click)="startAppointmentCreation()">
               Aceptar y crear cita
             </button>
           } @else {
-            <button class="confirm-button" type="button" [disabled]="isSubmitting"
+            <button class="app-primary-action" type="button" [disabled]="isSubmitting"
                     (click)="askForDecision('CONFIRMAR')">Confirmar</button>
           }
           <button class="reject-button" type="button" [disabled]="isSubmitting"
@@ -82,10 +81,10 @@
             Esta decisión no se podrá repetir.
           </p>
           <div class="decision-buttons">
-            <button class="secondary-button" type="button" [disabled]="isSubmitting" (click)="cancelDecision()">
+            <button class="app-secondary-action" type="button" [disabled]="isSubmitting" (click)="cancelDecision()">
               Volver
             </button>
-            <button class="confirm-button" type="button" [disabled]="isSubmitting" (click)="applyDecision()">
+            <button class="app-primary-action" type="button" [disabled]="isSubmitting" (click)="applyDecision()">
               {{ isSubmitting ? 'Guardando...' : 'Sí, ' + (pendingAction === 'CONFIRMAR' ? 'confirmar' : 'rechazar') }}
             </button>
           </div>

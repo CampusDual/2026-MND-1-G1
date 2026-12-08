@@ -1,7 +1,7 @@
 .manager-capacity-page {
   min-height: 100vh;
-  color: #23332d;
-  background: #f5f7f5;
+  color: var(--page-text, #19384a);
+  background: var(--page-background, #f5f8fa);
 }
 
 .topbar {
@@ -38,42 +38,11 @@
   color: #718078;
 }
 
-.back-link,
-.text-button {
+.back-link {
   color: #28785b;
   font-weight: 600;
 }
 
-.logout-button,
-.refresh-button,
-.confirm-button {
-  padding: .65rem .9rem;
-  border: 0;
-  border-radius: .6rem;
-  color: #fff;
-  background: #28785b;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-}
-
-.logout-button {
-  color: #41534a;
-  background: #edf2ee;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: .6;
-}
-
-.page-content {
-  width: min(1120px, calc(100% - 2rem));
-  margin: 0 auto;
-  padding: 2rem 0 4rem;
-}
-
-.page-heading,
 .section-heading,
 .capacity-row {
   display: flex;
@@ -82,16 +51,8 @@ button:disabled {
   gap: 1rem;
 }
 
-.page-heading {
-  margin-bottom: 1.5rem;
-}
-
 .eyebrow {
-  margin: 0 0 .35rem;
-  color: #58806d;
-  font-size: .75rem;
-  font-weight: 700;
-  letter-spacing: .12em;
+  margin: 0 0 .45rem;
 }
 
 h1,
@@ -101,26 +62,15 @@ p {
   margin-top: 0;
 }
 
-h1 {
-  margin-bottom: .4rem;
-  font-size: clamp(1.7rem, 4vw, 2.4rem);
-}
-
-.subtitle {
-  margin-bottom: 0;
-  color: #66756d;
-}
-
 .panel,
 .loading-card,
 .notice,
 .confirmation-card {
   margin-top: 1.25rem;
   padding: clamp(1rem, 3vw, 1.5rem);
-  border: 1px solid #e0e8e2;
-  border-radius: .9rem;
-  background: #fff;
-  box-shadow: 0 8px 24px rgb(34 65 48 / 5%);
+  border: 1px solid var(--page-border);
+  border-radius: var(--page-card-radius);
+  background: var(--page-surface);
 }
 
 .panel h2 {
@@ -133,6 +83,10 @@ h1 {
   display: flex;
   align-items: center;
   gap: .65rem;
+}
+
+.capacity-editor .app-form-label {
+  margin: 0;
 }
 
 .date-filter input,
@@ -200,17 +154,9 @@ td small {
   flex-wrap: wrap;
 }
 
-.text-button {
-  padding: .5rem;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-}
-
 .confirmation-card {
-  border-color: #bed5c5;
-  background: #f5faf6;
+  border-color: var(--action-soft-border);
+  background: var(--action-soft-background);
 }
 
 .notice-error {
@@ -227,7 +173,6 @@ td small {
 
 @media (max-width: 700px) {
   .topbar,
-  .page-heading,
   .section-heading,
   .capacity-row {
     align-items: flex-start;

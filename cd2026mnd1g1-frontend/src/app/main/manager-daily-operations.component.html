@@ -1,12 +1,12 @@
 <main class="manager-operations-page">
-  <section class="page-content">
-    <div class="page-heading">
+  <section class="app-page-content">
+    <div class="app-page-heading">
       <div>
-        <p class="eyebrow">GERENCIA</p>
-        <h1>Agendas y servicios del día</h1>
-        <p class="subtitle">Consulta la carga de trabajo del centro. Esta pantalla es de solo lectura.</p>
+        <p class="app-page-eyebrow">GERENCIA</p>
+        <h1 class="app-page-title">Agendas y servicios del día</h1>
+        <p class="app-page-subtitle">Consulta la carga de trabajo del centro. Esta pantalla es de solo lectura.</p>
       </div>
-      <button type="button" [disabled]="isLoading" (click)="loadDashboard()">Actualizar</button>
+      <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="loadDashboard()">Actualizar</button>
     </div>
 
     @if (hasAccessError) {
@@ -20,22 +20,22 @@
       @if (errorMessage) {
         <div class="notice notice-error" role="alert">
           <p>{{ errorMessage }}</p>
-          <button type="button" (click)="loadDashboard()">Reintentar</button>
+          <button class="app-secondary-action" type="button" (click)="loadDashboard()">Reintentar</button>
         </div>
       }
 
       <section class="panel filters" aria-label="Filtros de consulta">
-        <label>Fecha
+        <label class="app-form-label">Fecha
           <input type="date" name="selectedDate" [(ngModel)]="selectedDate" (change)="onDateChanged()">
         </label>
-        <label>Rol
+        <label class="app-form-label">Rol
           <select name="selectedRole" [(ngModel)]="selectedRole" (ngModelChange)="onRoleChanged()">
             <option value="">Todo el personal</option>
             <option value="CUIDADOR">Cuidadores</option>
             <option value="PELUQUERO">Peluqueros</option>
           </select>
         </label>
-        <label>Profesional
+        <label class="app-form-label">Profesional
           <select name="professional" [ngModel]="selectedProfessionalId"
                   (ngModelChange)="onProfessionalChanged($event)">
             <option [ngValue]="null">Selecciona un profesional</option>
@@ -50,10 +50,10 @@
         <section class="panel" aria-labelledby="detail-heading">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">DETALLE</p>
+              <p class="app-page-eyebrow">DETALLE</p>
               <h2 id="detail-heading">{{ detailType === 'daycare' ? 'Servicio de guardería' : 'Servicio de peluquería' }}</h2>
             </div>
-            <button type="button" class="secondary" (click)="closeDetail()">Volver</button>
+            <button type="button" class="app-secondary-action" (click)="closeDetail()">Volver</button>
           </div>
           @if (isDetailLoading) {
             <p role="status">Cargando detalle...</p>
@@ -107,7 +107,7 @@
         <div class="panel" role="region" aria-labelledby="agenda-heading">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">AGENDA</p>
+              <p class="app-page-eyebrow">AGENDA</p>
               <h2 id="agenda-heading">Agenda del profesional</h2>
             </div>
           </div>
@@ -143,7 +143,7 @@
                           <td>{{ reservationStatusLabel(service.status) }}</td>
                           <td>{{ service.modality }}</td>
                           <td>{{ service.arrivalAt ?? 'Pendiente' }} / {{ service.departureAt ?? 'Pendiente' }}</td>
-                          <td><button type="button" class="secondary" (click)="openDaycareDetail(service)">Ver detalle</button></td>
+                          <td><button type="button" class="app-secondary-action" (click)="openDaycareDetail(service)">Ver detalle</button></td>
                         </tr>
                       }
                     </tbody>
@@ -165,7 +165,7 @@
                           <td>{{ service.serviceNames.join(', ') }}</td><td>{{ service.location ?? 'Sin indicar' }}</td>
                           <td>{{ appointmentStatusLabel(service.status) }}</td>
                           <td>{{ service.origin === 'GUARDERIA_INTERNA' ? 'Interna' : 'B2B' }}</td>
-                          <td><button type="button" class="secondary" (click)="openGroomingDetail(service)">Ver detalle</button></td>
+                          <td><button type="button" class="app-secondary-action" (click)="openGroomingDetail(service)">Ver detalle</button></td>
                         </tr>
                       }
                     </tbody>
@@ -191,7 +191,7 @@
 
         <section class="panel" aria-labelledby="services-heading">
           <div class="section-heading">
-            <div><p class="eyebrow">OPERACIÓN</p><h2 id="services-heading">Servicios del día</h2></div>
+            <div><p class="app-page-eyebrow">OPERACIÓN</p><h2 id="services-heading">Servicios del día</h2></div>
           </div>
           @if (dayServices; as services) {
             <h3>Guardería</h3>
@@ -208,7 +208,7 @@
                         <td>{{ service.caregiverName ?? 'Sin asignar' }}</td>
                         <td>{{ reservationStatusLabel(service.status) }}</td>
                         <td>{{ service.arrivalAt ?? 'Pendiente' }} / {{ service.departureAt ?? 'Pendiente' }}</td>
-                        <td><button type="button" class="secondary" (click)="openDaycareDetail(service)">Ver detalle</button></td>
+                        <td><button type="button" class="app-secondary-action" (click)="openDaycareDetail(service)">Ver detalle</button></td>
                       </tr>
                     }
                   </tbody>
@@ -230,7 +230,7 @@
                         <td>{{ service.serviceNames.join(', ') }}</td><td>{{ service.location ?? 'Sin indicar' }}</td>
                         <td>{{ appointmentStatusLabel(service.status) }}</td>
                         <td>{{ service.origin === 'GUARDERIA_INTERNA' ? 'Interna' : 'B2B' }}</td>
-                        <td><button type="button" class="secondary" (click)="openGroomingDetail(service)">Ver detalle</button></td>
+                        <td><button type="button" class="app-secondary-action" (click)="openGroomingDetail(service)">Ver detalle</button></td>
                       </tr>
                     }
                   </tbody>

@@ -1,12 +1,20 @@
 <main class="client-notifications-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (isDetailRoute) {
-      <a class="back-link" routerLink="/guarderia-cliente/notificaciones">← Volver a avisos</a>
-      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
-      <h1>Detalle del aviso</h1>
+      <header class="app-page-heading">
+        <div>
+          <a class="app-page-back-link app-detail-link" routerLink="/guarderia-cliente/notificaciones">← Volver a avisos</a>
+          <p class="app-page-eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+          <h1 class="app-page-title">Detalle del aviso</h1>
+        </div>
+      </header>
     } @else {
-      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
-      <h1>Avisos</h1>
+      <header class="app-page-heading">
+        <div>
+          <p class="app-page-eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+          <h1 class="app-page-title">Avisos</h1>
+        </div>
+      </header>
     }
 
     @if (loading) {
@@ -18,7 +26,7 @@
     } @else if (errorMessage) {
       <div class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="retry-button" type="button" (click)="retry()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
       </div>
     } @else if (isDetailRoute && notification) {
       <article class="notice-detail" [class.confirmation]="notification.type === 'CONFIRMACION'"
@@ -45,7 +53,7 @@
             }
           </section>
         }
-        <a class="primary-link" [routerLink]="['/mis-solicitudes', notification.requestId]">
+        <a class="app-detail-link" [routerLink]="['/mis-solicitudes', notification.requestId]">
           Ver detalle de la solicitud
         </a>
       </article>

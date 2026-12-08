@@ -1,4 +1,4 @@
-:host{display:block;min-height:100vh;color:#19384a;background:#f5f8fa}
+:host{display:block;min-height:100vh;color:var(--page-text, #19384a);background:var(--page-background, #f5f8fa)}
 .topbar{min-height:68px;display:flex;align-items:center;gap:1.2rem;padding:0 5%;background:#fff;border-bottom:1px solid #e5edef}
 .brand{display:flex;align-items:center;gap:.6rem;margin-right:auto;color:#153449;font-weight:700;text-decoration:none}
 .brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#fff;background:#159b8a;font-size:1.2rem}
@@ -7,7 +7,6 @@
 .content{width:min(850px,92%);margin:auto;padding:2rem 0 4rem}
 .back-button{margin-bottom:1.4rem;color:#167d72}
 .eyebrow{margin:0 0 .4rem;color:#168d80;font-size:.7rem;font-weight:800;letter-spacing:.12em}
-h1{margin:0 0 1.2rem;font-size:2rem}
 .state-card,.profile-card{padding:1rem 1.2rem;border:1px solid #e4ecef;border-radius:12px;background:#fff}
 .state-card{margin:.8rem 0;color:#657987}.state-card.error{color:#9e3f36;background:#fff0ed}
 .state-card h2{margin:.1rem 0 .4rem;font-size:1.1rem}.state-card p{margin:.3rem 0 .8rem}
@@ -15,7 +14,7 @@ h1{margin:0 0 1.2rem;font-size:2rem}
 .profile-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
 .profile-card h2{margin:.1rem 0 1rem;font-size:1.1rem}
 .profile-card dl{margin:0}
-.profile-card dt{margin-top:.8rem;color:#758794;font-size:.78rem}
+.profile-card dt{margin-top:.8rem;color:#55646F;font-size:.78rem}
 .profile-card dd{margin:.25rem 0 0;font-weight:600}
 .profile-card .multiline{white-space:pre-wrap}
 .profile-card .empty-value{color:#7b8990;font-style:italic;font-weight:400}

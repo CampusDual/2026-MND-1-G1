@@ -1,12 +1,11 @@
 <main class="departure-page">
-  <section class="content">
-    <button class="back-button" type="button" (click)="cancel()">← Volver al detalle</button>
+  <section class="app-page-content">
+    <button class="app-detail-link app-page-back-link" type="button" (click)="cancel()">← Volver al detalle</button>
     @if (isLoading) {
       <div class="state-card" role="status">Cargando los datos de salida...</div>
     } @else {
       @if (departureData; as data) {
-      <p class="eyebrow">ENTREGA EN RECEPCIÓN</p>
-      <h1>Registrar salida de {{ data.dogName }}</h1>
+      <header class="app-page-heading"><div><p class="app-page-eyebrow">ENTREGA EN RECEPCIÓN</p><h1 class="app-page-title">Registrar salida de {{ data.dogName }}</h1></div></header>
       <p class="date">{{ formatDate(data.date) }} · {{ modalityLabel(data.modality) }}</p>
 
       @if (noticeMessage) {
@@ -29,7 +28,7 @@
               <p><strong>Entregado a:</strong> {{ reservation.presence.collectorName }}</p>
             }
           }
-          <a class="detail-link" [routerLink]="['/tablero-diario/reservas', data.reservationId]"
+          <a class="app-detail-link" [routerLink]="['/tablero-diario/reservas', data.reservationId]"
              [queryParams]="selectedDate ? { date: selectedDate } : {}">Ver detalle actualizado</a>
         </div>
       } @else if (data.reservationStatus !== 'EN_CURSO' || data.presenceStatus !== 'EN_EL_CENTRO' || !data.entryAt) {
@@ -96,8 +95,8 @@
                     maxlength="2000" rows="3"></textarea>
 
           <div class="actions">
-            <button type="button" class="secondary-button" [disabled]="isSaving" (click)="cancel()">Cancelar</button>
-            <button type="submit" class="primary-button"
+            <button type="button" class="app-secondary-action" [disabled]="isSaving" (click)="cancel()">Cancelar</button>
+            <button type="submit" class="app-primary-action"
                     [disabled]="isSaving || !canRegisterDeparture(data)">
               {{ isSaving ? 'Registrando salida...' : 'Confirmar entrega' }}
             </button>

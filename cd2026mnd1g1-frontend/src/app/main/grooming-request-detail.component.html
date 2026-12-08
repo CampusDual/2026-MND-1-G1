@@ -1,6 +1,6 @@
 <main class="detail-page">
-  <section class="content">
-    <button class="back-button" type="button" (click)="backToList()">
+  <section class="app-page-content">
+    <button class="app-detail-link app-page-back-link" type="button" (click)="backToList()">
       ← {{ hasAgendaContext ? 'Volver a agenda' : 'Volver a citas' }}
     </button>
     @if (isLoading) {
@@ -10,12 +10,13 @@
     } @else if (errorMessage) {
       <div class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="loadAppointment()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="loadAppointment()">Reintentar</button>
       </div>
     } @else {
       @if (appointment; as item) {
-        <p class="eyebrow">DETALLE DE PELUQUERÍA</p>
-        <h1>Cita #{{ item.id }}</h1>
+        <header class="app-page-heading"><div>
+          <p class="app-page-eyebrow">DETALLE DE PELUQUERÍA</p><h1 class="app-page-title">Cita #{{ item.id }}</h1>
+        </div></header>
         <p class="date">{{ formatDate(item.date, item.time) }}</p>
         @if (assignmentSuccess) {
           <section class="state-card success" role="status">
@@ -54,7 +55,7 @@
               <div class="state-card error" role="alert">
                 <p>{{ assignmentError }}</p>
                 @if (!isLoadingGroomers && groomers.length === 0) {
-                  <button class="secondary-button" type="button" (click)="retryGroomers()">Reintentar peluqueros</button>
+                  <button class="app-secondary-action" type="button" (click)="retryGroomers()">Reintentar peluqueros</button>
                 }
               </div>
             }
@@ -84,15 +85,15 @@
               <input id="assignment-time" name="time" type="time" [(ngModel)]="assignmentTime">
             </div>
             <div class="assignment-actions">
-              <button class="agenda-button" type="button"
+              <button class="app-secondary-action agenda-button" type="button"
                       [disabled]="isLoadingGroomers || isAssigning || selectedGroomerId === null"
                       (click)="openAgenda()">Consultar agenda</button>
-              <button class="primary-button" type="button"
+              <button class="app-primary-action" type="button"
                       [disabled]="isLoadingGroomers || isAssigning || groomers.length === 0"
                       (click)="confirmAssignment()">
                 {{ isAssigning ? 'Asignando...' : 'Confirmar asignación' }}
               </button>
-              <button class="secondary-button" type="button" [disabled]="isAssigning"
+              <button class="app-secondary-action" type="button" [disabled]="isAssigning"
                       (click)="cancelAssignment()">Volver sin asignar</button>
             </div>
           </section>
@@ -116,10 +117,10 @@
             </div>
             <div class="assignment-actions">
               @if (item.groomerId !== null) {
-                <button class="agenda-button" type="button" [disabled]="isRescheduling || isCancelling"
+                <button class="app-secondary-action agenda-button" type="button" [disabled]="isRescheduling || isCancelling"
                         (click)="openRescheduleAgenda()">Consultar agenda</button>
               }
-              <button class="primary-button" type="button" [disabled]="isRescheduling || isCancelling"
+              <button class="app-primary-action" type="button" [disabled]="isRescheduling || isCancelling"
                       (click)="confirmReschedule()">
                 {{ isRescheduling ? 'Reprogramando...' : 'Confirmar reprogramación' }}
               </button>
@@ -133,7 +134,7 @@
                       [(ngModel)]="cancellationReason"></textarea>
             <p>{{ cancellationReason.length }} / 2000 caracteres</p>
             <div class="assignment-actions">
-              <button class="primary-button" type="button" [disabled]="isCancelling || isRescheduling"
+              <button class="app-primary-action" type="button" [disabled]="isCancelling || isRescheduling"
                       (click)="confirmCancellation()">
                 {{ isCancelling ? 'Cancelando...' : 'Confirmar cancelación' }}
               </button>

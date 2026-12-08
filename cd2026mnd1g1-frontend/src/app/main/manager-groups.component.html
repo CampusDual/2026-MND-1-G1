@@ -1,12 +1,12 @@
 <main class="manager-groups-page">
-  <section class="page-content">
-    <div class="page-heading">
+  <section class="app-page-content">
+    <div class="app-page-heading">
       <div>
-        <p class="eyebrow">GERENCIA</p>
+        <p class="app-page-eyebrow">GERENCIA</p>
         <h1>Turnos y grupos</h1>
-        <p class="subtitle">Organiza grupos y cuidadores, y protege las actividades comunes del centro.</p>
+        <p class="app-page-subtitle">Organiza grupos y cuidadores, y protege las actividades comunes del centro.</p>
       </div>
-      <button class="refresh-button" type="button" [disabled]="isLoading" (click)="loadDashboard()">
+      <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="loadDashboard()">
         Actualizar
       </button>
     </div>
@@ -22,7 +22,7 @@
       @if (errorMessage) {
         <div class="notice notice-error" role="alert">
           <p>{{ errorMessage }}</p>
-          <button class="refresh-button" type="button" (click)="loadDashboard()">Reintentar</button>
+          <button class="app-secondary-action" type="button" (click)="loadDashboard()">Reintentar</button>
         </div>
       }
       @if (successMessage) {
@@ -32,11 +32,11 @@
       <section class="panel" aria-labelledby="groups-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">ORGANIZACIÓN SEMANAL</p>
+            <p class="app-page-eyebrow">ORGANIZACIÓN SEMANAL</p>
             <h2 id="groups-heading">Grupos</h2>
-            <p class="subtitle">El aforo configurado aquí es propio de cada grupo.</p>
+            <p class="app-page-subtitle">El aforo configurado aquí es propio de cada grupo.</p>
           </div>
-          <button class="refresh-button" type="button" (click)="beginCreateGroup()">Crear grupo</button>
+          <button class="app-secondary-action" type="button" (click)="beginCreateGroup()">Crear grupo</button>
         </div>
 
         @if (groups.length === 0) {
@@ -52,8 +52,8 @@
                   </div>
                   @if (group.active) {
                     <div class="actions">
-                      <button type="button" (click)="beginEditGroup(group)">Editar</button>
-                      <button type="button" class="danger" [disabled]="isSaving" (click)="deactivateGroup(group)">
+                      <button type="button" class="app-secondary-action" (click)="beginEditGroup(group)">Editar</button>
+                      <button type="button" class="app-secondary-action danger" [disabled]="isSaving" (click)="deactivateGroup(group)">
                         Dar de baja
                       </button>
                     </div>
@@ -65,7 +65,7 @@
                   <div><dt>Aforo</dt><dd>{{ group.capacityMax }}</dd></div>
                   <div><dt>Sala</dt><dd>{{ group.room ?? 'Sin indicar' }}</dd></div>
                 </dl>
-                <label class="field-label" [for]="'caregiver-' + group.groupId">Cuidador</label>
+                <label class="app-form-label field-label" [for]="'caregiver-' + group.groupId">Cuidador</label>
                 @if (group.active) {
                   <div class="assign-row">
                     <select [id]="'caregiver-' + group.groupId" [(ngModel)]="caregiverSelections[group.groupId]"
@@ -78,7 +78,7 @@
                         </option>
                       }
                     </select>
-                    <button type="button" [disabled]="isSaving"
+                    <button class="app-secondary-action" type="button" [disabled]="isSaving"
                             (click)="assignCaregiver(group)">Guardar asignación</button>
                   </div>
                 } @else {
@@ -97,19 +97,19 @@
           <form class="editor" (ngSubmit)="previewGroupSave()">
             <h3>{{ editingGroupId === null ? 'Nuevo grupo' : 'Editar grupo' }}</h3>
             <div class="form-grid">
-              <label>Nombre
+              <label class="app-form-label">Nombre
                 <input name="groupName" maxlength="120" required [(ngModel)]="groupForm.name">
               </label>
-              <label>Sala (opcional)
+              <label class="app-form-label">Sala (opcional)
                 <input name="groupRoom" maxlength="120" [(ngModel)]="groupForm.room">
               </label>
-              <label>Turno
+              <label class="app-form-label">Turno
                 <select name="groupShift" required [(ngModel)]="groupForm.shift">
                   <option value="MANANA">Mañana</option>
                   <option value="TARDE">Tarde</option>
                 </select>
               </label>
-              <label>Aforo máximo
+              <label class="app-form-label">Aforo máximo
                 <input name="groupCapacity" type="number" min="1" step="1" required [(ngModel)]="groupForm.capacityMax">
               </label>
             </div>
@@ -124,8 +124,8 @@
               }
             </fieldset>
             <div class="actions">
-              <button type="submit" [disabled]="isSaving">Revisar cambios</button>
-              <button type="button" class="secondary" (click)="cancelGroupEdit()">Cancelar</button>
+              <button class="app-primary-action" type="submit" [disabled]="isSaving">Revisar cambios</button>
+              <button type="button" class="app-secondary-action" (click)="cancelGroupEdit()">Cancelar</button>
             </div>
           </form>
         }
@@ -134,8 +134,8 @@
           <div class="confirmation" role="status">
             <p>Confirma la configuración: <strong>{{ pendingGroupSave.summary }}</strong>.</p>
             <div class="actions">
-              <button type="button" [disabled]="isSaving" (click)="confirmGroupSave()">Confirmar</button>
-              <button type="button" class="secondary" (click)="pendingGroupSave = null">Volver</button>
+              <button class="app-primary-action" type="button" [disabled]="isSaving" (click)="confirmGroupSave()">Confirmar</button>
+              <button type="button" class="app-secondary-action" (click)="pendingGroupSave = null">Volver</button>
             </div>
           </div>
         }
@@ -144,11 +144,11 @@
       <section class="panel" aria-labelledby="blocked-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">ACTIVIDADES COMUNES</p>
+            <p class="app-page-eyebrow">ACTIVIDADES COMUNES</p>
             <h2 id="blocked-heading">Franjas bloqueadas</h2>
-            <p class="subtitle">Las citas de peluquería no podrán asignarse en estos intervalos.</p>
+            <p class="app-page-subtitle">Las citas de peluquería no podrán asignarse en estos intervalos.</p>
           </div>
-          <button class="refresh-button" type="button" (click)="beginCreateBlockedActivity()">Añadir franja</button>
+          <button class="app-secondary-action" type="button" (click)="beginCreateBlockedActivity()">Añadir franja</button>
         </div>
 
         @if (blockedActivities.length === 0) {
@@ -162,8 +162,8 @@
                   <p>{{ daysLabel(slot.daysOfWeek) }} · {{ slot.startTime }}–{{ slot.endTime }}</p>
                 </div>
                 <div class="actions">
-                  <button type="button" (click)="beginEditBlockedActivity(slot)">Editar</button>
-                  <button type="button" class="danger" [disabled]="isSaving"
+                  <button type="button" class="app-secondary-action" (click)="beginEditBlockedActivity(slot)">Editar</button>
+                  <button type="button" class="app-secondary-action danger" [disabled]="isSaving"
                           (click)="deactivateBlockedActivity(slot)">Eliminar</button>
                 </div>
               </article>
@@ -185,19 +185,19 @@
               }
             </fieldset>
             <div class="form-grid">
-              <label>Hora de inicio
+              <label class="app-form-label">Hora de inicio
                 <input name="blockedStart" type="time" required [(ngModel)]="blockedForm.startTime">
               </label>
-              <label>Hora de fin
+              <label class="app-form-label">Hora de fin
                 <input name="blockedEnd" type="time" required [(ngModel)]="blockedForm.endTime">
               </label>
-              <label class="wide-field">Motivo
+              <label class="app-form-label wide-field">Motivo
                 <input name="blockedReason" maxlength="300" required [(ngModel)]="blockedForm.reason">
               </label>
             </div>
             <div class="actions">
-              <button type="submit" [disabled]="isSaving">Revisar cambios</button>
-              <button type="button" class="secondary" (click)="cancelBlockedEdit()">Cancelar</button>
+              <button class="app-primary-action" type="submit" [disabled]="isSaving">Revisar cambios</button>
+              <button type="button" class="app-secondary-action" (click)="cancelBlockedEdit()">Cancelar</button>
             </div>
           </form>
         }
@@ -206,8 +206,8 @@
           <div class="confirmation" role="status">
             <p>Confirma la franja: <strong>{{ pendingBlockedSave.summary }}</strong>.</p>
             <div class="actions">
-              <button type="button" [disabled]="isSaving" (click)="confirmBlockedSave()">Confirmar</button>
-              <button type="button" class="secondary" (click)="pendingBlockedSave = null">Volver</button>
+              <button class="app-primary-action" type="button" [disabled]="isSaving" (click)="confirmBlockedSave()">Confirmar</button>
+              <button type="button" class="app-secondary-action" (click)="pendingBlockedSave = null">Volver</button>
             </div>
           </div>
         }

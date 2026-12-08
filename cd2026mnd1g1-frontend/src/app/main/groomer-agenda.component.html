@@ -1,9 +1,13 @@
 <main class="agenda-page">
-  <section class="content">
-    <button class="back-button" type="button" (click)="returnToSource()">← Volver al flujo</button>
-    <p class="eyebrow">PELUQUERÍA · CONSULTA</p>
-    <h1>Agenda de peluqueros</h1>
-    <p class="subtitle">Consulta las citas ya asignadas. Esta vista no calcula huecos libres ni modifica citas.</p>
+  <section class="app-page-content">
+    <button class="app-detail-link app-page-back-link" type="button" (click)="returnToSource()">← Volver al flujo</button>
+    <header class="app-page-heading">
+      <div>
+        <p class="app-page-eyebrow">PELUQUERÍA · CONSULTA</p>
+        <h1 class="app-page-title">Agenda de peluqueros</h1>
+        <p class="app-page-subtitle">Consulta las citas ya asignadas. Esta vista no calcula huecos libres ni modifica citas.</p>
+      </div>
+    </header>
 
     @if (hasAccessError) {
       <section class="state-card error" role="alert">
@@ -12,7 +16,7 @@
       </section>
     } @else {
       <section class="filters" aria-label="Seleccionar agenda">
-        <label for="groomer-id">Peluquero</label>
+        <label class="app-form-label" for="groomer-id">Peluquero</label>
         @if (isLoadingGroomers) {
           <p role="status">Cargando peluqueros...</p>
         } @else if (groomers.length === 0) {
@@ -25,9 +29,9 @@
             }
           </select>
         }
-        <label for="agenda-date">Día</label>
+        <label class="app-form-label" for="agenda-date">Día</label>
         <input id="agenda-date" name="agendaDate" type="date" [(ngModel)]="date">
-        <button class="primary-button" type="button"
+        <button class="app-primary-action" type="button"
                 [disabled]="isLoadingGroomers || isLoadingAgenda || groomers.length === 0"
                 (click)="loadAgenda()">Consultar</button>
       </section>
@@ -35,7 +39,7 @@
       @if (errorMessage) {
         <section class="state-card error" role="alert">
           <p>{{ errorMessage }}</p>
-          <button class="secondary-button" type="button"
+          <button class="app-secondary-action" type="button"
                   (click)="groomers.length === 0 ? retryGroomers() : loadAgenda()">Reintentar</button>
         </section>
       } @else if (isLoadingAgenda) {
@@ -74,7 +78,7 @@
                     <div><dt>Modalidad / lugar</dt><dd>{{ locationLabel(appointment.location) }}</dd></div>
                     <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(appointment.status) }}</span></dd></div>
                   </dl>
-                  <button class="detail-link" type="button" (click)="openAppointment(appointment)">
+                  <button class="app-detail-link" type="button" (click)="openAppointment(appointment)">
                     Ver detalle <span aria-hidden="true">→</span>
                   </button>
                 </article>

@@ -1,4 +1,4 @@
-:host{display:block;min-height:100vh;color:#19384a;background:#f5f8fa}
+:host{display:block;min-height:100vh;color:var(--page-text, #19384a);background:var(--page-background, #f5f8fa)}
 .topbar{min-height:68px;display:flex;align-items:center;gap:1.2rem;padding:0 5%;background:#fff;border-bottom:1px solid #e5edef}
 .brand{display:flex;align-items:center;gap:.6rem;margin-right:auto;color:#153449;font-weight:700;text-decoration:none}
 .brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#fff;background:#159b8a}
@@ -9,12 +9,11 @@
 .content{width:min(760px,92%);margin:auto;padding:2rem 0 4rem}
 .back-link{display:inline-block;margin-bottom:1.2rem}
 .eyebrow{margin:0 0 .4rem;color:#168d80;font-size:.7rem;font-weight:800;letter-spacing:.12em}
-h1{margin:0 0 1.2rem}
 .detail-card,.state-card{margin:.8rem 0;padding:1.1rem 1.2rem;border:1px solid #e4ecef;border-radius:12px;background:#fff}
 .detail-card h2,.state-card h2{margin:.1rem 0 .7rem;font-size:1.05rem}
 .state-card.error{color:#9e3f36;background:#fff0ed}
 dl{display:grid;gap:.75rem;margin:.9rem 0 0}
-dt{color:#758794;font-size:.75rem}dd{margin:.2rem 0 0;font-weight:600;overflow-wrap:anywhere}
+dt{color:#55646F;font-size:.75rem}dd{margin:.2rem 0 0;font-weight:600;overflow-wrap:anywhere}
 .status-badge{display:inline-block;padding:.3rem .6rem;border-radius:999px;color:#735d16;background:#fff3cb;font-size:.75rem;font-weight:700}
 .status-confirmada,.status-completada{color:#176847;background:#dff4e8}
 .status-rechazada,.status-cancelada{color:#963e35;background:#ffebe8}

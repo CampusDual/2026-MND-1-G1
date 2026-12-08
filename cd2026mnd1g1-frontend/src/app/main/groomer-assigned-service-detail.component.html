@@ -1,8 +1,9 @@
 <main class="detail-page">
-  <section class="content">
-    <button class="back-button" type="button" (click)="returnToServices()">← Volver a mis servicios</button>
-    <p class="eyebrow">PELUQUERÍA · SERVICIO ASIGNADO</p>
-    <h1>Detalle del servicio</h1>
+  <section class="app-page-content">
+    <header class="app-page-heading"><div>
+      <button class="app-detail-link app-page-back-link" type="button" (click)="returnToServices()">← Volver a mis servicios</button>
+      <p class="app-page-eyebrow">PELUQUERÍA · SERVICIO ASIGNADO</p><h1 class="app-page-title">Detalle del servicio</h1>
+    </div></header>
 
     @if (loading) {
       <div class="state-card" role="status">Cargando detalle del servicio...</div>
@@ -10,7 +11,7 @@
       <section class="state-card error" role="alert">
         <h2>Servicio no accesible</h2>
         <p>El servicio no existe o no está asignado a tu cuenta.</p>
-        <button class="secondary-button" type="button" (click)="returnToServices()">Volver al listado</button>
+        <button class="app-secondary-action" type="button" (click)="returnToServices()">Volver al listado</button>
       </section>
     } @else if (hasAccessError) {
       <section class="state-card error" role="alert">
@@ -25,7 +26,7 @@
     } @else if (errorMessage) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
       </section>
     } @else {
       @if (service; as detail) {
@@ -91,7 +92,7 @@
                 </textarea>
                 <small>{{ observations.length }}/2000 caracteres</small>
               </label>
-              <button class="primary-button" type="button" (click)="beginCompletion()">
+              <button class="app-primary-action" type="button" (click)="beginCompletion()">
                 Revisar y finalizar servicio
               </button>
             } @else {
@@ -102,10 +103,10 @@
                 <p><strong>Fecha:</strong> {{ formatDate(detail.date) }} · {{ detail.time.slice(0, 5) }}</p>
                 <p><strong>Observaciones:</strong> {{ observations.trim() || 'Sin observaciones' }}</p>
                 <p><strong>Nuevo estado:</strong> Finalizada</p>
-                <button class="primary-button" type="button" [disabled]="completionInProgress" (click)="confirmCompletion()">
+                <button class="app-primary-action" type="button" [disabled]="completionInProgress" (click)="confirmCompletion()">
                   {{ completionInProgress ? 'Finalizando...' : 'Confirmar finalización' }}
                 </button>
-                <button class="secondary-button" type="button" [disabled]="completionInProgress" (click)="cancelCompletionReview()">
+                <button class="app-secondary-action" type="button" [disabled]="completionInProgress" (click)="cancelCompletionReview()">
                   Volver sin guardar
                 </button>
               </section>
@@ -114,10 +115,10 @@
             <p class="state-message" role="status">{{ stateMessage(detail.status) }}</p>
           }
         </article>
-        <button class="secondary-button return-button" type="button" (click)="returnToServices()">
+        <button class="app-secondary-action return-button" type="button" (click)="returnToServices()">
           Volver al listado
         </button>
-        <button class="secondary-button profile-button" type="button" (click)="openGroomingProfile()">
+        <button class="app-secondary-action profile-button" type="button" (click)="openGroomingProfile()">
           Ficha de pelaje y conducta
         </button>
       }

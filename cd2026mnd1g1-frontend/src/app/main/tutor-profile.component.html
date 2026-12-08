@@ -1,15 +1,15 @@
 <main class="tutor-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (loading) {
       <div class="state-card" role="status">Cargando tus datos...</div>
     } @else if (configurationMessage) {
       <div class="notice error" role="alert">{{ configurationMessage }}</div>
     } @else if (profile) {
-      <div class="heading">
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">TU PERFIL</p>
+          <p class="app-page-eyebrow">TU PERFIL</p>
           <h1>Mis datos</h1>
-          <p class="subtitle">Consulta y actualiza únicamente tus datos personales editables.</p>
+          <p class="app-page-subtitle">Consulta y actualiza únicamente tus datos personales editables.</p>
         </div>
       </div>
 
@@ -19,7 +19,7 @@
       @if (errorMessage) {
         <div class="notice error" role="alert">
           <p>{{ errorMessage }}</p>
-          <button type="button" class="secondary-button" (click)="retry()">Recargar perfil</button>
+          <button type="button" class="app-secondary-action" (click)="retry()">Recargar perfil</button>
         </div>
       }
 
@@ -27,13 +27,13 @@
         <fieldset [disabled]="isSaving">
           <section class="detail-card">
             <h2>Datos editables</h2>
-            <label for="profile-first-name">Nombre <span>*</span></label>
+            <label class="app-form-label" for="profile-first-name">Nombre <span>*</span></label>
             <input id="profile-first-name" name="firstName" maxlength="120" required [(ngModel)]="firstName">
 
-            <label for="profile-last-name">Apellidos <span>*</span></label>
+            <label class="app-form-label" for="profile-last-name">Apellidos <span>*</span></label>
             <input id="profile-last-name" name="lastName" maxlength="160" required [(ngModel)]="lastName">
 
-            <label for="profile-phone">Teléfono <span>*</span></label>
+            <label class="app-form-label" for="profile-phone">Teléfono <span>*</span></label>
             <input id="profile-phone" name="phone" maxlength="30" required [(ngModel)]="phone">
           </section>
 
@@ -47,8 +47,8 @@
           </section>
 
           <div class="form-actions">
-            <button type="button" class="secondary-button" (click)="cancel()">Volver sin guardar</button>
-            <button type="submit" class="primary-button" [disabled]="isSaving">
+            <button type="button" class="app-secondary-action" (click)="cancel()">Volver sin guardar</button>
+            <button type="submit" class="app-primary-action" [disabled]="isSaving">
               {{ isSaving ? 'Guardando...' : 'Guardar cambios' }}
             </button>
           </div>

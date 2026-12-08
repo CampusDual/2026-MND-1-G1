@@ -1,23 +1,25 @@
 <main class="appointments-page">
-  <section class="content">
-    <div class="page-heading">
+  <section class="app-page-content">
+    <div class="app-page-heading">
       <div>
-        <p class="eyebrow">PELUQUERÍA</p>
+        <p class="app-page-eyebrow">PELUQUERÍA</p>
         <h1>Citas de peluquería</h1>
-        <p class="subtitle">Consulta su origen, perro, servicios y horario programado.</p>
+        <p class="app-page-subtitle">Consulta su origen, perro, servicios y horario programado.</p>
       </div>
-      <button class="secondary-button" type="button" [disabled]="isLoading" (click)="loadAppointments()">
-        Actualizar
-      </button>
-      @if (canCreateAppointment()) {
-        <button class="secondary-button" type="button" [disabled]="isLoading"
-                (click)="showPendingAssignments()">Citas pendientes de asignación</button>
-        <a class="primary-button" routerLink="/citas-peluqueria/nueva">Crear cita de peluquería</a>
-      }
+      <div class="app-heading-actions">
+        <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="loadAppointments()">
+          Actualizar
+        </button>
+        @if (canCreateAppointment()) {
+          <button class="app-secondary-action" type="button" [disabled]="isLoading"
+                  (click)="showPendingAssignments()">Citas pendientes de asignación</button>
+          <a class="app-primary-action" routerLink="/citas-peluqueria/nueva">Crear cita de peluquería</a>
+        }
+      </div>
     </div>
 
     <section class="filters" aria-label="Filtros de citas">
-      <label>
+      <label class="app-form-label">
         Origen
         <select [(ngModel)]="origin">
           <option value="">Todos</option>
@@ -25,7 +27,7 @@
           <option value="B2B">B2B · Guardería cliente</option>
         </select>
       </label>
-      <label>
+      <label class="app-form-label">
         Estado
         <select [(ngModel)]="status">
           <option value="">Todos</option>
@@ -34,15 +36,15 @@
           }
         </select>
       </label>
-      <label>
+      <label class="app-form-label">
         Desde
         <input type="date" [(ngModel)]="fromDate">
       </label>
-      <label>
+      <label class="app-form-label">
         Hasta
         <input type="date" [(ngModel)]="toDate">
       </label>
-      <button class="primary-button" type="button" [disabled]="isLoading" (click)="applyFilters()">
+      <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="applyFilters()">
         Aplicar filtros
       </button>
     </section>
@@ -57,7 +59,7 @@
     } @else if (errorMessage) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="loadAppointments()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="loadAppointments()">Reintentar</button>
       </section>
     } @else if (totalElements === 0) {
       <section class="state-card empty-state">
@@ -94,7 +96,7 @@
               <div><dt>Duración</dt><dd>{{ appointment.durationMinutes }} min</dd></div>
               <div><dt>Lugar</dt><dd>{{ locationLabel(appointment.location) }}</dd></div>
             </dl>
-            <a class="detail-link" [routerLink]="['/citas-peluqueria', appointment.id]">
+            <a class="app-detail-link" [routerLink]="['/citas-peluqueria', appointment.id]">
               Ver detalle <span aria-hidden="true">→</span>
             </a>
           </article>
@@ -103,10 +105,10 @@
 
       @if (totalPages > 1) {
         <nav class="pagination" aria-label="Páginas de citas">
-          <button class="secondary-button" type="button" [disabled]="currentPage === 0"
+          <button class="app-secondary-action" type="button" [disabled]="currentPage === 0"
                   (click)="changePage(currentPage - 1)">Anterior</button>
           <span>Página {{ currentPage + 1 }} de {{ totalPages }}</span>
-          <button class="secondary-button" type="button" [disabled]="currentPage + 1 >= totalPages"
+          <button class="app-secondary-action" type="button" [disabled]="currentPage + 1 >= totalPages"
                   (click)="changePage(currentPage + 1)">Siguiente</button>
         </nav>
       }

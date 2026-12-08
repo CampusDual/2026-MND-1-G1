@@ -1,4 +1,4 @@
-:host{display:block;min-height:100vh;color:#19384a;background:#f5f8fa}
+:host{display:block;min-height:100vh;color:var(--page-text, #19384a);background:var(--page-background, #f5f8fa)}
 .topbar{min-height:68px;display:flex;align-items:center;gap:1.2rem;padding:0 5%;background:#fff;border-bottom:1px solid #e5edef}
 .brand{display:flex;align-items:center;gap:.6rem;margin-right:auto;color:#153449;font-weight:700;text-decoration:none}
 .brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#fff;background:#159b8a;font-size:1.2rem}
@@ -7,22 +7,21 @@
 .content{width:min(850px,92%);margin:auto;padding:2rem 0 4rem}
 .back-button{margin-bottom:1.4rem;color:#167d72}
 .eyebrow{margin:0 0 .4rem;color:#168d80;font-size:.7rem;font-weight:800;letter-spacing:.12em}
-h1{margin:0 0 1.2rem;font-size:2rem}
 .state-card,.service-card{padding:1rem 1.2rem;border:1px solid #e4ecef;border-radius:12px;background:#fff}
 .state-card{margin:.8rem 0;color:#657987}.state-card.error{color:#9e3f36;background:#fff0ed}
 .state-card h2{margin:.1rem 0 .4rem;font-size:1.1rem}.state-card p{margin:.3rem 0 .8rem}
 .service-card{padding:1.4rem}
 .service-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
-.service-heading h2{margin:0;font-size:1.4rem}.service-heading p{margin:.3rem 0;color:#758794}
+.service-heading h2{margin:0;font-size:1.4rem}.service-heading p{margin:.3rem 0;color:#55646F}
 .origin-badge,.status-badge{display:inline-block;padding:.28rem .55rem;border-radius:999px;color:#246858;background:#e6f5f0;font-size:.73rem;font-weight:700}
 .origin-badge.b2b{color:#76551f;background:#fff3d9}
 .service-card dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin:1.4rem 0 0}
-.service-card dt{color:#758794;font-size:.78rem}.service-card dd{margin:.3rem 0 0;font-weight:600;white-space:pre-wrap}
+.service-card dt{color:#55646F;font-size:.78rem}.service-card dd{margin:.3rem 0 0;font-weight:600;white-space:pre-wrap}
 .service-card .notes{grid-column:1/-1}
 .return-button{margin-top:1rem}
 .primary-button{padding:.7rem 1rem;border:1px solid #22786e;border-radius:8px;color:#fff;background:#22786e;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
 .observation-field{display:grid;gap:.45rem;margin:1.4rem 0;color:#526b78;font-size:.88rem;font-weight:700}
-.observation-field span,.observation-field small{color:#758794;font-weight:400}
+.observation-field span,.observation-field small{color:#55646F;font-weight:400}
 .observation-field textarea{width:100%;box-sizing:border-box;padding:.75rem;border:1px solid #dce6e9;border-radius:8px;color:#19384a;font:inherit;resize:vertical}
 .completion-record,.previous-observations,.confirmation-card{margin-top:1.3rem;padding:1rem;border:1px solid #e4ecef;border-radius:10px;background:#f8fbfb}
 .completion-record h3,.previous-observations h3,.confirmation-card h3{margin:.1rem 0 .7rem;font-size:1rem}

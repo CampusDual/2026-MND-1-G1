@@ -1,5 +1,5 @@
 <main class="dogs-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (hasAccessError) {
       <div class="notice error" role="alert">
         Esta sección es solo para recepción, administración y gerencia.
@@ -9,32 +9,32 @@
     } @else if (errorMessage && !isCreate && !dog) {
       <div class="notice error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
-        <button type="button" class="secondary-button" (click)="backToList()">Volver al listado</button>
+        <button type="button" class="app-secondary-action" (click)="retry()">Reintentar</button>
+        <button type="button" class="app-secondary-action" (click)="backToList()">Volver al listado</button>
       </div>
     } @else if (isList) {
-      <div class="heading">
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">FICHAS DE ANIMALES</p>
+          <p class="app-page-eyebrow">FICHAS DE ANIMALES</p>
           <h1>Perros</h1>
-          <p class="subtitle">Busca una ficha o registra un perro asociado a un tutor.</p>
+          <p class="app-page-subtitle">Busca una ficha o registra un perro asociado a un tutor.</p>
         </div>
-        <a class="primary-button" routerLink="/perros/nuevo">Nuevo perro</a>
+        <a class="app-primary-action" routerLink="/perros/nuevo">Nuevo perro</a>
       </div>
 
       @if (errorMessage) {
         <div class="notice error" role="alert">
           <p>{{ errorMessage }}</p>
-          <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
+          <button type="button" class="app-secondary-action" (click)="retry()">Reintentar</button>
         </div>
       }
 
       <form class="search-panel" (ngSubmit)="searchDogs()">
-        <label for="dog-search">Buscar por nombre del perro o del tutor</label>
+        <label class="app-form-label" for="dog-search">Buscar por nombre del perro o del tutor</label>
         <div class="search-row">
           <input id="dog-search" name="search" type="search" [(ngModel)]="search"
                  placeholder="Escribe para buscar">
-          <button type="submit" class="secondary-button">Buscar</button>
+          <button type="submit" class="app-primary-action">Buscar</button>
         </div>
       </form>
 
@@ -43,7 +43,7 @@
           <h2>{{ search ? 'No hay perros que coincidan' : 'Todavía no hay perros registrados' }}</h2>
           @if (!search) {
             <p>Registra un perro asociado a un tutor para consultar su ficha.</p>
-            <a class="primary-button" routerLink="/perros/nuevo">Nuevo perro</a>
+            <a class="app-primary-action" routerLink="/perros/nuevo">Nuevo perro</a>
           }
         </section>
       } @else {
@@ -77,7 +77,7 @@
                   <td>{{ item.breed || '—' }}</td>
                   <td>{{ sizeLabel(item.size) }}</td>
                   <td>
-                    <a class="text-link" [routerLink]="['/perros', item.id]"
+                    <a class="app-detail-link" [routerLink]="['/perros', item.id]"
                        [queryParams]="{ search: search, page: page }">Ver ficha</a>
                   </td>
                 </tr>
@@ -87,22 +87,22 @@
         </div>
         @if (totalPages > 1) {
           <nav class="pagination" aria-label="Páginas de perros">
-            <button type="button" class="secondary-button" [disabled]="page === 0"
+            <button type="button" class="app-secondary-action" [disabled]="page === 0"
                     (click)="changePage(page - 1)">Anterior</button>
             <span>Página {{ page + 1 }} de {{ totalPages }}</span>
-            <button type="button" class="secondary-button" [disabled]="page + 1 >= totalPages"
+            <button type="button" class="app-secondary-action" [disabled]="page + 1 >= totalPages"
                     (click)="changePage(page + 1)">Siguiente</button>
           </nav>
         }
       }
     } @else if (isDetail && dog) {
-      <button type="button" class="back-button" (click)="backToList()">← Volver al listado</button>
-      <div class="heading">
+      <button type="button" class="app-detail-link app-page-back-link" (click)="backToList()">← Volver al listado</button>
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">FICHA DEL PERRO</p>
+          <p class="app-page-eyebrow">FICHA DEL PERRO</p>
           <h1>{{ dog.name }}</h1>
         </div>
-        <button type="button" class="primary-button" (click)="editDog()">Editar</button>
+        <button type="button" class="app-primary-action" (click)="editDog()">Editar</button>
       </div>
       <section class="detail-card">
         <div class="dog-detail-photo">
@@ -139,13 +139,13 @@
         }
       </section>
     } @else {
-      <button type="button" class="back-button" (click)="cancelForm()">← Cancelar y volver</button>
-      <div class="heading">
+      <button type="button" class="app-detail-link app-page-back-link" (click)="cancelForm()">← Cancelar y volver</button>
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">{{ isCreate ? 'NUEVO REGISTRO' : 'ACTUALIZACIÓN DE DATOS' }}</p>
+          <p class="app-page-eyebrow">{{ isCreate ? 'NUEVO REGISTRO' : 'ACTUALIZACIÓN DE DATOS' }}</p>
           <h1>{{ isCreate ? 'Nuevo perro' : 'Editar perro' }}</h1>
           @if (isEdit && dog) {
-            <p class="subtitle">Estás editando la ficha de {{ dog.name }}.</p>
+            <p class="app-page-subtitle">Estás editando la ficha de {{ dog.name }}.</p>
           }
         </div>
       </div>
@@ -154,27 +154,27 @@
         <div class="notice error" role="alert">
           <p>{{ errorMessage }}</p>
           @if (isEdit && errorMessage.includes('cambiado')) {
-            <button type="button" class="secondary-button" (click)="reloadDog()">Recargar ficha</button>
+            <button type="button" class="app-secondary-action" (click)="reloadDog()">Recargar ficha</button>
           }
         </div>
       }
 
       <form class="dog-form" #dogForm="ngForm" (ngSubmit)="saveDog()">
         @if (isCreate) {
-          <label for="tutor-search">Buscar tutor</label>
+          <label class="app-form-label" for="tutor-search">Buscar tutor</label>
           <div class="tutor-search-row">
             <input id="tutor-search" name="tutorSearch" type="search" [(ngModel)]="tutorSearch"
                    placeholder="Nombre, apellidos o DNI">
-            <button type="button" class="secondary-button" [disabled]="isTutorLoading"
+            <button type="button" class="app-secondary-action" [disabled]="isTutorLoading"
                     (click)="searchTutors()">{{ isTutorLoading ? 'Buscando...' : 'Buscar' }}</button>
           </div>
           @if (tutorErrorMessage) {
             <div class="notice error tutor-notice" role="alert">
               <p>{{ tutorErrorMessage }}</p>
-              <button type="button" class="secondary-button" (click)="searchTutors()">Reintentar</button>
+              <button type="button" class="app-secondary-action" (click)="searchTutors()">Reintentar</button>
             </div>
           }
-          <label for="tutor-id">Tutor <span>*</span></label>
+          <label class="app-form-label" for="tutor-id">Tutor <span>*</span></label>
           <select id="tutor-id" name="tutorId" required [ngModel]="form.tutorId"
                   (ngModelChange)="selectTutor($event)">
             <option [ngValue]="null">Selecciona un tutor</option>
@@ -187,26 +187,26 @@
           @if (tutors.length === 0 && !isTutorLoading && !tutorErrorMessage) {
             <div class="tutor-empty">
               <p>No se encontraron tutores. Puedes registrar uno en otra pestaña y volver a buscarlo.</p>
-              <a class="text-link" routerLink="/tutores/nuevo" target="_blank" rel="noopener">
+              <a class="app-detail-link" routerLink="/tutores/nuevo" target="_blank" rel="noopener">
                 Abrir alta de tutor
               </a>
             </div>
           }
         } @else if (dog) {
-          <span class="field-label">Tutor</span>
+          <span class="app-form-label field-label">Tutor</span>
           <p class="readonly-value">
             {{ dog.tutorName || 'Sin tutor asignado' }}
             @if (dog.tutorNationalId) { · DNI {{ dog.tutorNationalId }} }
           </p>
         }
 
-        <label for="dog-name">Nombre <span>*</span></label>
+        <label class="app-form-label" for="dog-name">Nombre <span>*</span></label>
         <input id="dog-name" name="name" required maxlength="120" [(ngModel)]="form.name">
 
-        <label for="dog-breed">Raza</label>
+        <label class="app-form-label" for="dog-breed">Raza</label>
         <input id="dog-breed" name="breed" maxlength="120" [(ngModel)]="form.breed">
 
-        <label for="dog-size">Tamaño <span>*</span></label>
+        <label class="app-form-label" for="dog-size">Tamaño <span>*</span></label>
         <select id="dog-size" name="size" required [(ngModel)]="form.size">
           <option [ngValue]="null">Selecciona un tamaño</option>
           @for (size of sizes; track size.value) {
@@ -214,21 +214,21 @@
           }
         </select>
 
-        <label for="dog-birth-date">Fecha de nacimiento</label>
+        <label class="app-form-label" for="dog-birth-date">Fecha de nacimiento</label>
         <input id="dog-birth-date" name="birthDate" type="date" [max]="today"
                [(ngModel)]="form.birthDate">
 
-        <label for="dog-feeding-instructions">Pautas de alimentación</label>
+        <label class="app-form-label" for="dog-feeding-instructions">Pautas de alimentación</label>
         <textarea id="dog-feeding-instructions" name="feedingInstructions" maxlength="1000" rows="4"
                   [(ngModel)]="form.feedingInstructions"></textarea>
 
-        <label for="dog-temperament">Comportamiento (interno)</label>
+        <label class="app-form-label" for="dog-temperament">Comportamiento (interno)</label>
         <textarea id="dog-temperament" name="temperament" maxlength="1000" rows="4"
                   [(ngModel)]="form.temperament"></textarea>
 
         <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="cancelForm()">Cancelar</button>
-          <button type="submit" class="primary-button" [disabled]="dogForm.invalid || isSubmitting">
+          <button type="button" class="app-secondary-action" (click)="cancelForm()">Cancelar</button>
+          <button type="submit" class="app-primary-action" [disabled]="dogForm.invalid || isSubmitting">
             {{ isSubmitting ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>

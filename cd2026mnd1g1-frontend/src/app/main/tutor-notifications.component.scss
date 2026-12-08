@@ -1,7 +1,7 @@
 .tutor-page {
   min-height: 100vh;
-  background: #f5f7fa;
-  color: #233044;
+  background: var(--page-background, #f5f8fa);
+  color: var(--page-text, #19384a);
 }
 
 .topbar {
@@ -68,11 +68,6 @@
 
 .heading {
   margin: 1rem 0 1.5rem;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(1.7rem, 4vw, 2.3rem);
 }
 
 .eyebrow {

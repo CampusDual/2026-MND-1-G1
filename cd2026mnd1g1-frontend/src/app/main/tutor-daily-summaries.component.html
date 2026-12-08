@@ -1,5 +1,5 @@
 <main class="tutor-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (loading) {
       <div class="state-card" role="status">Cargando resúmenes...</div>
     } @else if (configurationMessage) {
@@ -7,30 +7,30 @@
     } @else if (errorMessage) {
       <div class="notice error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
-        <button type="button" class="secondary-button" (click)="returnToSummaries()">Volver</button>
+        <button type="button" class="app-secondary-action" (click)="retry()">Reintentar</button>
+        <button type="button" class="app-secondary-action" (click)="returnToSummaries()">Volver</button>
       </div>
     } @else if (notFound) {
       <div class="notice error" role="alert">
         <p>El perro o el resumen no está disponible para esta cuenta.</p>
-        <button type="button" class="secondary-button" (click)="returnToSummaries()">Volver a Mis perros</button>
+        <button type="button" class="app-secondary-action" (click)="returnToSummaries()">Volver a Mis perros</button>
       </div>
     } @else if (summary) {
-      <button class="back-button" type="button" (click)="returnToSummaries()">← Volver a resúmenes</button>
+      <button class="app-detail-link app-page-back-link" type="button" (click)="returnToSummaries()">← Volver a resúmenes</button>
       <article class="summary-card">
-        <p class="eyebrow">RESUMEN DIARIO · {{ summary.date | date:'dd/MM/yyyy' }}</p>
-        <h1>{{ summary.dogName }}</h1>
+        <p class="app-page-eyebrow">RESUMEN DIARIO · {{ summary.date | date:'dd/MM/yyyy' }}</p>
+        <h1 class="app-page-title">{{ summary.dogName }}</h1>
         <p class="summary-status">Estado: {{ summary.status }} · {{ summary.viewed ? 'Visto' : 'No visto' }}</p>
         <div class="summary-content">{{ summary.text }}</div>
       </article>
     } @else {
-      <button class="back-button" type="button" routerLink="/mis-perros">← Volver a Mis perros</button>
-      <div class="heading">
+      <button class="app-detail-link app-page-back-link" type="button" routerLink="/mis-perros">← Volver a Mis perros</button>
+      <header class="app-page-heading">
         <div>
-          <p class="eyebrow">ACTIVIDAD DE TU PERRO</p>
-          <h1>Resúmenes diarios</h1>
+          <p class="app-page-eyebrow">ACTIVIDAD DE TU PERRO</p>
+          <h1 class="app-page-title">Resúmenes diarios</h1>
         </div>
-      </div>
+      </header>
       @if (summaries.length === 0) {
         <div class="state-card">Todavía no hay resúmenes publicados para este perro.</div>
       } @else {

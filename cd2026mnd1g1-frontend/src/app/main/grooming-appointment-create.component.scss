@@ -1,4 +1,4 @@
-:host{display:block;min-height:100vh;color:#19384a;background:#f5f8fa}
+:host{display:block;min-height:100vh;color:var(--page-text, #19384a);background:var(--page-background, #f5f8fa)}
 .topbar{min-height:68px;display:flex;align-items:center;gap:1.2rem;padding:0 5%;background:#fff;border-bottom:1px solid #e5edef}
 .brand{display:flex;align-items:center;gap:.6rem;margin-right:auto;color:#153449;font-weight:700;text-decoration:none}
 .brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#fff;background:#159b8a;font-size:1.2rem}
@@ -9,19 +9,19 @@
 .content{width:min(720px,92%);margin:auto;padding:2rem 0 4rem}
 .back-button{margin-bottom:1.5rem;color:#167d72}
 .eyebrow{margin:0 0 .4rem;color:#168d80;font-size:.7rem;font-weight:800;letter-spacing:.12em}
-h1{margin:0;font-size:2rem}.subtitle{margin:.45rem 0 1.4rem;color:#758794}
+.subtitle{margin:.45rem 0 1.4rem;color:#55646F}
 .appointment-form,.state-card{display:grid;gap:.55rem;padding:1.3rem;border:1px solid #e4ecef;border-radius:12px;background:#fff}
 .appointment-form label{margin-top:.55rem;color:#526b78;font-size:.85rem;font-weight:700}
 .appointment-form input,.appointment-form select,.appointment-form textarea{box-sizing:border-box;width:100%;padding:.7rem;border:1px solid #dce6e9;border-radius:7px;color:#19384a;background:#fff;font:inherit}
 .appointment-form textarea{resize:vertical}
 .dog-search{display:flex;gap:.6rem}.dog-search input{flex:1}
-.field-help{margin:.1rem 0;color:#758794;font-size:.8rem}
+.field-help{margin:.1rem 0;color:#55646F;font-size:.8rem}
 .field-error{margin:.2rem 0;color:#9e3f36;font-size:.85rem}
 .optional{color:#82919a;font-weight:400}
 .date-time-fields{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
 .date-time-fields>div{display:grid;gap:.55rem}
 .dog-pagination,.form-actions{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:.7rem}
-.dog-pagination{justify-content:flex-start;font-size:.8rem;color:#758794}
+.dog-pagination{justify-content:flex-start;font-size:.8rem;color:#55646F}
 .form-actions{justify-content:flex-end;margin-top:1rem}
 .agenda-button{justify-self:start;margin-top:.35rem}
 .state-card{display:block;color:#657987}.state-card.error{color:#9e3f36;background:#fff0ed}

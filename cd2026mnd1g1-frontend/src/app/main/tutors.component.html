@@ -1,5 +1,5 @@
 <main class="tutors-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (hasAccessError) {
       <div class="notice error" role="alert">
         Esta sección es solo para recepción, administración y gerencia.
@@ -9,32 +9,32 @@
     } @else if (errorMessage && !isCreate && !isEdit) {
       <div class="notice error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
-        <button type="button" class="secondary-button" (click)="backToList()">Volver al listado</button>
+        <button type="button" class="app-secondary-action" (click)="retry()">Reintentar</button>
+        <button type="button" class="app-secondary-action" (click)="backToList()">Volver al listado</button>
       </div>
     } @else if (isList) {
-      <div class="heading">
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">GESTIÓN DE CONTACTOS</p>
+          <p class="app-page-eyebrow">GESTIÓN DE CONTACTOS</p>
           <h1>Tutores</h1>
-          <p class="subtitle">Busca una ficha existente o registra un nuevo tutor.</p>
+          <p class="app-page-subtitle">Busca una ficha existente o registra un nuevo tutor.</p>
         </div>
-        <a class="primary-button" routerLink="/tutores/nuevo">Nuevo tutor</a>
+        <a class="app-primary-action" routerLink="/tutores/nuevo">Nuevo tutor</a>
       </div>
 
       @if (errorMessage) {
         <div class="notice error" role="alert">
           <p>{{ errorMessage }}</p>
-          <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
+          <button type="button" class="app-secondary-action" (click)="retry()">Reintentar</button>
         </div>
       }
 
       <form class="search-panel" (ngSubmit)="searchTutors()">
-        <label for="tutor-search">Buscar por nombre, DNI, teléfono o email</label>
+        <label class="app-form-label" for="tutor-search">Buscar por nombre, DNI, teléfono o email</label>
         <div class="search-row">
           <input id="tutor-search" name="search" type="search" [(ngModel)]="search"
                  placeholder="Escribe para buscar">
-          <button type="submit" class="secondary-button">Buscar</button>
+          <button type="submit" class="app-primary-action">Buscar</button>
         </div>
       </form>
 
@@ -43,7 +43,7 @@
           <h2>{{ search ? 'No hay tutores que coincidan' : 'Todavía no hay tutores registrados' }}</h2>
           @if (!search) {
             <p>Registra un tutor para poder consultar su ficha.</p>
-            <a class="primary-button" routerLink="/tutores/nuevo">Nuevo tutor</a>
+            <a class="app-primary-action" routerLink="/tutores/nuevo">Nuevo tutor</a>
           }
         </section>
       } @else {
@@ -61,7 +61,7 @@
                   <td>{{ item.phone }}</td>
                   <td>{{ item.email }}</td>
                   <td>
-                    <a class="text-link" [routerLink]="['/tutores', item.id]"
+                    <a class="app-detail-link" [routerLink]="['/tutores', item.id]"
                        [queryParams]="{ search: search, page: page }">Consultar ficha</a>
                   </td>
                 </tr>
@@ -71,22 +71,22 @@
         </div>
         @if (totalPages > 1) {
           <nav class="pagination" aria-label="Páginas de tutores">
-            <button type="button" class="secondary-button" [disabled]="page === 0"
+            <button type="button" class="app-secondary-action" [disabled]="page === 0"
                     (click)="changePage(page - 1)">Anterior</button>
             <span>Página {{ page + 1 }} de {{ totalPages }}</span>
-            <button type="button" class="secondary-button" [disabled]="page + 1 >= totalPages"
+            <button type="button" class="app-secondary-action" [disabled]="page + 1 >= totalPages"
                     (click)="changePage(page + 1)">Siguiente</button>
           </nav>
         }
       }
     } @else if (isDetail && tutor) {
-      <button type="button" class="back-button" (click)="backToList()">← Volver al listado</button>
-      <div class="heading">
+      <button type="button" class="app-detail-link app-page-back-link" (click)="backToList()">← Volver al listado</button>
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">FICHA DEL TUTOR</p>
+          <p class="app-page-eyebrow">FICHA DEL TUTOR</p>
           <h1>{{ tutor.firstName }} {{ tutor.lastName }}</h1>
         </div>
-        <button type="button" class="primary-button" (click)="editTutor()">Editar</button>
+        <button type="button" class="app-primary-action" (click)="editTutor()">Editar</button>
       </div>
       <section class="detail-card">
         <dl>
@@ -98,13 +98,13 @@
         </dl>
       </section>
     } @else {
-      <button type="button" class="back-button" (click)="cancelForm()">← Cancelar y volver</button>
-      <div class="heading">
+      <button type="button" class="app-detail-link app-page-back-link" (click)="cancelForm()">← Cancelar y volver</button>
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">{{ isCreate ? 'NUEVO REGISTRO' : 'ACTUALIZACIÓN DE DATOS' }}</p>
+          <p class="app-page-eyebrow">{{ isCreate ? 'NUEVO REGISTRO' : 'ACTUALIZACIÓN DE DATOS' }}</p>
           <h1>{{ isCreate ? 'Nuevo tutor' : 'Editar tutor' }}</h1>
           @if (isEdit && tutor) {
-            <p class="subtitle">Estás editando la ficha de {{ tutor.firstName }} {{ tutor.lastName }}.</p>
+            <p class="app-page-subtitle">Estás editando la ficha de {{ tutor.firstName }} {{ tutor.lastName }}.</p>
           }
         </div>
       </div>
@@ -112,29 +112,29 @@
         <div class="notice error" role="alert">
           <p>{{ errorMessage }}</p>
           @if (isEdit && errorMessage.includes('cambiado')) {
-            <button type="button" class="secondary-button" (click)="reloadTutor()">Recargar ficha</button>
+            <button type="button" class="app-secondary-action" (click)="reloadTutor()">Recargar ficha</button>
           }
         </div>
       }
       <form class="tutor-form" #tutorForm="ngForm" (ngSubmit)="saveTutor()">
-        <label for="first-name">Nombre <span>*</span></label>
+        <label class="app-form-label" for="first-name">Nombre <span>*</span></label>
         <input id="first-name" name="firstName" required maxlength="120" [(ngModel)]="form.firstName">
 
-        <label for="last-name">Apellidos <span>*</span></label>
+        <label class="app-form-label" for="last-name">Apellidos <span>*</span></label>
         <input id="last-name" name="lastName" required maxlength="160" [(ngModel)]="form.lastName">
 
-        <label for="national-id">DNI <span>*</span></label>
+        <label class="app-form-label" for="national-id">DNI <span>*</span></label>
         <input id="national-id" name="nationalId" required maxlength="20" [(ngModel)]="form.nationalId">
 
-        <label for="phone">Teléfono <span>*</span></label>
+        <label class="app-form-label" for="phone">Teléfono <span>*</span></label>
         <input id="phone" name="phone" type="tel" required maxlength="30" [(ngModel)]="form.phone">
 
-        <label for="email">Email <span>*</span></label>
+        <label class="app-form-label" for="email">Email <span>*</span></label>
         <input id="email" name="email" type="email" required maxlength="254" [(ngModel)]="form.email">
 
         <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="cancelForm()">Cancelar</button>
-          <button type="submit" class="primary-button" [disabled]="tutorForm.invalid || isSubmitting">
+          <button type="button" class="app-secondary-action" (click)="cancelForm()">Cancelar</button>
+          <button type="submit" class="app-primary-action" [disabled]="tutorForm.invalid || isSubmitting">
             {{ isSubmitting ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>

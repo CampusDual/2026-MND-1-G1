@@ -1,5 +1,5 @@
 <main class="tutor-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (loading) {
       <div class="state-card" role="status">Cargando reservas...</div>
     } @else if (configurationMessage) {
@@ -7,19 +7,19 @@
     } @else if (errorMessage) {
       <div class="notice error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
-        <button type="button" class="secondary-button" (click)="returnToReservations()">Volver a Mis reservas</button>
+        <button type="button" class="app-secondary-action" (click)="retry()">Reintentar</button>
+        <button type="button" class="app-secondary-action" (click)="returnToReservations()">Volver a Mis reservas</button>
       </div>
     } @else if (notFound) {
       <div class="notice error" role="alert">
         <p>La reserva no está disponible para esta cuenta.</p>
-        <button type="button" class="secondary-button" (click)="returnToReservations()">Volver a Mis reservas</button>
+        <button type="button" class="app-secondary-action" (click)="returnToReservations()">Volver a Mis reservas</button>
       </div>
     } @else if (reservation) {
-      <button class="back-button" type="button" (click)="returnToReservations()">← Volver a Mis reservas</button>
+      <button class="app-detail-link app-page-back-link" type="button" (click)="returnToReservations()">← Volver a Mis reservas</button>
       <article class="reservation-card">
-        <p class="eyebrow">DETALLE DE RESERVA</p>
-        <h1>{{ reservation.dogName }}</h1>
+        <p class="app-page-eyebrow">DETALLE DE RESERVA</p>
+        <h1 class="app-page-title">{{ reservation.dogName }}</h1>
         <dl class="reservation-details">
           <div><dt>Fecha</dt><dd>{{ reservation.date | date:'dd/MM/yyyy' }}</dd></div>
           <div>
@@ -31,11 +31,11 @@
         </dl>
       </article>
     } @else {
-      <div class="heading">
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">ACTIVIDAD DE TUS PERROS</p>
+          <p class="app-page-eyebrow">ACTIVIDAD DE TUS PERROS</p>
           <h1>Mis reservas</h1>
-          <p class="subtitle">Consulta las plazas de guardería reservadas para tus perros.</p>
+          <p class="app-page-subtitle">Consulta las plazas de guardería reservadas para tus perros.</p>
         </div>
       </div>
       @if (reservations.length === 0) {

@@ -1,18 +1,18 @@
 <main class="requests-page">
-  <section class="content">
-    <div class="page-heading">
+  <section class="app-page-content">
+    <div class="app-page-heading">
       <div>
-        <p class="eyebrow">PELUQUERÍA</p>
+        <p class="app-page-eyebrow">PELUQUERÍA</p>
         <h1>Solicitudes de peluquería</h1>
-        <p class="subtitle">Revisa las solicitudes y decide sobre las que están pendientes.</p>
+        <p class="app-page-subtitle">Revisa las solicitudes y decide sobre las que están pendientes.</p>
       </div>
-      <button class="secondary-button" type="button" [disabled]="isLoading" (click)="loadRequests()">
+      <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="loadRequests()">
         Actualizar
       </button>
     </div>
 
     <section class="filters" aria-label="Filtros de solicitudes">
-      <label>
+      <label class="app-form-label">
         Origen
         <select [(ngModel)]="origin">
           <option value="">Todos</option>
@@ -20,7 +20,7 @@
           <option value="B2B">Guardería cliente · B2B</option>
         </select>
       </label>
-      <label>
+      <label class="app-form-label">
         Estado
         <select [(ngModel)]="status">
           <option value="">Todos</option>
@@ -29,15 +29,15 @@
           }
         </select>
       </label>
-      <label>
+      <label class="app-form-label">
         Desde
         <input type="date" [(ngModel)]="fromDate">
       </label>
-      <label>
+      <label class="app-form-label">
         Hasta
         <input type="date" [(ngModel)]="toDate">
       </label>
-      <button class="primary-button" type="button" [disabled]="isLoading" (click)="applyFilters()">
+      <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="applyFilters()">
         Aplicar filtros
       </button>
     </section>
@@ -52,7 +52,7 @@
     } @else if (errorMessage) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="loadRequests()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="loadRequests()">Reintentar</button>
       </section>
     } @else if (totalElements === 0) {
       <section class="state-card empty-state">
@@ -78,7 +78,7 @@
               <div><dt>Fecha solicitada</dt><dd>{{ formatDate(request.requestedDate, request.requestedTime) }}</dd></div>
               <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(request.status) }}</span></dd></div>
             </dl>
-            <a class="detail-link" [routerLink]="['/solicitudes-peluqueria', request.id]">
+            <a class="app-detail-link" [routerLink]="['/solicitudes-peluqueria', request.id]">
               Ver detalle <span aria-hidden="true">→</span>
             </a>
           </article>
@@ -87,10 +87,10 @@
 
       @if (totalPages > 1) {
         <nav class="pagination" aria-label="Páginas de solicitudes">
-          <button class="secondary-button" type="button" [disabled]="currentPage === 0"
+          <button class="app-secondary-action" type="button" [disabled]="currentPage === 0"
                   (click)="changePage(currentPage - 1)">Anterior</button>
           <span>Página {{ currentPage + 1 }} de {{ totalPages }}</span>
-          <button class="secondary-button" type="button" [disabled]="currentPage + 1 >= totalPages"
+          <button class="app-secondary-action" type="button" [disabled]="currentPage + 1 >= totalPages"
                   (click)="changePage(currentPage + 1)">Siguiente</button>
         </nav>
       }

@@ -1,7 +1,11 @@
 <main class="client-requests-page">
-  <section class="content">
-    <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
-    <h1>Mis solicitudes</h1>
+  <section class="app-page-content">
+    <header class="app-page-heading">
+      <div>
+        <p class="app-page-eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+        <h1 class="app-page-title">Mis solicitudes</h1>
+      </div>
+    </header>
 
     @if (hasAccessError) {
       <section class="state-card error" role="alert">
@@ -18,13 +22,13 @@
     } @else if (errorMessage) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
       </section>
     } @else if (requests.length === 0) {
       <section class="state-card empty-state">
         <h2>Aún no tienes solicitudes</h2>
         <p>Cuando solicites un servicio, podrás consultar aquí su estado y detalle.</p>
-        <a class="primary-button" routerLink="/servicios-peluqueria">Ver servicios disponibles</a>
+        <a class="app-primary-action" routerLink="/servicios-peluqueria">Ver servicios disponibles</a>
       </section>
     } @else {
       <section class="request-list" aria-label="Mis solicitudes de peluquería">
@@ -43,7 +47,7 @@
             @if (request.appointmentCreated) {
               <p class="appointment-indicator">Cita creada</p>
             }
-            <a class="detail-link" [routerLink]="['/mis-solicitudes', request.id]">Ver detalle</a>
+            <a class="app-detail-link" [routerLink]="['/mis-solicitudes', request.id]">Ver detalle</a>
           </article>
         }
       </section>

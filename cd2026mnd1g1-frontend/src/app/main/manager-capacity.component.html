@@ -1,12 +1,12 @@
 <main class="manager-capacity-page">
-  <section class="page-content">
-    <div class="page-heading">
+  <section class="app-page-content">
+    <div class="app-page-heading">
       <div>
-        <p class="eyebrow">GERENCIA</p>
+        <p class="app-page-eyebrow">GERENCIA</p>
         <h1>Ocupación y aforo</h1>
-        <p class="subtitle">Consulta la ocupación prevista y administra el límite de cada grupo.</p>
+        <p class="app-page-subtitle">Consulta la ocupación prevista y administra el límite de cada grupo.</p>
       </div>
-      <button class="refresh-button" type="button" [disabled]="isLoading" (click)="loadDashboard()">
+      <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="loadDashboard()">
         Actualizar
       </button>
     </div>
@@ -22,7 +22,7 @@
       @if (errorMessage) {
         <div class="notice notice-error" role="alert">
           <p>{{ errorMessage }}</p>
-          <button class="refresh-button" type="button" (click)="loadDashboard()">Reintentar</button>
+          <button class="app-secondary-action" type="button" (click)="loadDashboard()">Reintentar</button>
         </div>
       }
       @if (successMessage) {
@@ -32,10 +32,10 @@
       <section class="panel" aria-labelledby="occupancy-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">PLANIFICACIÓN</p>
+            <p class="app-page-eyebrow">PLANIFICACIÓN</p>
             <h2 id="occupancy-heading">Ocupación prevista</h2>
           </div>
-          <label class="date-filter" for="occupancy-date">
+          <label class="date-filter app-form-label" for="occupancy-date">
             Fecha
             <input id="occupancy-date" type="date" [min]="minimumDate" [(ngModel)]="selectedDate"
                    (change)="onDateChanged()">
@@ -79,7 +79,7 @@
       <section class="panel" aria-labelledby="capacity-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">CONFIGURACIÓN</p>
+            <p class="app-page-eyebrow">CONFIGURACIÓN</p>
             <h2 id="capacity-heading">Límites de aforo por grupo</h2>
           </div>
         </div>
@@ -96,14 +96,14 @@
                 </div>
                 @if (editingGroupId === capacity.groupId) {
                   <div class="capacity-editor">
-                    <label [for]="'capacity-' + capacity.groupId">Nuevo límite</label>
+                    <label class="app-form-label" [for]="'capacity-' + capacity.groupId">Nuevo límite</label>
                     <input [id]="'capacity-' + capacity.groupId" type="number" min="1" step="1"
                            [(ngModel)]="capacityInput">
-                    <button class="refresh-button" type="button" (click)="previewChange(capacity)">Revisar</button>
-                    <button class="text-button" type="button" (click)="cancelChange()">Volver</button>
+                    <button class="app-secondary-action" type="button" (click)="previewChange(capacity)">Revisar</button>
+                    <button class="app-detail-link" type="button" (click)="cancelChange()">Volver</button>
                   </div>
                 } @else {
-                  <button class="refresh-button" type="button" (click)="beginEditing(capacity)">Configurar</button>
+                  <button class="app-secondary-action" type="button" (click)="beginEditing(capacity)">Configurar</button>
                 }
               </article>
             }
@@ -117,10 +117,10 @@
             <p>Límite nuevo: <strong>{{ pendingChange.newCapacity }}</strong></p>
             <p>Días afectados: todos los días reservables del grupo.</p>
             <p>El cambio afecta a las próximas validaciones de reserva; no modifica reservas existentes.</p>
-            <button class="confirm-button" type="button" [disabled]="isSaving" (click)="confirmChange()">
+            <button class="app-primary-action" type="button" [disabled]="isSaving" (click)="confirmChange()">
               {{ isSaving ? 'Guardando...' : 'Confirmar cambio' }}
             </button>
-            <button class="text-button" type="button" [disabled]="isSaving" (click)="cancelChange()">Volver</button>
+            <button class="app-detail-link" type="button" [disabled]="isSaving" (click)="cancelChange()">Volver</button>
           </div>
         }
       </section>
@@ -128,7 +128,7 @@
       <section class="panel" aria-labelledby="history-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">AUDITORÍA</p>
+            <p class="app-page-eyebrow">AUDITORÍA</p>
             <h2 id="history-heading">Modificaciones del aforo</h2>
           </div>
         </div>

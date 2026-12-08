@@ -1,5 +1,5 @@
 <main class="tutor-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (loading) {
       <div class="state-card" role="status">Cargando...</div>
     } @else if (configurationMessage) {
@@ -7,18 +7,18 @@
     } @else if (errorMessage) {
       <div class="notice error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
+        <button type="button" class="app-secondary-action" (click)="retry()">Reintentar</button>
         @if (isDetail) {
-          <button type="button" class="secondary-button" (click)="backToList()">Volver a Mis perros</button>
+          <button type="button" class="app-secondary-action" (click)="backToList()">Volver a Mis perros</button>
         }
       </div>
     } @else if (isDogForm) {
-      <button class="back-button" type="button" (click)="cancelCreate()">← Cancelar y volver a Mis perros</button>
-      <div class="heading">
+      <button class="app-detail-link app-page-back-link" type="button" (click)="cancelCreate()">← Cancelar y volver a Mis perros</button>
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">{{ isEdit ? 'ACTUALIZAR FICHA' : 'NUEVA FICHA' }}</p>
+          <p class="app-page-eyebrow">{{ isEdit ? 'ACTUALIZAR FICHA' : 'NUEVA FICHA' }}</p>
           <h1>{{ isEdit ? 'Editar ' + (dog?.name ?? 'perro') : 'Añadir perro' }}</h1>
-          <p class="subtitle">
+          <p class="app-page-subtitle">
             {{ isEdit ? 'La alimentación es de consulta; las actualizaciones de cuidados corresponden al centro.' : 'La ficha quedará asociada a tu cuenta. La información de cuidados la gestiona el centro.' }}
           </p>
         </div>
@@ -27,7 +27,7 @@
         <div class="notice error" role="alert">
           <p>{{ createErrorMessage }}</p>
           @if (retryRequired) {
-            <button type="button" class="secondary-button" [disabled]="isSaving" (click)="submitCreate()">
+            <button type="button" class="app-secondary-action" [disabled]="isSaving" (click)="submitCreate()">
               {{ isSaving ? 'Reintentando...' : 'Reintentar el mismo envío' }}
             </button>
           }
@@ -40,39 +40,39 @@
         <fieldset [disabled]="isSaving || retryRequired">
           <section class="detail-card">
             <h2>Datos básicos</h2>
-            <label for="dog-name">Nombre <span>*</span></label>
+            <label class="app-form-label" for="dog-name">Nombre <span>*</span></label>
             <input id="dog-name" name="name" required maxlength="120" [(ngModel)]="dogName">
-            <label for="dog-breed">Raza</label>
+            <label class="app-form-label" for="dog-breed">Raza</label>
             <input id="dog-breed" name="breed" maxlength="120" [(ngModel)]="breed">
-            <label for="dog-size">Tamaño <span>*</span></label>
+            <label class="app-form-label" for="dog-size">Tamaño <span>*</span></label>
             <select id="dog-size" name="size" required [(ngModel)]="size">
               <option value="">Selecciona un tamaño</option>
               @for (option of sizes; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
             </select>
-            <label for="dog-birth-date">Fecha de nacimiento</label>
+            <label class="app-form-label" for="dog-birth-date">Fecha de nacimiento</label>
             <input id="dog-birth-date" name="birthDate" type="date" [max]="today" [(ngModel)]="birthDate">
           </section>
 
           <section class="detail-card" aria-labelledby="incident-protocol-heading">
             <h2 id="incident-protocol-heading">Protocolo de incidencias</h2>
             <p class="empty-note">Elige cómo quieres que se comunique cada gravedad. La llamada telefónica no se realiza automáticamente.</p>
-            <label for="mild-incident-preference">Incidencias leves <span>*</span></label>
+            <label class="app-form-label" for="mild-incident-preference">Incidencias leves <span>*</span></label>
             <select id="mild-incident-preference" name="mildIncidentPreference" required
                     [(ngModel)]="mildIncidentPreference">
               @for (option of incidentPreferences; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
             </select>
-            <label for="moderate-incident-preference">Incidencias moderadas <span>*</span></label>
+            <label class="app-form-label" for="moderate-incident-preference">Incidencias moderadas <span>*</span></label>
             <select id="moderate-incident-preference" name="moderateIncidentPreference" required
                     [(ngModel)]="moderateIncidentPreference">
               @for (option of incidentPreferences; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
             </select>
-            <label for="severe-incident-preference">Incidencias graves <span>*</span></label>
+            <label class="app-form-label" for="severe-incident-preference">Incidencias graves <span>*</span></label>
             <select id="severe-incident-preference" name="severeIncidentPreference" required
                     [(ngModel)]="severeIncidentPreference">
               @for (option of incidentPreferences; track option.value) {
@@ -83,25 +83,25 @@
 
           <section class="detail-card">
             <h2>Foto (opcional)</h2>
-            <label for="dog-photo">Imagen JPEG o PNG, máximo 5 MB</label>
+            <label class="app-form-label" for="dog-photo">Imagen JPEG o PNG, máximo 5 MB</label>
             <input id="dog-photo" name="photo" type="file" accept="image/jpeg,image/png" (change)="selectPhoto($event)">
             @if (isEdit && dog && dog.photoAvailable && !removeExistingPhoto) {
               <div class="photo-preview">
                 @if (getPhotoUrl(dog.id); as currentPhotoUrl) {
                   <img [src]="currentPhotoUrl" [alt]="'Foto actual de ' + dog.name">
                 }
-                <button type="button" class="secondary-button" (click)="removePhoto()">Retirar foto actual</button>
+                <button type="button" class="app-secondary-action" (click)="removePhoto()">Retirar foto actual</button>
               </div>
             }
             @if (removeExistingPhoto) {
               <p class="empty-note">La foto actual se retirará al guardar.</p>
-              <button type="button" class="secondary-button" (click)="keepCurrentPhoto()">Conservar foto actual</button>
+              <button type="button" class="app-secondary-action" (click)="keepCurrentPhoto()">Conservar foto actual</button>
             }
             @if (photoErrorMessage) { <p class="field-error" role="alert">{{ photoErrorMessage }}</p> }
             @if (photoPreviewUrl) {
               <div class="photo-preview">
                 <img [src]="photoPreviewUrl" alt="Vista previa de la foto del perro">
-                <button type="button" class="secondary-button" (click)="cancelPhotoSelection()">Cancelar foto seleccionada</button>
+                <button type="button" class="app-secondary-action" (click)="cancelPhotoSelection()">Cancelar foto seleccionada</button>
               </div>
             }
             @if (isEdit) { <p class="empty-note">Si no seleccionas una imagen, se conservará la foto actual.</p> }
@@ -110,7 +110,7 @@
           <section class="detail-card">
             <div class="section-heading">
               <h2>Alergias (opcional)</h2>
-              <button type="button" class="secondary-button" (click)="addAllergy()">Añadir alergia</button>
+              <button type="button" class="app-secondary-action" (click)="addAllergy()">Añadir alergia</button>
             </div>
             @if (isEdit && dog) {
               @for (allergy of dog.allergies; track $index) {
@@ -121,7 +121,7 @@
             }
             @for (description of allergyRows; track $index; let index = $index) {
               <div class="repeat-row">
-                <label [for]="'allergy-' + index">Descripción <span>*</span></label>
+                <label class="app-form-label" [for]="'allergy-' + index">Descripción <span>*</span></label>
                 <textarea [id]="'allergy-' + index" [name]="'allergy-' + index" required maxlength="1000"
                           rows="2" [(ngModel)]="allergyRows[index]"></textarea>
                 <button type="button" class="remove-button" (click)="removeAllergy(index)">Retirar</button>
@@ -133,7 +133,7 @@
           <section class="detail-card">
             <div class="section-heading">
               <h2>Medicación (opcional)</h2>
-              <button type="button" class="secondary-button" (click)="addMedication()">Añadir pauta</button>
+              <button type="button" class="app-secondary-action" (click)="addMedication()">Añadir pauta</button>
             </div>
             @if (isEdit && dog) {
               @for (medication of dog.medications; track $index) {
@@ -144,12 +144,12 @@
             }
             @for (item of medicationRows; track $index; let index = $index) {
               <div class="repeat-row">
-                <label [for]="'medication-' + index">Medicamento <span>*</span></label>
+                <label class="app-form-label" [for]="'medication-' + index">Medicamento <span>*</span></label>
                 <input [id]="'medication-' + index" [name]="'medication-' + index" required maxlength="160"
                        [(ngModel)]="item.medication">
-                <label [for]="'dosage-' + index">Dosis indicada</label>
+                <label class="app-form-label" [for]="'dosage-' + index">Dosis indicada</label>
                 <input [id]="'dosage-' + index" [name]="'dosage-' + index" maxlength="255" [(ngModel)]="item.dosage">
-                <label [for]="'instructions-' + index">Pauta o instrucciones <span>*</span></label>
+                <label class="app-form-label" [for]="'instructions-' + index">Pauta o instrucciones <span>*</span></label>
                 <textarea [id]="'instructions-' + index" [name]="'instructions-' + index" required maxlength="1000"
                           rows="2" [(ngModel)]="item.instructions"></textarea>
                 <button type="button" class="remove-button" (click)="removeMedication(index)">Retirar</button>
@@ -161,7 +161,7 @@
           <section class="detail-card">
             <div class="section-heading">
               <h2>Personas autorizadas para recoger a cualquiera de tus perros</h2>
-              <button type="button" class="secondary-button" (click)="addAuthorizedPerson()">Añadir persona</button>
+              <button type="button" class="app-secondary-action" (click)="addAuthorizedPerson()">Añadir persona</button>
             </div>
             @if (existingAuthorizedPersons.length > 0) {
               @if (isCreate) {
@@ -177,10 +177,10 @@
             }
             @for (person of authorizedPersonRows; track $index; let index = $index) {
               <div class="repeat-row">
-                <label [for]="'authorized-name-' + index">Nombre completo <span>*</span></label>
+                <label class="app-form-label" [for]="'authorized-name-' + index">Nombre completo <span>*</span></label>
                 <input [id]="'authorized-name-' + index" [name]="'authorized-name-' + index"
                        maxlength="120" [(ngModel)]="person.name">
-                <label [for]="'authorized-phone-' + index">Teléfono <span>*</span></label>
+                <label class="app-form-label" [for]="'authorized-phone-' + index">Teléfono <span>*</span></label>
                 <input [id]="'authorized-phone-' + index" [name]="'authorized-phone-' + index"
                        maxlength="30" [(ngModel)]="person.phone">
                 <button type="button" class="remove-button" (click)="removeAuthorizedPerson(index)">Retirar</button>
@@ -190,24 +190,24 @@
           </section>
         </fieldset>
         <div class="form-actions">
-          <button type="button" class="secondary-button" [disabled]="isSaving" (click)="cancelCreate()">Cancelar</button>
+          <button type="button" class="app-secondary-action" [disabled]="isSaving" (click)="cancelCreate()">Cancelar</button>
           @if (!retryRequired) {
-            <button type="submit" class="primary-button" [disabled]="isSaving">
+            <button type="submit" class="app-primary-action" [disabled]="isSaving">
               {{ isSaving ? 'Guardando...' : (isEdit ? 'Guardar cambios' : 'Guardar y abrir ficha') }}
             </button>
           }
         </div>
       </form>
     } @else if (isDetail && dog) {
-      <button class="back-button" type="button" (click)="backToList()">← Volver a Mis perros</button>
-      <div class="heading">
+      <button class="app-detail-link app-page-back-link" type="button" (click)="backToList()">← Volver a Mis perros</button>
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">FICHA DE CONSULTA</p>
+          <p class="app-page-eyebrow">FICHA DE CONSULTA</p>
           <h1>{{ dog.name }}</h1>
         </div>
-        <div class="dog-detail-actions">
-          <a class="primary-button" [routerLink]="['/mis-perros', dog.id, 'resumenes']">Resúmenes diarios</a>
-          <a class="primary-button" [routerLink]="['/mis-perros', dog.id, 'editar']">Editar ficha</a>
+        <div class="app-heading-actions dog-detail-actions">
+          <a class="app-secondary-action" [routerLink]="['/mis-perros', dog.id, 'resumenes']">Resúmenes diarios</a>
+          <a class="app-primary-action" [routerLink]="['/mis-perros', dog.id, 'editar']">Editar ficha</a>
         </div>
       </div>
       <section class="detail-card" aria-labelledby="basic-heading">
@@ -293,21 +293,21 @@
         }
       </section>
     } @else {
-      <div class="heading">
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">PORTAL DEL TUTOR</p>
+          <p class="app-page-eyebrow">PORTAL DEL TUTOR</p>
           <h1>Mis perros</h1>
-          <p class="subtitle">Consulta los perros asociados a tu cuenta y sus fichas.</p>
+          <p class="app-page-subtitle">Consulta los perros asociados a tu cuenta y sus fichas.</p>
         </div>
       </div>
       @if (totalElements === 0) {
         <section class="state-card">
           <div class="photo-placeholder" aria-hidden="true">P</div>
           <h2>Todavía no tienes perros registrados</h2>
-          <a class="primary-button" routerLink="/mis-perros/nuevo">Añadir perro</a>
+          <a class="app-primary-action" routerLink="/mis-perros/nuevo">Añadir perro</a>
         </section>
       } @else {
-        <a class="primary-button add-dog-button" routerLink="/mis-perros/nuevo">Añadir perro</a>
+        <a class="app-primary-action add-dog-button" routerLink="/mis-perros/nuevo">Añadir perro</a>
         <p class="result-count">{{ totalElements }} {{ totalElements === 1 ? 'perro' : 'perros' }}</p>
         <div class="dog-grid">
           @for (item of dogs; track item.id) {
@@ -332,18 +332,18 @@
                   <p class="dog-reference">{{ reference }}</p>
                 }
                 <p>{{ item.breed || 'Raza no indicada' }} · {{ sizeLabel(item.size) }}</p>
-                <a class="primary-button" [routerLink]="['/mis-perros', item.id]">Ver ficha</a>
-                <a class="secondary-button" [routerLink]="['/mis-perros', item.id, 'resumenes']">Resúmenes diarios</a>
+                <a class="app-detail-link" [routerLink]="['/mis-perros', item.id]">Ver ficha</a>
+                <a class="app-secondary-action" [routerLink]="['/mis-perros', item.id, 'resumenes']">Resúmenes diarios</a>
               </div>
             </article>
           }
         </div>
         @if (totalPages > 1) {
           <nav class="pagination" aria-label="Páginas de Mis perros">
-            <button type="button" class="secondary-button" [disabled]="page === 0"
+            <button type="button" class="app-secondary-action" [disabled]="page === 0"
                     (click)="changePage(page - 1)">Anterior</button>
             <span>Página {{ page + 1 }} de {{ totalPages }}</span>
-            <button type="button" class="secondary-button" [disabled]="page + 1 >= totalPages"
+            <button type="button" class="app-secondary-action" [disabled]="page + 1 >= totalPages"
                     (click)="changePage(page + 1)">Siguiente</button>
           </nav>
         }

@@ -1,7 +1,11 @@
 <main class="client-services-page">
-  <section class="content">
-    <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
-    <h1>Servicios disponibles</h1>
+  <section class="app-page-content">
+    <header class="app-page-heading">
+      <div>
+        <p class="app-page-eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
+        <h1 class="app-page-title">Servicios disponibles</h1>
+      </div>
+    </header>
 
     @if (hasAccessError) {
       <section class="state-card error" role="alert">
@@ -18,7 +22,7 @@
     } @else if (errorMessage && !selectedService) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
       </section>
     } @else {
       @if (successRequest) {
@@ -30,11 +34,11 @@
           <p><strong>Fecha propuesta:</strong> {{ successRequest.requestedDate }}
             @if (successRequest.requestedTime) { · {{ successRequest.requestedTime.slice(0, 5) }} }</p>
           <p><strong>Estado:</strong> SOLICITADA</p>
-          <button class="secondary-button" type="button" (click)="closeDetail()">Volver al catálogo</button>
+          <button class="app-secondary-action" type="button" (click)="closeDetail()">Volver al catálogo</button>
         </section>
       } @else if (selectedService) {
         <article class="detail-card">
-          <button class="back-button" type="button" (click)="closeDetail()">← Volver al catálogo</button>
+          <button class="app-detail-link app-page-back-link" type="button" (click)="closeDetail()">← Volver al catálogo</button>
           <h2>{{ selectedService.name }}</h2>
           <p>Duración estimada: {{ selectedService.durationMinutes }} minutos</p>
 
@@ -47,7 +51,7 @@
             </section>
           } @else if (!reviewing) {
             <h3>Solicitar cita</h3>
-            <label>
+            <label class="app-form-label">
               Perro
               <select [(ngModel)]="selectedDogId" name="dogId">
                 <option [ngValue]="null">Selecciona un perro</option>
@@ -56,15 +60,15 @@
                 }
               </select>
             </label>
-            <label>
+            <label class="app-form-label">
               Fecha propuesta
               <input type="date" [(ngModel)]="proposedDate" name="date">
             </label>
-            <label>
+            <label class="app-form-label">
               Hora propuesta <span>(opcional)</span>
               <input type="time" [(ngModel)]="proposedTime" name="time">
             </label>
-            <label>
+            <label class="app-form-label">
               Observaciones <span>(opcional)</span>
               <textarea [(ngModel)]="notes" name="notes" maxlength="2000" rows="4"></textarea>
               <small>{{ notes.length }}/2000 caracteres</small>
@@ -72,7 +76,7 @@
             @if (errorMessage) {
               <p class="error-message" role="alert">{{ errorMessage }}</p>
             }
-            <button class="primary-button" type="button" (click)="beginReview()">Revisar solicitud</button>
+            <button class="app-primary-action" type="button" (click)="beginReview()">Revisar solicitud</button>
           } @else {
             <section class="confirmation-card" role="alertdialog" aria-modal="true" aria-label="Confirmar solicitud">
               <h3>Confirma la solicitud</h3>
@@ -85,10 +89,10 @@
               @if (errorMessage) {
                 <p class="error-message" role="alert">{{ errorMessage }}</p>
               }
-              <button class="primary-button" type="button" [disabled]="submitInProgress" (click)="confirmRequest()">
+              <button class="app-primary-action" type="button" [disabled]="submitInProgress" (click)="confirmRequest()">
                 {{ submitInProgress ? 'Enviando...' : 'Confirmar solicitud' }}
               </button>
-              <button class="secondary-button" type="button" [disabled]="submitInProgress" (click)="cancelReview()">
+              <button class="app-secondary-action" type="button" [disabled]="submitInProgress" (click)="cancelReview()">
                 Volver sin guardar
               </button>
             </section>
@@ -105,7 +109,7 @@
             <article class="service-card">
               <h2>{{ service.name }}</h2>
               <p>Duración estimada: {{ service.durationMinutes }} minutos</p>
-              <button class="detail-button" type="button" (click)="openService(service)">
+              <button class="app-secondary-action" type="button" (click)="openService(service)">
                 Ver detalle y solicitar
               </button>
             </article>

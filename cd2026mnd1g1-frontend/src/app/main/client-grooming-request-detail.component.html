@@ -1,6 +1,6 @@
 <main class="client-request-detail-page">
-  <section class="content">
-    <a class="back-link" routerLink="/mis-solicitudes">← Volver a mis solicitudes</a>
+  <section class="app-page-content">
+    <a class="app-page-back-link app-detail-link" routerLink="/mis-solicitudes">← Volver a mis solicitudes</a>
     @if (isLoading) {
       <div class="state-card" role="status">Cargando el detalle de la solicitud...</div>
     } @else if (hasAccessError) {
@@ -11,13 +11,14 @@
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
         @if (errorMessage.includes('No se pudo')) {
-          <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+          <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
         }
       </section>
     } @else {
       @if (request; as item) {
-      <p class="eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
-      <h1>Solicitud #{{ item.id }}</h1>
+      <header class="app-page-heading">
+        <div><p class="app-page-eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p><h1 class="app-page-title">Solicitud #{{ item.id }}</h1></div>
+      </header>
 
       <section class="detail-card">
         <h2>Estado de la solicitud</h2>

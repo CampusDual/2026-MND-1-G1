@@ -1,26 +1,26 @@
 <main class="caregiver-page">
-  <section class="content">
+  <section class="app-page-content">
     @if (isLoading) {
       <div class="state-card" role="status">Cargando...</div>
     } @else if (errorMessage) {
       <div class="notice error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button type="button" class="secondary-button" (click)="retry()">Reintentar</button>
+        <button type="button" class="app-secondary-action" (click)="retry()">Reintentar</button>
       </div>
     } @else if (isDetail && dog) {
-      <button type="button" class="back-button" (click)="backToList()">← Volver a Mis perros de hoy</button>
-      <div class="heading">
+      <button type="button" class="app-detail-link app-page-back-link" (click)="backToList()">← Volver a Mis perros de hoy</button>
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">FICHA DEL PERRO</p>
-          <h1>{{ dog.name }}</h1>
+          <p class="app-page-eyebrow">FICHA DEL PERRO</p>
+          <h1 class="app-page-title">{{ dog.name }}</h1>
         </div>
-        <div class="heading-actions">
-          <button type="button" class="secondary-button" (click)="openRecordForm()">Registrar cuidados</button>
-          <button type="button" class="secondary-button" (click)="openIncidentForm()">Registrar incidencia</button>
+        <div class="app-heading-actions">
+          <button type="button" class="app-secondary-action" (click)="openRecordForm()">Registrar cuidados</button>
+          <button type="button" class="app-secondary-action" (click)="openIncidentForm()">Registrar incidencia</button>
           @if (summary) {
-            <button type="button" class="primary-button" disabled>Resumen publicado</button>
+            <button type="button" class="app-primary-action" disabled>Resumen publicado</button>
           } @else {
-            <button type="button" class="primary-button" (click)="openSummaryForm()">Preparar resumen</button>
+            <button type="button" class="app-primary-action" (click)="openSummaryForm()">Preparar resumen</button>
           }
         </div>
       </div>
@@ -37,8 +37,8 @@
               <div class="notice error" role="alert">{{ errorMessage }}</div>
             }
             <div class="form-actions">
-              <button type="button" class="secondary-button" [disabled]="isPublishingSummary" (click)="cancelSummary()">Cancelar</button>
-              <button type="submit" class="primary-button"
+              <button type="button" class="app-secondary-action" [disabled]="isPublishingSummary" (click)="cancelSummary()">Cancelar</button>
+              <button type="submit" class="app-primary-action"
                       [disabled]="summaryText.trim().length === 0 || isPublishingSummary">
                 {{ isPublishingSummary ? 'Publicando...' : 'Publicar resumen' }}
               </button>
@@ -65,8 +65,8 @@
               <div class="notice error" role="alert">{{ errorMessage }}</div>
             }
             <div class="form-actions">
-              <button type="button" class="secondary-button" [disabled]="isSaving" (click)="cancelRecord()">Cancelar</button>
-              <button type="submit" class="primary-button" [disabled]="recordType === null || isSaving">
+              <button type="button" class="app-secondary-action" [disabled]="isSaving" (click)="cancelRecord()">Cancelar</button>
+              <button type="submit" class="app-primary-action" [disabled]="recordType === null || isSaving">
                 {{ isSaving ? 'Guardando...' : 'Guardar' }}
               </button>
             </div>
@@ -92,8 +92,8 @@
               <div class="notice error" role="alert">{{ errorMessage }}</div>
             }
             <div class="form-actions">
-              <button type="button" class="secondary-button" [disabled]="isSavingIncident" (click)="cancelIncident()">Cancelar</button>
-              <button type="submit" class="primary-button"
+              <button type="button" class="app-secondary-action" [disabled]="isSavingIncident" (click)="cancelIncident()">Cancelar</button>
+              <button type="submit" class="app-primary-action"
                       [disabled]="incidentSeverity === null || incidentDescription.trim().length === 0 || isSavingIncident">
                 {{ isSavingIncident ? 'Guardando...' : 'Guardar incidencia' }}
               </button>
@@ -218,10 +218,10 @@
         }
       </section>
     } @else {
-      <div class="heading">
+      <div class="app-page-heading">
         <div>
-          <p class="eyebrow">ESTANCIAS DE HOY</p>
-          <h1>Mis perros de hoy</h1>
+          <p class="app-page-eyebrow">ESTANCIAS DE HOY</p>
+          <h1 class="app-page-title">Mis perros de hoy</h1>
         </div>
       </div>
       @if (totalElements === 0) {
@@ -246,17 +246,17 @@
               <p>{{ dog.breed || 'Raza no indicada' }} · {{ sizeLabel(dog.size) }}</p>
               <p>{{ dog.groupName || 'Grupo no indicado' }}</p>
               <p>Entrada: {{ dog.arrivalAt || 'No disponible' }}</p>
-              <a class="text-link" [routerLink]="['/mis-perros-hoy', dog.reservationId]"
+              <a class="app-detail-link" [routerLink]="['/mis-perros-hoy', dog.reservationId]"
                  [queryParams]="{ page: page }">Ver ficha</a>
             </article>
           }
         </div>
         @if (totalPages > 1) {
           <nav class="pagination" aria-label="Páginas de perros">
-            <button type="button" class="secondary-button" [disabled]="page === 0"
+            <button type="button" class="app-secondary-action" [disabled]="page === 0"
                     (click)="changePage(page - 1)">Anterior</button>
             <span>Página {{ page + 1 }} de {{ totalPages }}</span>
-            <button type="button" class="secondary-button" [disabled]="page + 1 >= totalPages"
+            <button type="button" class="app-secondary-action" [disabled]="page + 1 >= totalPages"
                     (click)="changePage(page + 1)">Siguiente</button>
           </nav>
         }

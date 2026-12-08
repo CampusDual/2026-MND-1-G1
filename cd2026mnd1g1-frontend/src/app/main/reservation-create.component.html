@@ -1,15 +1,15 @@
 <main class="booking-page">
-  <section class="content">
-    <a class="back-button" [routerLink]="['/tablero-diario']" [queryParams]="{ date: selectedDate }">
+  <section class="app-page-content">
+    <a class="app-page-back-link app-detail-link" [routerLink]="['/tablero-diario']" [queryParams]="{ date: selectedDate }">
       ← Volver al tablero de {{ selectedDate }}
     </a>
-    <div class="heading">
+    <header class="app-page-heading">
       <div>
-        <p class="eyebrow">NUEVA RESERVA</p>
-        <h1>Reservar una plaza</h1>
-        <p class="subtitle">La disponibilidad es informativa; se comprobará de nuevo al guardar.</p>
+        <p class="app-page-eyebrow">NUEVA RESERVA</p>
+        <h1 class="app-page-title">Reservar una plaza</h1>
+        <p class="app-page-subtitle">La disponibilidad es informativa; se comprobará de nuevo al guardar.</p>
       </div>
-    </div>
+    </header>
 
     @if (hasAccessError) {
       <div class="notice error" role="alert">
@@ -29,7 +29,7 @@
             <div class="search-row">
               <input id="dog-search" name="search" type="search" [(ngModel)]="search"
                      placeholder="Nombre del perro o tutor">
-              <button class="secondary-button" type="button" (click)="searchDogs()">Buscar</button>
+              <button class="app-secondary-action" type="button" (click)="searchDogs()">Buscar</button>
             </div>
           </div>
 
@@ -39,7 +39,7 @@
               <p class="field-hint" role="status">Buscando perros...</p>
             } @else if (dogs.length === 0) {
               <p class="field-hint">No hay perros reservables que coincidan.</p>
-              <a class="text-link" routerLink="/perros/nuevo">Ir al alta de perros</a>
+              <a class="app-detail-link" routerLink="/perros/nuevo">Ir al alta de perros</a>
             } @else {
               <select id="booking-dog" name="dogId" [ngModel]="selectedDogId"
                       (ngModelChange)="selectDog($event)">
@@ -50,10 +50,10 @@
               </select>
               @if (dogTotalPages > 1) {
                 <div class="pagination">
-                  <button type="button" class="secondary-button" [disabled]="dogPage === 0"
+                  <button type="button" class="app-secondary-action" [disabled]="dogPage === 0"
                           (click)="changeDogPage(dogPage - 1)">Anterior</button>
                   <span>Página {{ dogPage + 1 }} de {{ dogTotalPages }}</span>
-                  <button type="button" class="secondary-button" [disabled]="dogPage + 1 >= dogTotalPages"
+                  <button type="button" class="app-secondary-action" [disabled]="dogPage + 1 >= dogTotalPages"
                           (click)="changeDogPage(dogPage + 1)">Siguiente</button>
                 </div>
               }
@@ -134,8 +134,8 @@
         }
 
         <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="cancel()">Cancelar</button>
-          <button type="submit" class="primary-button" [disabled]="!canSubmit()">
+          <button type="button" class="app-secondary-action" (click)="cancel()">Cancelar</button>
+          <button type="submit" class="app-primary-action" [disabled]="!canSubmit()">
             {{ isSubmitting ? 'Guardando...' : 'Confirmar reserva' }}
           </button>
         </div>

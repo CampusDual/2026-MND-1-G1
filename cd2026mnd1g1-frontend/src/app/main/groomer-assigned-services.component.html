@@ -1,13 +1,17 @@
 <main class="services-page">
-  <section class="content">
-    <p class="eyebrow">PELUQUERÍA · MI JORNADA</p>
-    <h1>Mis servicios asignados</h1>
-    <p class="subtitle">Consulta tus servicios pendientes y su histórico de finalización.</p>
+  <section class="app-page-content">
+    <header class="app-page-heading">
+      <div>
+        <p class="app-page-eyebrow">PELUQUERÍA · MI JORNADA</p>
+        <h1 class="app-page-title">Mis servicios asignados</h1>
+        <p class="app-page-subtitle">Consulta tus servicios pendientes y su histórico de finalización.</p>
+      </div>
+    </header>
 
     <section class="filters" aria-label="Consultar servicios por fecha">
-      <label for="service-date">Día</label>
+      <label class="app-form-label" for="service-date">Día</label>
       <input id="service-date" name="date" type="date" [(ngModel)]="date">
-      <button class="primary-button" type="button" [disabled]="loading" (click)="loadServices()">
+      <button class="app-primary-action" type="button" [disabled]="loading" (click)="loadServices()">
         Consultar
       </button>
     </section>
@@ -25,7 +29,7 @@
     } @else if (errorMessage) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
       </section>
     } @else if (loading) {
       <div class="state-card" role="status">Cargando servicios asignados...</div>
@@ -59,7 +63,7 @@
               <div><dt>Duración</dt><dd>{{ service.durationMinutes }} min</dd></div>
               <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(service.status) }}</span></dd></div>
             </dl>
-            <button class="detail-link" type="button" (click)="openService(service)">
+            <button class="app-detail-link" type="button" (click)="openService(service)">
               Ver detalle <span aria-hidden="true">→</span>
             </button>
           </article>

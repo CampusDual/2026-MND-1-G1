@@ -9,6 +9,22 @@
   --ink: #183f41;
   --line: #e3eceb;
   --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --page-max-width: 980px;
+  --page-width: 90%;
+  --page-background: #f5f8fa;
+  --page-text: #19384a;
+  --page-secondary-text: #55646F;
+  --page-border: #e4ecef;
+  --page-surface: #fff;
+  --page-card-radius: 12px;
+  --page-accent-hover: #466f6e;
+  --action-soft-background: #eaf6f3;
+  --action-soft-hover: #d8eee9;
+  --action-soft-active: #c8e6e0;
+  --action-soft-border: #bfe0da;
+  --action-soft-text: #126b61;
+  --detail-link-text: #5b6b70;
+  --detail-link-hover-background: #f2f6f7;
 }
 
 *,
@@ -122,13 +138,199 @@ a {
   flex: none;
 }
 
+.app-page-content {
+  width: min(var(--page-max-width), var(--page-width));
+  margin: 0 auto;
+  padding: 2.5rem 0 4rem;
+  color: var(--page-text);
+}
+
+.app-page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.4rem;
+}
+
+.app-heading-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.app-page-heading h1,
+.app-page-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  letter-spacing: -0.04em;
+}
+
+.app-page-eyebrow {
+  margin: 0 0 0.45rem;
+  color: #168d80;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.app-page-subtitle {
+  margin: 0.5rem 0 0;
+  color: var(--page-secondary-text);
+}
+
+.app-primary-action {
+  display: inline-flex;
+  min-height: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.62rem 0.85rem;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.app-primary-action:hover {
+  color: #fff;
+  background: var(--page-accent-hover);
+  text-decoration: none;
+}
+
+.app-primary-action:active {
+  background: var(--teal);
+}
+
+.app-primary-action:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.app-primary-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app-secondary-action {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.8rem;
+  border: 1px solid var(--action-soft-border);
+  border-radius: 999px;
+  color: var(--action-soft-text);
+  background: var(--action-soft-background);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-secondary-action:hover {
+  color: var(--action-soft-text);
+  border-color: #9fd0c7;
+  background: var(--action-soft-hover);
+  text-decoration: none;
+}
+
+.app-secondary-action:active {
+  background: var(--action-soft-active);
+}
+
+.app-secondary-action:focus-visible,
+.app-detail-link:focus-visible {
+  outline: 2px solid #167d72;
+  outline-offset: 2px;
+}
+
+.app-secondary-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app-detail-link {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  color: var(--detail-link-text);
+  background: transparent;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.app-page-back-link {
+  margin-bottom: 1rem;
+}
+
+.app-detail-link:hover {
+  color: #167d72;
+  background: var(--detail-link-hover-background);
+  text-decoration: none;
+}
+
+.app-detail-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app-form-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  color: #496574;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .user-chevron {
+  .user-chevron,
+  .app-primary-action,
+  .app-secondary-action,
+  .app-detail-link {
     transition: none;
+  }
+}
+
+@media (max-width: 650px) {
+  .app-page-content {
+    width: 92%;
+    padding-top: 1.8rem;
+  }
+
+  .app-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .app-heading-actions {
+    flex-wrap: wrap;
   }
 }
 

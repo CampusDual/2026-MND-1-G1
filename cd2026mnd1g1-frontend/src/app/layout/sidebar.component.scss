@@ -120,10 +120,24 @@
   font-weight: 750;
 }
 
+.sidebar-logo {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding: 1rem 0.5rem;
+}
+
+.sidebar-logo-image {
+  width: 15rem;
+  height: 15rem;
+  border-radius: 0.6rem;
+  background: #fff;
+  object-fit: contain;
+}
+
 .sidebar-footer {
   display: grid;
   gap: 0.6rem;
-  margin-top: auto;
   padding: 1rem 0.25rem 0;
   border-top: 1px solid rgb(255 255 255 / 20%);
 }

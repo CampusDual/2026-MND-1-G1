@@ -1,14 +1,13 @@
 <main class="arrival-page">
-  <section class="content">
-    <button class="back-button" type="button" (click)="cancel()">← Cancelar y volver</button>
+  <section class="app-page-content">
+    <button class="app-detail-link app-page-back-link" type="button" (click)="cancel()">← Cancelar y volver</button>
     @if (isLoading) {
       <div class="state-card" role="status">Cargando la reserva...</div>
     } @else if (errorMessage && !reservation) {
       <div class="state-card error" role="alert">{{ errorMessage }}</div>
     } @else {
       @if (reservation; as item) {
-      <p class="eyebrow">RECEPCIÓN</p>
-      <h1>Registrar llegada</h1>
+      <header class="app-page-heading"><div><p class="app-page-eyebrow">RECEPCIÓN</p><h1 class="app-page-title">Registrar llegada</h1></div></header>
       <p class="confirmation">Vas a recibir a <strong>{{ item.dog.name }}</strong>.</p>
 
       <section class="detail-card">
@@ -66,8 +65,8 @@
           <p class="hint">Máximo 2000 caracteres. Incluye las pertenencias en este texto; no se guarda un inventario separado.</p>
           @if (errorMessage) { <p class="error-message" role="alert">{{ errorMessage }}</p> }
           <div class="actions">
-            <button type="button" class="secondary-button" [disabled]="isSaving" (click)="cancel()">Cancelar</button>
-            <button type="submit" class="primary-button" [disabled]="isSaving">
+            <button type="button" class="app-secondary-action" [disabled]="isSaving" (click)="cancel()">Cancelar</button>
+            <button type="submit" class="app-primary-action" [disabled]="isSaving">
               {{ isSaving ? 'Guardando...' : 'Confirmar llegada' }}
             </button>
           </div>

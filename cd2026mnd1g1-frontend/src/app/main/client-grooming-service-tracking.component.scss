@@ -1,7 +1,7 @@
 .client-tracking-page {
   min-height: 100vh;
-  background: #f7f8fa;
-  color: #202b3c;
+  background: var(--page-background, #f5f8fa);
+  color: var(--page-text, #19384a);
 }
 
 .topbar {

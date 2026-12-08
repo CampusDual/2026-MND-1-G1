@@ -1,8 +1,9 @@
 <main class="profile-page">
-  <section class="content">
-    <button class="back-button" type="button" (click)="returnToService()">← Volver al servicio</button>
-    <p class="eyebrow">PELUQUERÍA · FICHA DEL PERRO</p>
-    <h1>Ficha de pelaje y conducta</h1>
+  <section class="app-page-content">
+    <header class="app-page-heading"><div>
+      <button class="app-detail-link app-page-back-link" type="button" (click)="returnToService()">← Volver al servicio</button>
+      <p class="app-page-eyebrow">PELUQUERÍA · FICHA DEL PERRO</p><h1 class="app-page-title">Ficha de pelaje y conducta</h1>
+    </div></header>
 
     @if (loading) {
       <div class="state-card" role="status">Cargando ficha...</div>
@@ -10,7 +11,7 @@
       <section class="state-card error" role="alert">
         <h2>Ficha no accesible</h2>
         <p>El servicio no existe, no está confirmado o no está asignado a tu cuenta.</p>
-        <button class="secondary-button" type="button" (click)="returnToService()">Volver al servicio</button>
+        <button class="app-secondary-action" type="button" (click)="returnToService()">Volver al servicio</button>
       </section>
     } @else if (hasAccessError) {
       <section class="state-card error" role="alert">
@@ -25,7 +26,7 @@
     } @else if (errorMessage) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
-        <button class="secondary-button" type="button" (click)="retry()">Reintentar</button>
+        <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
       </section>
     } @else if (profile !== null) {
       <h2 class="dog-name">{{ profile.dogName }}</h2>
