@@ -3,9 +3,15 @@
     <button class="app-detail-link app-page-back-link" type="button" (click)="returnToSource()">← Volver al flujo</button>
     <header class="app-page-heading">
       <div>
-        <p class="app-page-eyebrow">PELUQUERÍA · CONSULTA</p>
+        <p class="app-page-eyebrow">PELUQUERÍA · {{ isCreationFlow ? 'SELECCIÓN DE HORA' : 'CONSULTA' }}</p>
         <h1 class="app-page-title">Agenda de peluqueros</h1>
-        <p class="app-page-subtitle">Consulta las citas ya asignadas. Esta vista no calcula huecos libres ni modifica citas.</p>
+        <p class="app-page-subtitle">
+          @if (isCreationFlow) {
+            Consulta la jornada y selecciona un hueco libre. La cita quedará pendiente de asignación.
+          } @else {
+            Consulta las citas asignadas del peluquero para el día seleccionado.
+          }
+        </p>
       </div>
     </header>
 
@@ -54,36 +60,87 @@
             <span>{{ day.appointments.length }} {{ day.appointments.length === 1 ? 'cita' : 'citas' }}</span>
           </header>
 
-          @if (day.appointments.length === 0) {
-            <section class="state-card empty-state">
-              <h2>No hay citas asignadas para este día</h2>
-              <p>La agenda solo muestra citas existentes; no representa disponibilidad.</p>
+          @if (!isAgendaCurrent) {
+            <section class="state-card" role="status">
+              Has cambiado el peluquero o la fecha. Pulsa «Consultar» para cargar esa agenda.
             </section>
           } @else {
-            <section class="appointment-list" aria-label="Citas del peluquero">
-              @for (appointment of day.appointments; track appointment.id) {
-                <article class="appointment-card">
-                  <div class="appointment-heading">
-                    <div>
-                      <h3>{{ appointment.time.slice(0, 5) }} · {{ appointment.dogName }}</h3>
-                      <p>{{ appointment.customerName || (appointment.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>
-                    </div>
-                    <span class="origin-badge" [class.b2b]="appointment.origin === 'B2B'">
-                      {{ originLabel(appointment.origin) }}
-                    </span>
-                  </div>
-                  <dl>
-                    <div><dt>Servicios</dt><dd>{{ appointment.serviceNames.join(', ') || 'No indicado' }}</dd></div>
-                    <div><dt>Duración</dt><dd>{{ appointment.durationMinutes }} min</dd></div>
-                    <div><dt>Modalidad / lugar</dt><dd>{{ locationLabel(appointment.location) }}</dd></div>
-                    <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(appointment.status) }}</span></dd></div>
-                  </dl>
-                  <button class="app-detail-link" type="button" (click)="openAppointment(appointment)">
-                    Ver detalle <span aria-hidden="true">→</span>
-                  </button>
-                </article>
-              }
-            </section>
+            @if (isCreationFlow) {
+              <section class="selection-panel" aria-live="polite">
+                <p>{{ selectionMessage }}</p>
+                <button class="app-primary-action" type="button"
+                        [disabled]="!canUseSelectedTime"
+                        (click)="useSelectedTime()">Usar hora seleccionada</button>
+              </section>
+            }
+
+            @if (timelineEntries.length === 0) {
+              <section class="state-card empty-state">
+                <h2>{{ isCreationFlow ? 'No hay citas ni huecos seleccionables para este día' : 'No hay citas asignadas para este día' }}</h2>
+                @if (isCreationFlow && selectedDurationMinutes === null) {
+                  <p>No se pudo determinar la duración del servicio. Vuelve al formulario para introducir la hora manualmente.</p>
+                } @else {
+                  <p>Prueba otra fecha o consulta con el peluquero correspondiente.</p>
+                }
+              </section>
+            } @else {
+              <section class="timeline" aria-label="Agenda diaria por franjas horarias">
+                <div class="timeline-heading">
+                  <h2>Agenda diaria · huecos disponibles 09:00–20:00</h2>
+                  @if (isCreationFlow) {
+                    <p>Selecciona una franja libre; los bloques muestran citas que ocupan tiempo.</p>
+                  }
+                </div>
+                <ol class="timeline-list">
+                  @for (entry of timelineEntries; track entry.kind + '-' + entry.time + (entry.kind === 'appointment' ? '-' + entry.appointment.id : '')) {
+                    <li class="timeline-row">
+                      <time class="timeline-time">{{ entry.time }}</time>
+                      @if (entry.kind === 'appointment') {
+                        <article class="appointment-card">
+                          <div class="appointment-heading">
+                            <div class="appointment-dog">
+                              @if (hasDogPhotoFailed(entry.appointment.dogId)) {
+                                <div class="dog-photo dog-photo-fallback" role="img"
+                                     [attr.aria-label]="'Foto de ' + entry.appointment.dogName + ' no disponible'">🐶</div>
+                              } @else {
+                                <img class="dog-photo" [src]="dogPhotoUrl(entry.appointment.dogId)"
+                                     [alt]="'Foto de ' + entry.appointment.dogName"
+                                     (error)="onDogPhotoError(entry.appointment.dogId)">
+                              }
+                              <div>
+                                <h3>{{ entry.appointment.dogName }}</h3>
+                                <p>{{ entry.appointment.customerName || (entry.appointment.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>
+                              </div>
+                            </div>
+                            <span class="origin-badge" [class.b2b]="entry.appointment.origin === 'B2B'">
+                              {{ originLabel(entry.appointment.origin) }}
+                            </span>
+                          </div>
+                          <dl>
+                            <div><dt>Hora</dt><dd>{{ entry.time }}–{{ endTime(entry.appointment) }} · {{ entry.appointment.durationMinutes }} min</dd></div>
+                            <div><dt>Servicios</dt><dd>{{ entry.appointment.serviceNames.join(', ') || 'No indicado' }}</dd></div>
+                            <div><dt>Modalidad / lugar</dt><dd>{{ locationLabel(entry.appointment.location) }}</dd></div>
+                            <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(entry.appointment.status) }}</span></dd></div>
+                          </dl>
+                          <button class="app-detail-link" type="button" (click)="openAppointment(entry.appointment)">
+                            Ver detalle <span aria-hidden="true">→</span>
+                          </button>
+                        </article>
+                      } @else {
+                        <button class="available-slot" type="button"
+                                [class.selected]="selectedTime === entry.time"
+                                [attr.aria-pressed]="selectedTime === entry.time"
+                                (click)="selectTime(entry.time)">
+                          <span class="slot-indicator" aria-hidden="true">+</span>
+                          <span>{{ selectedTime === entry.time ? 'Hora seleccionada' : 'Añadir cita' }}</span>
+                          <span>{{ entry.time }} · {{ selectedDurationMinutes }} min</span>
+                        </button>
+                      }
+                    </li>
+                  }
+                </ol>
+              </section>
+            }
           }
         }
       }

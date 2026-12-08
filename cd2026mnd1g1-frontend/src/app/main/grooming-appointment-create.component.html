@@ -94,24 +94,23 @@
         }
 
         <div class="date-time-fields">
-          <div>
+          <div class="date-time-field">
             <label for="appointment-date">Fecha <span aria-hidden="true">*</span></label>
             <input id="appointment-date" name="date" type="date" required [(ngModel)]="date">
           </div>
-          <div>
+          <div class="date-time-field">
             <label for="appointment-time">Hora <span aria-hidden="true">*</span></label>
             <input id="appointment-time" name="time" type="time" required [(ngModel)]="time">
           </div>
+          <button class="app-secondary-action agenda-button" type="button" (click)="openAgenda()">
+            Consultar agenda de peluqueros
+          </button>
         </div>
 
         <label for="notes">Observaciones <span class="optional">(opcional)</span></label>
         <textarea id="notes" name="notes" rows="4" maxlength="2000"
                   [(ngModel)]="notes" placeholder="Añade información para esta cita"></textarea>
         <p class="field-help">Máximo 2000 caracteres.</p>
-
-        <button class="app-secondary-action agenda-button" type="button" (click)="openAgenda()">
-          Consultar agenda de peluqueros
-        </button>
 
         @if (submitError) {
           <p class="field-error" role="alert">{{ submitError }}</p>

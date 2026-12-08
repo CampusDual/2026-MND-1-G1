@@ -10,6 +10,7 @@ import java.util.List;
  */
 public record GroomerAssignedServiceDetailDto(
         Long id,
+        Long dogId,
         String dogName,
         String tutorName,
         String customerCenterName,

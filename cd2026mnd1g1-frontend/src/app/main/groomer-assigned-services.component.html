@@ -3,13 +3,13 @@
     <header class="app-page-heading">
       <div>
         <p class="app-page-eyebrow">PELUQUERÍA · MI JORNADA</p>
-        <h1 class="app-page-title">Mis servicios asignados</h1>
-        <p class="app-page-subtitle">Consulta tus servicios pendientes y su histórico de finalización.</p>
+        <h1 class="app-page-title">Mi agenda de hoy</h1>
+        <p class="app-page-subtitle">Consulta tu jornada de peluquería y accede al detalle de cada servicio.</p>
       </div>
     </header>
 
-    <section class="filters" aria-label="Consultar servicios por fecha">
-      <label class="app-form-label" for="service-date">Día</label>
+    <section class="filters" aria-label="Consultar agenda por fecha">
+      <label class="app-form-label" for="service-date">Fecha de la agenda</label>
       <input id="service-date" name="date" type="date" [(ngModel)]="date">
       <button class="app-primary-action" type="button" [disabled]="loading" (click)="loadServices()">
         Consultar
@@ -19,7 +19,7 @@
     @if (hasAccessError) {
       <section class="state-card error" role="alert">
         <h2>Sección no autorizada</h2>
-        <p>Solo una cuenta de peluquero puede consultar sus servicios asignados.</p>
+        <p>Solo una cuenta de peluquero puede consultar su agenda.</p>
       </section>
     } @else if (configurationMessage) {
       <section class="state-card error" role="alert">
@@ -32,42 +32,64 @@
         <button class="app-secondary-action" type="button" (click)="retry()">Reintentar</button>
       </section>
     } @else if (loading) {
-      <div class="state-card" role="status">Cargando servicios asignados...</div>
+      <div class="state-card" role="status">Cargando tu agenda...</div>
     } @else if (services.length === 0) {
       <section class="state-card empty-state">
-        <h2>No tienes servicios asignados para este día</h2>
+        <h2>No tienes servicios en tu agenda para este día</h2>
         <p>Las citas canceladas y pendientes de asignación no se muestran.</p>
       </section>
     } @else {
       <header class="services-heading">
         <div>
           <h2>{{ formatDate(date) }}</h2>
-          <p>Servicios asignados a tu cuenta</p>
+          <p>Tu jornada de peluquería</p>
         </div>
         <span>{{ services.length }} {{ services.length === 1 ? 'servicio' : 'servicios' }}</span>
       </header>
-      <section class="service-list" aria-label="Servicios asignados">
-        @for (service of services; track service.id) {
-          <article class="service-card">
-            <header class="service-heading">
-              <div>
-                <h3>{{ service.time.slice(0, 5) }} · {{ service.dogName }}</h3>
-                <p>{{ service.serviceNames.join(', ') }}</p>
-              </div>
-              <span class="origin-badge" [class.b2b]="service.origin === 'B2B'">
-                {{ originLabel(service.origin) }}
-              </span>
-            </header>
-            <dl>
-              <div><dt>Modalidad</dt><dd>{{ locationLabel(service.location) }}</dd></div>
-              <div><dt>Duración</dt><dd>{{ service.durationMinutes }} min</dd></div>
-              <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(service.status) }}</span></dd></div>
-            </dl>
-            <button class="app-detail-link" type="button" (click)="openService(service)">
-              Ver detalle <span aria-hidden="true">→</span>
-            </button>
-          </article>
-        }
+      <section class="timeline" aria-label="Agenda diaria de peluquería">
+        <ol class="timeline-list">
+          @for (service of timelineServices; track service.id) {
+            <li class="timeline-row">
+              <time class="timeline-time">{{ service.time.slice(0, 5) }}</time>
+              <article class="service-card">
+                <header class="service-heading">
+                  <div class="service-dog">
+                    @if (hasDogPhotoFailed(service.dogId)) {
+                      <div class="dog-photo dog-photo-fallback" role="img"
+                           [attr.aria-label]="'Foto de ' + service.dogName + ' no disponible'">🐶</div>
+                    } @else {
+                      <img class="dog-photo" [src]="dogPhotoUrl(service.dogId)"
+                           [alt]="'Foto de ' + service.dogName"
+                           (error)="onDogPhotoError(service.dogId)">
+                    }
+                    <div>
+                      <h3>{{ service.dogName }}</h3>
+                      <p>{{ service.serviceNames.join(', ') }}</p>
+                    </div>
+                  </div>
+                  <span class="origin-badge" [class.b2b]="service.origin === 'B2B'">
+                    {{ originLabel(service.origin) }}
+                  </span>
+                </header>
+                <dl>
+                  <div>
+                    <dt>Horario</dt>
+                    <dd>{{ service.time.slice(0, 5) }}–{{ endTime(service) }} · {{ service.durationMinutes }} min</dd>
+                  </div>
+                  <div>
+                    <dt>Tutor / guardería</dt>
+                    <dd>{{ service.origin === 'B2B' ? (service.customerCenterName || 'Guardería no indicada') : (service.tutorName || 'Tutor no asociado') }}</dd>
+                  </div>
+                  <div><dt>Modalidad</dt><dd>{{ locationLabel(service.location) }}</dd></div>
+                  <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(service.status) }}</span></dd></div>
+                </dl>
+                <button class="app-detail-link" type="button" (click)="openService(service)">
+                  Ver detalle <span aria-hidden="true">→</span>
+                </button>
+              </article>
+            </li>
+          }
+        </ol>
       </section>
     }
   </section>

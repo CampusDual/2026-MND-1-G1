@@ -244,6 +244,7 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
     ) {
         return new GroomerAssignedServiceDto(
                 appointment.getId(),
+                appointment.getDog().getId(),
                 appointment.getDog().getName(),
                 tutorName(appointment),
                 customerCenterName(appointment),
@@ -265,6 +266,7 @@ public class GroomerAssignedServicesServiceImpl implements GroomerAssignedServic
     ) {
         return new GroomerAssignedServiceDetailDto(
                 appointment.getId(),
+                appointment.getDog().getId(),
                 appointment.getDog().getName(),
                 tutorName(appointment),
                 customerCenterName(appointment),

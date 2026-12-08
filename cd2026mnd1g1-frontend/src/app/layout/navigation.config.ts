@@ -84,7 +84,7 @@ export function getNavigationModules(
     return [{ label: 'Mis perros de hoy', route: '/mis-perros-hoy', icon: LucidePawPrint.icon }];
   }
   if (hasRole('PELUQUERO')) {
-    return [{ label: 'Mis servicios', route: '/mis-servicios', icon: LucideScissors.icon }];
+    return [{ label: 'Mi agenda de hoy', route: '/mis-servicios', icon: LucideScissors.icon }];
   }
   if (hasRole('RECEPCIONISTA') || hasRole('ADMIN') || hasRole('GERENTE')) {
     const modules: NavigationModule[] = [...receptionModules];

@@ -136,7 +136,11 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         validateReceptionCenter(user);
         return this.serviceRepository.findByCenter_IdAndActiveTrueOrderByNameAscIdAsc(user.getCenter().getId())
                 .stream()
-                .map(service -> new GroomingServiceOptionDto(service.getId(), service.getName()))
+                .map(service -> new GroomingServiceOptionDto(
+                        service.getId(),
+                        service.getName(),
+                        service.getDurationMinutes()
+                ))
                 .toList();
     }
 
@@ -505,6 +509,7 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
     private GroomingAppointmentDto toDto(GroomingAppointmentEntity appointment, List<String> serviceNames) {
         return new GroomingAppointmentDto(
                 appointment.getId(),
+                appointment.getDog().getId(),
                 appointment.getDog().getName(),
                 customerName(appointment),
                 serviceNames,

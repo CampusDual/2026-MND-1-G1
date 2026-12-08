@@ -68,6 +68,7 @@ export class GroomingAppointmentCreateComponent implements OnInit {
     }
     if (this.requestId !== null) {
       this.loadRequestDraft();
+      this.loadServices();
       return;
     }
     this.restoreDraft();
@@ -169,7 +170,9 @@ export class GroomingAppointmentCreateComponent implements OnInit {
         }));
         this.router.navigate(['/agenda-peluqueros'], {
           queryParams: {
-            date: this.date || new Date().toISOString().slice(0, 10),
+            date: this.date || this.localDate(),
+            time: this.time,
+            durationMinutes: this.agendaDurationMinutes,
             returnTo: 'create-request',
             sourceRequestId: this.requestId
           }
@@ -187,7 +190,9 @@ export class GroomingAppointmentCreateComponent implements OnInit {
       }));
       this.router.navigate(['/agenda-peluqueros'], {
         queryParams: {
-          date: this.date || new Date().toISOString().slice(0, 10),
+          date: this.date || this.localDate(),
+          time: this.time,
+          durationMinutes: this.agendaDurationMinutes,
           returnTo: 'create'
         }
       });
@@ -277,6 +282,34 @@ export class GroomingAppointmentCreateComponent implements OnInit {
     });
   }
 
+  private get agendaDurationMinutes(): number | null {
+    if (this.requestId !== null) {
+      if (this.requestDraft === null || this.requestDraft.serviceNames.length === 0) {
+        return null;
+      }
+      let totalDuration: number = 0;
+      for (const serviceName of this.requestDraft.serviceNames) {
+        const service: GroomingServiceOption | undefined = this.services.find(
+          (option) => option.name === serviceName
+        );
+        if (service === undefined || !Number.isSafeInteger(service.durationMinutes)
+            || service.durationMinutes <= 0) {
+          return null;
+        }
+        totalDuration += service.durationMinutes;
+      }
+      return Number.isSafeInteger(totalDuration) && totalDuration > 0 ? totalDuration : null;
+    }
+
+    const selectedService: GroomingServiceOption | undefined = this.services.find(
+      (service) => service.id === this.selectedServiceId
+    );
+    return selectedService !== undefined && Number.isSafeInteger(selectedService.durationMinutes)
+        && selectedService.durationMinutes > 0
+      ? selectedService.durationMinutes
+      : null;
+  }
+
   private handleOptionError(
     error: HttpErrorResponse,
     message: string,
@@ -332,6 +365,12 @@ export class GroomingAppointmentCreateComponent implements OnInit {
     }
     const parsedDate: Date = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
+  }
+
+  private localDate(): string {
+    const now: Date = new Date();
+    const offset: number = now.getTimezoneOffset() * 60_000;
+    return new Date(now.getTime() - offset).toISOString().slice(0, 10);
   }
 
   private isValidTime(value: string): boolean {

@@ -18,12 +18,12 @@
 .field-help{margin:.1rem 0;color:#55646F;font-size:.8rem}
 .field-error{margin:.2rem 0;color:#9e3f36;font-size:.85rem}
 .optional{color:#82919a;font-weight:400}
-.date-time-fields{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
-.date-time-fields>div{display:grid;gap:.55rem}
+.date-time-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:.8rem}
+.date-time-field{display:grid;gap:.55rem}
 .dog-pagination,.form-actions{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:.7rem}
 .dog-pagination{justify-content:flex-start;font-size:.8rem;color:#55646F}
 .form-actions{justify-content:flex-end;margin-top:1rem}
-.agenda-button{justify-self:start;margin-top:.35rem}
+.agenda-button{justify-self:start;margin-bottom:.1rem}
 .state-card{display:block;color:#657987}.state-card.error{color:#9e3f36;background:#fff0ed}
 button:disabled{cursor:wait;opacity:.6}
-@media(max-width:620px){.topbar{flex-wrap:wrap;padding:1rem 4%}.brand{width:100%}.content{padding-top:1.4rem}.date-time-fields{grid-template-columns:1fr}.form-actions{flex-wrap:wrap}.form-actions button{flex:1}}
+@media(max-width:620px){.topbar{flex-wrap:wrap;padding:1rem 4%}.brand{width:100%}.content{padding-top:1.4rem}.date-time-fields{grid-template-columns:1fr}.agenda-button{width:100%}.form-actions{flex-wrap:wrap}.form-actions button{flex:1}}

@@ -160,6 +160,7 @@ export interface GroomingRequestDetail extends GroomingRequest {
 
 export interface GroomingAppointment {
   id: number;
+  dogId: number;
   dogName: string;
   customerName: string | null;
   serviceNames: string[];
@@ -216,6 +217,7 @@ export interface GroomerAgenda {
 
 export interface GroomerAssignedService {
   id: number;
+  dogId: number;
   dogName: string;
   tutorName: string | null;
   customerCenterName: string | null;
@@ -351,6 +353,7 @@ export interface GroomingDogOptionPage {
 export interface GroomingServiceOption {
   id: number;
   name: string;
+  durationMinutes: number;
 }
 
 export interface CreateGroomingAppointmentRequest {

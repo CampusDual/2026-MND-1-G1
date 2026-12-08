@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GroomerAssignedService, GroomingAppointmentLocation } from '../core/operational.models';
 
 /**
@@ -18,6 +19,8 @@ import { GroomerAssignedService, GroomingAppointmentLocation } from '../core/ope
   styleUrl: './groomer-assigned-services.component.scss'
 })
 export class GroomerAssignedServicesComponent implements OnInit {
+  private readonly failedDogPhotos: Set<number> = new Set<number>();
+
   date: string = '';
   services: GroomerAssignedService[] = [];
   loading: boolean = true;
@@ -55,10 +58,43 @@ export class GroomerAssignedServicesComponent implements OnInit {
     });
   }
 
+  get timelineServices(): GroomerAssignedService[] {
+    return [...this.services].sort((first, second) =>
+      first.time.localeCompare(second.time) || first.id - second.id
+    );
+  }
+
   openService(service: GroomerAssignedService): void {
     void this.router.navigate(['/mis-servicios', service.id], {
       queryParams: { date: this.date }
     });
+  }
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
+
+  hasDogPhotoFailed(dogId: number): boolean {
+    return this.failedDogPhotos.has(dogId);
+  }
+
+  onDogPhotoError(dogId: number): void {
+    this.failedDogPhotos.add(dogId);
+  }
+
+  endTime(service: GroomerAssignedService): string {
+    const timeParts: RegExpMatchArray | null =
+      /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/.exec(service.time);
+    if (timeParts === null || !Number.isSafeInteger(service.durationMinutes)
+        || service.durationMinutes <= 0) {
+      return service.time.slice(0, 5);
+    }
+    const endMinutes: number = Number(timeParts[1]) * 60
+      + Number(timeParts[2])
+      + service.durationMinutes;
+    const hours: string = String(Math.floor(endMinutes / 60) % 24).padStart(2, '0');
+    const minutes: string = String(endMinutes % 60).padStart(2, '0');
+    return `${hours}:${minutes}`;
   }
 
   originLabel(origin: GroomerAssignedService['origin']): string {

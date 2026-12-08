@@ -5,6 +5,7 @@ package com.campusdual.cd2026mnd1g1.api.dto;
  */
 public record GroomingServiceOptionDto(
         Long id,
-        String name
+        String name,
+        Integer durationMinutes
 ) {
 }

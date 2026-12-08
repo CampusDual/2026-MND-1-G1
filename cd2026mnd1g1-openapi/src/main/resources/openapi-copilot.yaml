@@ -4626,9 +4626,10 @@ components:
         totalPages: { type: integer, minimum: 0 }
     GroomingAppointmentDto:
       type: object
-      required: [id, dogName, serviceNames, date, time, durationMinutes, location, groomerId, groomerName, status, origin]
+      required: [id, dogId, dogName, serviceNames, date, time, durationMinutes, location, groomerId, groomerName, status, origin]
       properties:
         id: { type: integer, format: int64, minimum: 0 }
+        dogId: { type: integer, format: int64, minimum: 0 }
         dogName: { type: string, maxLength: 120 }
         customerName: { type: string, nullable: true, maxLength: 280 }
         serviceNames:
@@ -4675,6 +4676,7 @@ components:
       type: object
       required:
         - id
+        - dogId
         - dogName
         - tutorName
         - customerCenterName
@@ -4687,6 +4689,7 @@ components:
         - origin
       properties:
         id: { type: integer, format: int64, minimum: 0 }
+        dogId: { type: integer, format: int64, minimum: 0 }
         dogName: { type: string, minLength: 1, maxLength: 120 }
         tutorName: { type: string, nullable: true, maxLength: 280 }
         customerCenterName: { type: string, nullable: true, maxLength: 120 }
@@ -4774,10 +4777,11 @@ components:
         tutorName: { type: string, nullable: true, maxLength: 280 }
     GroomingServiceOptionDto:
       type: object
-      required: [id, name]
+      required: [id, name, durationMinutes]
       properties:
         id: { type: integer, format: int64, minimum: 0 }
         name: { type: string, minLength: 1, maxLength: 120 }
+        durationMinutes: { type: integer, minimum: 1 }
     ClientGroomingServiceDto:
       type: object
       required: [id, name, durationMinutes]

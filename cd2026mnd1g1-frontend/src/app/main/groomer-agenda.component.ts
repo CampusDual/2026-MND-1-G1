@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   GroomerAgenda,
   GroomerOption,
@@ -24,9 +25,16 @@ import {
   styleUrl: './groomer-agenda.component.scss'
 })
 export class GroomerAgendaComponent implements OnInit {
+  private static readonly openingTimeMinutes: number = 9 * 60;
+  private static readonly closingTimeMinutes: number = 20 * 60;
+  private static readonly slotIntervalMinutes: number = 30;
+
+  private readonly failedDogPhotos: Set<number> = new Set<number>();
+
   groomers: GroomerOption[] = [];
   selectedGroomerId: number | null = null;
   date: string = '';
+  selectedTime: string = '';
   agenda: GroomerAgenda | null = null;
   isLoadingGroomers: boolean = true;
   isLoadingAgenda: boolean = false;
@@ -35,6 +43,7 @@ export class GroomerAgendaComponent implements OnInit {
   private returnTo: 'create' | 'create-request' | 'appointment' | 'assignment' | 'reschedule' | 'list' = 'list';
   private sourceAppointmentId: number | null = null;
   private sourceRequestId: number | null = null;
+  private selectionDurationMinutes: number | null = null;
 
   constructor(
     private readonly authService: AuthService,
@@ -45,6 +54,10 @@ export class GroomerAgendaComponent implements OnInit {
 
   ngOnInit(): void {
     this.date = this.route.snapshot.queryParamMap.get('date') || this.localDate();
+    this.selectedTime = this.readTime(this.route.snapshot.queryParamMap.get('time')) || '';
+    this.selectionDurationMinutes = this.readDuration(
+      this.route.snapshot.queryParamMap.get('durationMinutes')
+    );
     this.returnTo = this.readReturnTo(this.route.snapshot.queryParamMap.get('returnTo'));
     this.sourceAppointmentId = this.readId(this.route.snapshot.queryParamMap.get('sourceAppointmentId'));
     this.sourceRequestId = this.readId(this.route.snapshot.queryParamMap.get('sourceRequestId'));
@@ -52,6 +65,72 @@ export class GroomerAgendaComponent implements OnInit {
       this.route.snapshot.queryParamMap.get('groomerId')
     );
     this.loadGroomers(requestedGroomerId);
+  }
+
+  get isCreationFlow(): boolean {
+    return this.returnTo === 'create' || this.returnTo === 'create-request';
+  }
+
+  get selectedDurationMinutes(): number | null {
+    return this.selectionDurationMinutes;
+  }
+
+  get timelineEntries(): GroomerAgendaTimelineEntry[] {
+    if (!this.isAgendaCurrent || this.agenda === null) {
+      return [];
+    }
+
+    const entries: GroomerAgendaTimelineEntry[] = this.agenda.appointments.map(
+      (appointment): AppointmentTimelineEntry => ({
+        kind: 'appointment',
+        time: appointment.time.slice(0, 5),
+        appointment
+      })
+    );
+    for (const time of this.availableTimes()) {
+      entries.push({ kind: 'slot', time });
+    }
+    return entries.sort((first, second) => {
+      const timeOrder: number = first.time.localeCompare(second.time);
+      if (timeOrder !== 0) {
+        return timeOrder;
+      }
+      if (first.kind === second.kind) {
+        return 0;
+      }
+      return first.kind === 'appointment' ? -1 : 1;
+    });
+  }
+
+  get isAgendaCurrent(): boolean {
+    return this.agenda !== null
+      && this.agenda.date === this.date
+      && this.agenda.groomerId === this.selectedGroomerId;
+  }
+
+  get selectionMessage(): string {
+    if (!this.isCreationFlow) {
+      return '';
+    }
+    if (this.selectionDurationMinutes === null) {
+      return 'No se pudo determinar la duración del servicio; consulta la agenda, pero selecciona la hora manualmente.';
+    }
+    if (!this.selectedTime) {
+      return `Selecciona un hueco libre de ${this.selectionDurationMinutes} minutos.`;
+    }
+    if (!this.isTimeAvailable(this.selectedTime)) {
+      return 'La hora del formulario coincide con una cita ocupada o no cabe en el horario de 09:00 a 20:00. Elige otro hueco.';
+    }
+    return `Hora seleccionada: ${this.selectedTime} · ${this.selectionDurationMinutes} min. La cita quedará pendiente de asignación.`;
+  }
+
+  get canUseSelectedTime(): boolean {
+    return this.isCreationFlow
+      && this.agenda !== null
+      && this.isAgendaCurrent
+      && this.selectedGroomerId !== null
+      && (this.returnTo !== 'create-request' || this.sourceRequestId !== null)
+      && this.isTimeAvailable(this.selectedTime);
   }
 
   loadAgenda(): void {
@@ -88,6 +167,63 @@ export class GroomerAgendaComponent implements OnInit {
         sourceRequestId: this.sourceRequestId
       }
     });
+  }
+
+  selectTime(time: string): void {
+    if (!this.isTimeAvailable(time)) {
+      return;
+    }
+    this.selectedTime = time;
+  }
+
+  useSelectedTime(): void {
+    if (!this.canUseSelectedTime) {
+      return;
+    }
+    try {
+      const storageKey: string = this.returnTo === 'create'
+        ? 'reception-grooming-appointment-draft'
+        : `reception-grooming-appointment-request-${this.sourceRequestId}`;
+      const storedDraft: string | null = sessionStorage.getItem(storageKey);
+      if (storedDraft === null) {
+        this.errorMessage = 'No se encontró el borrador del formulario. Vuelve al formulario y abre la agenda de nuevo.';
+        return;
+      }
+      const parsedDraft: unknown = JSON.parse(storedDraft);
+      if (!this.isRecord(parsedDraft)) {
+        this.errorMessage = 'El borrador del formulario no tiene un formato válido.';
+        return;
+      }
+      sessionStorage.setItem(storageKey, JSON.stringify({
+        ...parsedDraft,
+        date: this.date,
+        time: this.selectedTime
+      }));
+      this.returnToSource();
+    } catch {
+      this.errorMessage = 'No se pudo conservar la hora seleccionada. Inténtalo de nuevo.';
+    }
+  }
+
+  endTime(appointment: GroomingAppointment): string {
+    const startMinutes: number | null = this.parseTimeMinutes(appointment.time);
+    if (startMinutes === null || !Number.isSafeInteger(appointment.durationMinutes)
+        || appointment.durationMinutes <= 0) {
+      return appointment.time.slice(0, 5);
+    }
+    return this.formatTime(startMinutes + appointment.durationMinutes);
+  }
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
+
+  hasDogPhotoFailed(dogId: number): boolean {
+    return this.failedDogPhotos.has(dogId);
+  }
+
+  onDogPhotoError(dogId: number): void {
+    this.failedDogPhotos.add(dogId);
   }
 
   returnToSource(): void {
@@ -214,4 +350,103 @@ export class GroomerAgendaComponent implements OnInit {
     const offset: number = now.getTimezoneOffset() * 60_000;
     return new Date(now.getTime() - offset).toISOString().slice(0, 10);
   }
+
+  private availableTimes(): string[] {
+    if (!this.isCreationFlow || this.selectedGroomerId === null
+        || this.selectionDurationMinutes === null || !this.isAgendaCurrent || this.agenda === null) {
+      return [];
+    }
+
+    const times: string[] = [];
+    for (let minute: number = GroomerAgendaComponent.openingTimeMinutes;
+         minute + this.selectionDurationMinutes <= GroomerAgendaComponent.closingTimeMinutes;
+         minute += GroomerAgendaComponent.slotIntervalMinutes) {
+      const time: string = this.formatTime(minute);
+      if (this.isTimeAvailable(time)) {
+        times.push(time);
+      }
+    }
+    if (this.selectedTime && !times.includes(this.selectedTime)
+        && this.isTimeAvailable(this.selectedTime)) {
+      times.push(this.selectedTime);
+    }
+    return times;
+  }
+
+  private isTimeAvailable(time: string): boolean {
+    if (this.agenda === null || this.selectionDurationMinutes === null) {
+      return false;
+    }
+    const startMinutes: number | null = this.parseTimeMinutes(time);
+    if (startMinutes === null
+        || startMinutes < GroomerAgendaComponent.openingTimeMinutes
+        || startMinutes + this.selectionDurationMinutes > GroomerAgendaComponent.closingTimeMinutes) {
+      return false;
+    }
+    const endMinutes: number = startMinutes + this.selectionDurationMinutes;
+    return !this.agenda.appointments.some((appointment) => {
+      if (appointment.status === 'CANCELADA') {
+        return false;
+      }
+      const appointmentStart: number | null = this.parseTimeMinutes(appointment.time);
+      if (appointmentStart === null) {
+        return true;
+      }
+      if (!Number.isSafeInteger(appointment.durationMinutes) || appointment.durationMinutes <= 0) {
+        return startMinutes < GroomerAgendaComponent.closingTimeMinutes
+          && endMinutes > appointmentStart;
+      }
+      if (appointmentStart >= GroomerAgendaComponent.closingTimeMinutes) {
+        return false;
+      }
+      const appointmentEnd: number = appointmentStart + appointment.durationMinutes;
+      return startMinutes < appointmentEnd && endMinutes > appointmentStart;
+    });
+  }
+
+  private readTime(value: string | null): string | null {
+    if (value === null || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+      return null;
+    }
+    return value;
+  }
+
+  private readDuration(value: string | null): number | null {
+    if (value === null || !/^[1-9]\d*$/.test(value)) {
+      return null;
+    }
+    const duration: number = Number(value);
+    return Number.isSafeInteger(duration) ? duration : null;
+  }
+
+  private parseTimeMinutes(value: string): number | null {
+    const match: RegExpMatchArray | null = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/.exec(value);
+    if (match === null) {
+      return null;
+    }
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
+
+  private formatTime(totalMinutes: number): string {
+    const hours: string = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+    const minutes: string = String(totalMinutes % 60).padStart(2, '0');
+    return `${hours}:${minutes}`;
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
 }
+
+interface AppointmentTimelineEntry {
+  kind: 'appointment';
+  time: string;
+  appointment: GroomingAppointment;
+}
+
+interface AvailableSlotTimelineEntry {
+  kind: 'slot';
+  time: string;
+}
+
+type GroomerAgendaTimelineEntry = AppointmentTimelineEntry | AvailableSlotTimelineEntry;
