@@ -61,7 +61,7 @@ const clientModules: NavigationModule[] = [
   { label: 'Servicios disponibles', route: '/servicios-peluqueria', icon: LucideScissors.icon },
   { label: 'Mis solicitudes', route: '/mis-solicitudes', icon: LucideClipboardList.icon },
   {
-    label: 'Servicios confirmados y finalizados',
+    label: 'Historial',
     route: '/guarderia-cliente/servicios-seguimiento',
     icon: LucideListChecks.icon
   },

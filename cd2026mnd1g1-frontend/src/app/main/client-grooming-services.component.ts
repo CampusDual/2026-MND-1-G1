@@ -3,6 +3,16 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import {
+  LucideClock,
+  LucideDroplets,
+  LucideDynamicIcon,
+  LucideIconData,
+  LucideListChecks,
+  LucidePawPrint,
+  LucideScissors,
+  LucideSearch,
+} from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import {
@@ -11,19 +21,56 @@ import {
   GroomingRequestDetail
 } from '../core/operational.models';
 
+type ClientServiceCategoryId = 'bath' | 'cut' | 'hygiene' | 'treatments' | 'other';
+
+interface ClientServiceCategory {
+  id: ClientServiceCategoryId;
+  title: string;
+  icon: LucideIconData;
+  services: ClientGroomingService[];
+}
+
+const SERVICE_CATEGORY_BY_NAME: Readonly<Record<string, ClientServiceCategoryId>> = {
+  'Baño e higiene básica': 'bath',
+  'Baño y secado': 'bath',
+  'Baño, secado y cepillado': 'bath',
+  'Baño medicado (dermatológico)': 'bath',
+  'Corte de pelo completo': 'cut',
+  'Corte de pelo según raza': 'cut',
+  'Corte de higiene (zona íntima, patas y cara)': 'cut',
+  'Corte de uñas': 'hygiene',
+  'Limpieza de oídos': 'hygiene',
+  'Limpieza dental': 'hygiene',
+  'Limpieza de glándulas anales': 'hygiene',
+  'Hidratación de pelo y almohadillas': 'hygiene',
+  'Deslanado (stripping)': 'treatments',
+  'Tratamiento antipulgas y garrapatas': 'treatments'
+};
+
+const SERVICE_CATEGORIES: ReadonlyArray<Omit<ClientServiceCategory, 'services'>> = [
+  { id: 'bath', title: 'Baño', icon: LucideDroplets.icon },
+  { id: 'cut', title: 'Corte', icon: LucideScissors.icon },
+  { id: 'hygiene', title: 'Higiene y cuidados', icon: LucideListChecks.icon },
+  { id: 'treatments', title: 'Tratamientos', icon: LucideListChecks.icon },
+  { id: 'other', title: 'Otros', icon: LucidePawPrint.icon }
+];
+
 /**
  * Permite a una guardería cliente consultar servicios y solicitar una cita.
  */
 @Component({
   selector: 'app-client-grooming-services',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LucideDynamicIcon],
   templateUrl: './client-grooming-services.component.html',
   styleUrl: './client-grooming-services.component.scss'
 })
 export class ClientGroomingServicesComponent implements OnInit {
+  readonly searchIcon: LucideIconData = LucideSearch.icon;
+  readonly clockIcon: LucideIconData = LucideClock.icon;
   services: ClientGroomingService[] = [];
   dogs: ClientGroomingDog[] = [];
+  searchTerm: string = '';
   selectedService: ClientGroomingService | null = null;
   selectedDogId: number | null = null;
   proposedDate: string = '';
@@ -37,6 +84,23 @@ export class ClientGroomingServicesComponent implements OnInit {
   configurationMessage: string = '';
   hasAccessError: boolean = false;
   successRequest: GroomingRequestDetail | null = null;
+
+  get serviceGroups(): ClientServiceCategory[] {
+    const query: string = this.normalizeSearchTerm(this.searchTerm);
+    const collator: Intl.Collator = new Intl.Collator('es', { sensitivity: 'base' });
+
+    return SERVICE_CATEGORIES
+      .map((category): ClientServiceCategory => ({
+        ...category,
+        services: this.services
+          .filter((service: ClientGroomingService) =>
+            this.categoryFor(service) === category.id
+            && this.normalizeSearchTerm(service.name).includes(query))
+          .sort((first: ClientGroomingService, second: ClientGroomingService) =>
+            collator.compare(first.name, second.name))
+      }))
+      .filter((category: ClientServiceCategory) => category.services.length > 0);
+  }
 
   constructor(
     private readonly authService: AuthService,
@@ -178,5 +242,13 @@ export class ClientGroomingServicesComponent implements OnInit {
   private localDate(date: Date): string {
     const offset: number = date.getTimezoneOffset() * 60_000;
     return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+  }
+
+  private categoryFor(service: ClientGroomingService): ClientServiceCategoryId {
+    return SERVICE_CATEGORY_BY_NAME[service.name] ?? 'other';
+  }
+
+  private normalizeSearchTerm(value: string): string {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
   }
 }

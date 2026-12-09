@@ -2,8 +2,8 @@
   <section class="app-page-content">
     <header class="app-page-heading">
       <div>
-        <p class="app-page-eyebrow">GUARDERÍA CLIENTE · PELUQUERÍA</p>
         <h1 class="app-page-title">Servicios disponibles</h1>
+        <p class="app-page-subtitle">Elige un servicio para ver el detalle y solicitarlo.</p>
       </div>
     </header>
 
@@ -104,15 +104,51 @@
           <p>No hay servicios activos de peluquería en este momento.</p>
         </section>
       } @else {
-        <section class="service-grid" aria-label="Catálogo de servicios">
-          @for (service of services; track service.id) {
-            <article class="service-card">
-              <h2>{{ service.name }}</h2>
-              <p>Duración estimada: {{ service.durationMinutes }} minutos</p>
-              <button class="app-secondary-action" type="button" (click)="openService(service)">
-                Ver detalle y solicitar
-              </button>
-            </article>
+        <section class="service-catalog" aria-label="Catálogo de servicios">
+          <label class="service-search-label" for="service-search">Buscar servicio</label>
+          <div class="service-search">
+            <svg [lucideIcon]="searchIcon" aria-hidden="true"></svg>
+            <input
+              id="service-search"
+              type="search"
+              placeholder="Buscar servicio…"
+              autocomplete="off"
+              [(ngModel)]="searchTerm">
+          </div>
+
+          @if (serviceGroups.length === 0) {
+            <p class="empty-search" role="status">No hay servicios que coincidan con la búsqueda.</p>
+          } @else {
+            @for (group of serviceGroups; track group.id) {
+              <section class="service-category" [attr.aria-label]="group.title">
+                <header class="category-heading">
+                  <svg [lucideIcon]="group.icon" aria-hidden="true"></svg>
+                  <h2>{{ group.title }}</h2>
+                  <span class="category-count">
+                    {{ group.services.length }} {{ group.services.length === 1 ? 'servicio' : 'servicios' }}
+                  </span>
+                </header>
+                <div class="service-grid">
+                  @for (service of group.services; track service.id) {
+                    <button
+                      class="service-card"
+                      type="button"
+                      (click)="openService(service)">
+                      <span class="service-card-name">{{ service.name }}</span>
+                      <span class="duration-badge">
+                        <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
+                        <span>{{ service.durationMinutes }} min</span>
+                      </span>
+                      <span class="service-card-footer">
+                        <span class="app-detail-link">
+                          Solicitar <span aria-hidden="true">→</span>
+                        </span>
+                      </span>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
           }
         </section>
       }
