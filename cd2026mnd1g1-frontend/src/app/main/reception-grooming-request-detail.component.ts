@@ -213,9 +213,7 @@ export class ReceptionGroomingRequestDetailComponent implements OnInit {
     if (this.request === null || this.request.origin !== 'B2B' || this.request.status !== 'SOLICITADA') {
       return;
     }
-    this.router.navigate(['/citas-peluqueria/nueva'], {
-      queryParams: { solicitudId: this.request.id }
-    });
+    this.router.navigate(['/solicitudes-peluqueria', this.request.id, 'aceptar']);
   }
 
   backToList(): void {

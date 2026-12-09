@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { GROOMING_HOURS } from '../core/grooming-config';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   GroomerAgenda,
@@ -26,9 +27,7 @@ import {
   styleUrl: './groomer-agenda.component.scss'
 })
 export class GroomerAgendaComponent implements OnInit {
-  private static readonly openingTimeMinutes: number = 9 * 60;
-  private static readonly closingTimeMinutes: number = 20 * 60;
-  private static readonly slotIntervalMinutes: number = 30;
+  readonly groomingHours = GROOMING_HOURS;
 
   groomers: GroomerOption[] = [];
   selectedGroomerId: number | null = null;
@@ -118,7 +117,7 @@ export class GroomerAgendaComponent implements OnInit {
       return `Selecciona un hueco libre de ${this.selectionDurationMinutes} minutos.`;
     }
     if (!this.isTimeAvailable(this.selectedTime)) {
-      return 'La hora del formulario coincide con una cita ocupada o no cabe en el horario de 09:00 a 20:00. Elige otro hueco.';
+      return `La hora del formulario coincide con una cita ocupada o no cabe en el horario de ${GROOMING_HOURS.start} a ${GROOMING_HOURS.end}. Elige otro hueco.`;
     }
     return `Hora seleccionada: ${this.selectedTime} · ${this.selectionDurationMinutes} min. La cita quedará pendiente de asignación.`;
   }
@@ -348,10 +347,12 @@ export class GroomerAgendaComponent implements OnInit {
       return [];
     }
 
+    const openingTimeMinutes: number = this.timeToMinutes(GROOMING_HOURS.start);
+    const closingTimeMinutes: number = this.timeToMinutes(GROOMING_HOURS.end);
     const times: string[] = [];
-    for (let minute: number = GroomerAgendaComponent.openingTimeMinutes;
-         minute + this.selectionDurationMinutes <= GroomerAgendaComponent.closingTimeMinutes;
-         minute += GroomerAgendaComponent.slotIntervalMinutes) {
+    for (let minute: number = openingTimeMinutes;
+         minute + this.selectionDurationMinutes <= closingTimeMinutes;
+         minute += GROOMING_HOURS.stepMinutes) {
       const time: string = this.formatTime(minute);
       if (this.isTimeAvailable(time)) {
         times.push(time);
@@ -370,8 +371,8 @@ export class GroomerAgendaComponent implements OnInit {
     }
     const startMinutes: number | null = this.parseTimeMinutes(time);
     if (startMinutes === null
-        || startMinutes < GroomerAgendaComponent.openingTimeMinutes
-        || startMinutes + this.selectionDurationMinutes > GroomerAgendaComponent.closingTimeMinutes) {
+        || startMinutes < this.timeToMinutes(GROOMING_HOURS.start)
+        || startMinutes + this.selectionDurationMinutes > this.timeToMinutes(GROOMING_HOURS.end)) {
       return false;
     }
     const endMinutes: number = startMinutes + this.selectionDurationMinutes;
@@ -384,10 +385,10 @@ export class GroomerAgendaComponent implements OnInit {
         return true;
       }
       if (!Number.isSafeInteger(appointment.durationMinutes) || appointment.durationMinutes <= 0) {
-        return startMinutes < GroomerAgendaComponent.closingTimeMinutes
+        return startMinutes < this.timeToMinutes(GROOMING_HOURS.end)
           && endMinutes > appointmentStart;
       }
-      if (appointmentStart >= GroomerAgendaComponent.closingTimeMinutes) {
+      if (appointmentStart >= this.timeToMinutes(GROOMING_HOURS.end)) {
         return false;
       }
       const appointmentEnd: number = appointmentStart + appointment.durationMinutes;
@@ -422,6 +423,11 @@ export class GroomerAgendaComponent implements OnInit {
     const hours: string = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
     const minutes: string = String(totalMinutes % 60).padStart(2, '0');
     return `${hours}:${minutes}`;
+  }
+
+  private timeToMinutes(time: string): number {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
   }
 
   private isRecord(value: unknown): value is Record<string, unknown> {

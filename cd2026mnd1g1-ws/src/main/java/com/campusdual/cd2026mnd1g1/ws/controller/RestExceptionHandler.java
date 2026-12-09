@@ -14,6 +14,7 @@ import com.campusdual.cd2026mnd1g1.model.exception.DuplicateTutorDogSubmissionEx
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingRequestTransitionConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentAssignmentConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentManagementConflictException;
+import com.campusdual.cd2026mnd1g1.model.exception.GroomingSlotUnavailableException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentNotFinalizableException;
 import com.campusdual.cd2026mnd1g1.model.exception.BlockedGroomingSlotException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomerAccountNotConfiguredException;
@@ -340,6 +341,23 @@ public class RestExceptionHandler {
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
                 "GROOMING_SLOT_BLOCKED",
+                exception.getMessage()
+        );
+    }
+
+    /**
+     * Mapea intentos de asignar una cita en un hueco ya ocupado por el peluquero.
+     *
+     * @param exception conflicto de disponibilidad del peluquero
+     * @return respuesta HTTP 409
+     */
+    @ExceptionHandler(GroomingSlotUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleGroomingSlotUnavailable(
+            GroomingSlotUnavailableException exception
+    ) {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "GROOMING_SLOT_UNAVAILABLE",
                 exception.getMessage()
         );
     }

@@ -223,6 +223,26 @@ public interface GroomingAppointmentRepository extends JpaRepository<GroomingApp
             @Param("centerId") Long centerId
     );
 
+    @Query("""
+            SELECT appointment FROM GroomingAppointmentEntity appointment
+            JOIN appointment.groomer groomer
+            WHERE groomer.id = :groomerId
+              AND groomer.center.id = :centerId
+              AND appointment.id <> :excludedAppointmentId
+              AND appointment.status <> :cancelledStatus
+              AND appointment.startAt >= :fromDate
+              AND appointment.startAt < :toDate
+            ORDER BY appointment.startAt, appointment.id
+            """)
+    List<GroomingAppointmentEntity> findScheduledForGroomerBetween(
+            @Param("groomerId") Long groomerId,
+            @Param("centerId") Long centerId,
+            @Param("excludedAppointmentId") Long excludedAppointmentId,
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate,
+            @Param("cancelledStatus") GroomingAppointmentStatus cancelledStatus
+    );
+
     @EntityGraph(attributePaths = {
             "dog", "dog.tutor", "dog.center", "groomer", "groomer.center", "request", "request.customerCenter"
     })

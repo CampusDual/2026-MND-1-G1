@@ -28,6 +28,7 @@ import com.campusdual.cd2026mnd1g1.model.entity.UserEntity;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentAssignmentConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingAppointmentManagementConflictException;
 import com.campusdual.cd2026mnd1g1.model.exception.BlockedGroomingSlotException;
+import com.campusdual.cd2026mnd1g1.model.exception.GroomingSlotUnavailableException;
 import com.campusdual.cd2026mnd1g1.model.exception.OperationalUserNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingRequestTransitionConflictException;
@@ -315,6 +316,7 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         UserEntity groomer = findActiveGroomer(request.groomerId(), centerId);
         LocalDateTime assignedStart = LocalDateTime.of(request.date(), request.time());
         validateNoBlockedActivity(centerId, assignedStart, appointment.getDurationMinutes());
+        validateNoGroomerAppointmentConflict(appointment, groomer, centerId, assignedStart);
         appointment.setGroomer(groomer);
         appointment.setLocation(request.location().name());
         appointment.setStartAt(assignedStart);
@@ -323,6 +325,39 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         List<String> services = findServiceNames(List.of(saved), centerId)
                 .getOrDefault(saved.getId(), List.of());
         return toDetailDto(saved, services);
+    }
+
+    private void validateNoGroomerAppointmentConflict(
+            GroomingAppointmentEntity appointment,
+            UserEntity groomer,
+            Long centerId,
+            LocalDateTime assignedStart
+    ) {
+        LocalDateTime assignedEnd = assignedStart.plusMinutes(appointment.getDurationMinutes());
+        LocalDateTime fromDate = assignedStart.toLocalDate().minusDays(1).atStartOfDay();
+        List<GroomingAppointmentEntity> scheduledAppointments =
+                this.appointmentRepository.findScheduledForGroomerBetween(
+                        groomer.getId(),
+                        centerId,
+                        appointment.getId(),
+                        fromDate,
+                        assignedEnd,
+                        GroomingAppointmentStatus.CANCELADA
+                );
+        boolean hasConflict = scheduledAppointments.stream().anyMatch(scheduled -> {
+            LocalDateTime scheduledStart = scheduled.getStartAt();
+            Integer scheduledDuration = scheduled.getDurationMinutes();
+            if (scheduledStart == null || scheduledDuration == null || scheduledDuration <= 0) {
+                return true;
+            }
+            LocalDateTime scheduledEnd = scheduledStart.plusMinutes(scheduledDuration);
+            return assignedStart.isBefore(scheduledEnd) && assignedEnd.isAfter(scheduledStart);
+        });
+        if (hasConflict) {
+            throw new GroomingSlotUnavailableException(
+                    "El peluquero ya tiene una cita que se solapa con esa franja. Consulta la agenda y elige otro hueco."
+            );
+        }
     }
 
     @Override

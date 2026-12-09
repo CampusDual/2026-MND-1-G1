@@ -18,6 +18,9 @@
           <p class="app-page-eyebrow">DETALLE DE PELUQUERÍA</p><h1 class="app-page-title">Cita #{{ item.id }}</h1>
         </div></header>
         <p class="date">{{ formatDate(item.date, item.time) }}</p>
+        @if (workflowSuccessMessage) {
+          <section class="state-card success" role="status">{{ workflowSuccessMessage }}</section>
+        }
         @if (assignmentSuccess) {
           <section class="state-card success" role="status">
             <h2>Asignación confirmada</h2>

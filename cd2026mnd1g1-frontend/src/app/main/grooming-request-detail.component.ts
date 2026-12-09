@@ -59,6 +59,7 @@ export class GroomingRequestDetailComponent implements OnInit {
   errorMessage: string = '';
   assignmentError: string = '';
   assignmentSuccess: boolean = false;
+  workflowSuccessMessage: string = '';
   rescheduleSuccess: boolean = false;
   cancellationSuccess: boolean = false;
   isRescheduling: boolean = false;
@@ -78,6 +79,12 @@ export class GroomingRequestDetailComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    const navigationState: unknown = window.history.state;
+    if (typeof navigationState === 'object' && navigationState !== null
+        && 'groomingSuccessMessage' in navigationState) {
+      const successMessage: unknown = (navigationState as Record<string, unknown>)['groomingSuccessMessage'];
+      this.workflowSuccessMessage = typeof successMessage === 'string' ? successMessage : '';
+    }
     this.appointmentId = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isSafeInteger(this.appointmentId) || this.appointmentId < 0) {
       this.isLoading = false;
@@ -398,6 +405,12 @@ export class GroomingRequestDetailComponent implements OnInit {
       return;
     }
     if (error.status === 409) {
+      const errorCode: string = this.readErrorField(error, 'code');
+      if (errorCode === 'GROOMING_SLOT_UNAVAILABLE' || errorCode === 'GROOMING_SLOT_BLOCKED') {
+        this.assignmentError = this.readErrorField(error, 'message')
+          || 'Ese hueco ya no está disponible. Consulta la agenda y elige otro.';
+        return;
+      }
       this.assignmentError = 'La cita ya no está pendiente de asignación. Se actualizará su estado actual.';
       this.loadAppointment();
       return;
@@ -405,6 +418,15 @@ export class GroomingRequestDetailComponent implements OnInit {
     this.assignmentError = error.status === 404
       ? 'La cita o el peluquero ya no están disponibles en este centro.'
       : 'No se pudo asignar la cita. Comprueba los datos e inténtalo de nuevo.';
+  }
+
+  private readErrorField(error: HttpErrorResponse, field: string): string {
+    const body: unknown = error.error;
+    if (typeof body !== 'object' || body === null || !(field in body)) {
+      return '';
+    }
+    const value: unknown = (body as Record<string, unknown>)[field];
+    return typeof value === 'string' ? value : '';
   }
 
   private handleMutationError(error: HttpErrorResponse, operation: 'reschedule' | 'cancel'): void {

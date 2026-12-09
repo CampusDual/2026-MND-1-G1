@@ -16,6 +16,7 @@ import { GroomingRequestsComponent } from './main/grooming-requests.component';
 import { GroomingRequestDetailComponent } from './main/grooming-request-detail.component';
 import { ReceptionGroomingRequestsComponent } from './main/reception-grooming-requests.component';
 import { ReceptionGroomingRequestDetailComponent } from './main/reception-grooming-request-detail.component';
+import { GroomingRequestAcceptComponent } from './main/grooming-request-accept.component';
 import { GroomingAppointmentCreateComponent } from './main/grooming-appointment-create.component';
 import { GroomerAgendaComponent } from './main/groomer-agenda.component';
 import { GroomerAssignedServicesComponent } from './main/groomer-assigned-services.component';
@@ -61,6 +62,7 @@ export const routes: Routes = [
 	{ path: 'mis-perros/:id', component: TutorDogsComponent, canActivate: [authGuard, roleGuard], data: { roles: ['TUTOR'] } },
 	{ path: 'tablero-diario/reservas/:id/entrada', component: ReceptionArrivalComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
 	{ path: 'tablero-diario/reservas/:id/salida', component: ReceptionDepartureComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
+	{ path: 'solicitudes-peluqueria/:id/aceptar', component: GroomingRequestAcceptComponent, canActivate: [authGuard, roleGuard], data: { roles: ['RECEPCIONISTA'] } },
 	{ path: 'solicitudes-peluqueria/:id', component: ReceptionGroomingRequestDetailComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
 	{ path: 'solicitudes-peluqueria', component: ReceptionGroomingRequestsComponent, canActivate: [authGuard, roleGuard], data: { roles: receptionRoles } },
 	{ path: 'citas-peluqueria/nueva', component: GroomingAppointmentCreateComponent, canActivate: [authGuard, roleGuard], data: { roles: ['RECEPCIONISTA'] } },

@@ -2622,10 +2622,9 @@ paths:
         y pertenecer al mismo centro. Solo admite citas PENDIENTE_ASIGNACION visibles en
         el ámbito del centro. Persiste peluquero, lugar y fecha/hora confirmados y cambia
         el estado a CONFIRMADA. Una cita B2B requiere una solicitud asociada al mismo perro
-        y centro cliente y servicios coherentes del centro proveedor. No consulta
-        disponibilidad ni solapamientos entre citas. Comprueba que el intervalo completo de
-        la cita no se solape con una franja bloqueada del centro. Las citas ya asignadas no se
-        alteran al crear un bloqueo. No permite reasignar ni modifica solicitudes, reservas o fichas.
+        y centro cliente y servicios coherentes del centro proveedor. Comprueba que el intervalo
+        completo no se solape con otra cita del peluquero ni con una franja bloqueada del centro.
+        No permite reasignar ni modifica solicitudes, reservas o fichas.
       operationId: assignReceptionGroomingAppointment
       parameters:
         - in: path
@@ -2650,17 +2649,26 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: Conflicto de estado o asignación dentro de una franja bloqueada.
+          description: Conflicto de estado, hueco ocupado o asignación dentro de una franja bloqueada.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                timestamp: '2026-12-03T14:00:00Z'
-                status: 409
-                error: Conflict
-                message: "La cita coincide con una franja bloqueada de actividades comunes: Comida (14:00-15:00)."
-                code: GROOMING_SLOT_BLOCKED
+              examples:
+                blockedActivity:
+                  value:
+                    timestamp: '2026-12-03T14:00:00Z'
+                    status: 409
+                    error: Conflict
+                    message: "La cita coincide con una franja bloqueada de actividades comunes: Comida (14:00-15:00)."
+                    code: GROOMING_SLOT_BLOCKED
+                groomerSlotUnavailable:
+                  value:
+                    timestamp: '2026-12-03T14:00:00Z'
+                    status: 409
+                    error: Conflict
+                    message: El peluquero ya tiene una cita que se solapa con esa franja. Consulta la agenda y elige otro hueco.
+                    code: GROOMING_SLOT_UNAVAILABLE
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
   /api/recepcion/citas-peluqueria/{id}/reprogramacion:

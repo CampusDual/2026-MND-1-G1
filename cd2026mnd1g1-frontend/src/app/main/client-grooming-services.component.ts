@@ -20,6 +20,7 @@ import {
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { GROOMING_HOURS } from '../core/grooming-config';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   ClientGroomingDog,
@@ -28,12 +29,6 @@ import {
 } from '../core/operational.models';
 
 type ClientServiceCategoryId = 'bath' | 'cut' | 'hygiene' | 'treatments' | 'other';
-
-const GROOMING_HOURS = {
-  start: '09:30',
-  end: '16:00',
-  stepMinutes: 30
-} as const;
 
 interface ClientServiceCategory {
   id: ClientServiceCategoryId;

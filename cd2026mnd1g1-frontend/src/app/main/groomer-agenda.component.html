@@ -86,7 +86,7 @@
             } @else {
               <section class="timeline" aria-label="Agenda diaria por franjas horarias">
                 <div class="timeline-heading">
-                  <h2>Agenda diaria · huecos disponibles 09:00–20:00</h2>
+                  <h2>Agenda diaria · huecos disponibles {{ groomingHours.start }}–{{ groomingHours.end }}</h2>
                   @if (isCreationFlow) {
                     <p>Selecciona una franja libre; los bloques muestran citas que ocupan tiempo.</p>
                   }
