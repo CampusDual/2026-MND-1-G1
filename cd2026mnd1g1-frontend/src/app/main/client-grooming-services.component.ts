@@ -6,21 +6,22 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import {
   LucideClock,
-  LucideDroplets,
   LucideDynamicIcon,
   LucideIconData,
   LucideInfo,
   LucideListChecks,
-  LucidePawPrint,
-  LucideScissors,
   LucideSearch,
-  LucideShieldCheck,
-  LucideSparkles,
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GROOMING_HOURS } from '../core/grooming-config';
+import {
+  GROOMING_SERVICE_CATEGORIES,
+  GroomingServiceCategoryId,
+  getGroomingServiceCategoryIcon,
+  getGroomingServiceCategoryId
+} from '../core/grooming-service-category.config';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   ClientGroomingDog,
@@ -28,42 +29,12 @@ import {
   GroomingRequestDetail
 } from '../core/operational.models';
 
-type ClientServiceCategoryId = 'bath' | 'cut' | 'hygiene' | 'treatments' | 'other';
-
 interface ClientServiceCategory {
-  id: ClientServiceCategoryId;
+  id: GroomingServiceCategoryId;
   title: string;
   icon: LucideIconData;
   services: ClientGroomingService[];
 }
-
-const SERVICE_CATEGORY_BY_NAME: Readonly<Record<string, ClientServiceCategoryId>> = {
-  'Baño e higiene básica': 'bath',
-  'Baño y secado': 'bath',
-  'Baño, secado y cepillado': 'bath',
-  'Baño higiénico y secado': 'bath',
-  'Baño medicado (dermatológico)': 'bath',
-  'Corte de pelo completo': 'cut',
-  'Corte de pelo según raza': 'cut',
-  'Corte de raza / Tijera completo': 'cut',
-  'Corte de higiene (zona íntima, patas y cara)': 'cut',
-  'Corte de uñas': 'hygiene',
-  'Limpieza de oídos': 'hygiene',
-  'Limpieza dental': 'hygiene',
-  'Limpieza de glándulas anales': 'hygiene',
-  'Hidratación de pelo y almohadillas': 'hygiene',
-  'Deslanado (stripping)': 'treatments',
-  'Deslanado y cuidado de manto': 'treatments',
-  'Tratamiento antipulgas y garrapatas': 'treatments'
-};
-
-const SERVICE_CATEGORIES: ReadonlyArray<Omit<ClientServiceCategory, 'services'>> = [
-  { id: 'bath', title: 'Baño', icon: LucideDroplets.icon },
-  { id: 'cut', title: 'Corte', icon: LucideScissors.icon },
-  { id: 'hygiene', title: 'Higiene y cuidados', icon: LucideSparkles.icon },
-  { id: 'treatments', title: 'Tratamientos', icon: LucideShieldCheck.icon },
-  { id: 'other', title: 'Otros', icon: LucidePawPrint.icon }
-];
 
 /**
  * Permite a una guardería cliente consultar servicios y solicitar una cita.
@@ -101,7 +72,7 @@ export class ClientGroomingServicesComponent implements OnInit {
     const query: string = this.normalizeSearchTerm(this.searchTerm);
     const collator: Intl.Collator = new Intl.Collator('es', { sensitivity: 'base' });
 
-    return SERVICE_CATEGORIES
+    return GROOMING_SERVICE_CATEGORIES
       .map((category): ClientServiceCategory => ({
         ...category,
         services: this.services
@@ -236,8 +207,7 @@ export class ClientGroomingServicesComponent implements OnInit {
   }
 
   serviceCategoryIcon(service: ClientGroomingService): LucideIconData {
-    const categoryId: ClientServiceCategoryId = this.categoryFor(service);
-    return SERVICE_CATEGORIES.find(category => category.id === categoryId)?.icon ?? LucidePawPrint.icon;
+    return getGroomingServiceCategoryIcon(service.name);
   }
 
   dogPhotoUrl(dogId: number): string {
@@ -356,8 +326,8 @@ export class ClientGroomingServicesComponent implements OnInit {
     return `${hours}:${remainder}`;
   }
 
-  private categoryFor(service: ClientGroomingService): ClientServiceCategoryId {
-    return SERVICE_CATEGORY_BY_NAME[service.name] ?? 'other';
+  private categoryFor(service: ClientGroomingService): GroomingServiceCategoryId {
+    return getGroomingServiceCategoryId(service.name);
   }
 
   private normalizeSearchTerm(value: string): string {

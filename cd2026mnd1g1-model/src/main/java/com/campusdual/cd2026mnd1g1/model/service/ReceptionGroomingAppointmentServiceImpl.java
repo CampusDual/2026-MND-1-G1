@@ -12,6 +12,9 @@ import com.campusdual.cd2026mnd1g1.api.dto.GroomingDogOptionPageDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingServiceOptionDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingRequestOriginDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentStatusDto;
+import com.campusdual.cd2026mnd1g1.api.dto.ReceptionDogAllergyDto;
+import com.campusdual.cd2026mnd1g1.api.dto.ReceptionDogDto;
+import com.campusdual.cd2026mnd1g1.api.dto.MedicationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomerAgendaDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomerOptionDto;
 import com.campusdual.cd2026mnd1g1.api.dto.RescheduleGroomingAppointmentRequestDto;
@@ -33,10 +36,12 @@ import com.campusdual.cd2026mnd1g1.model.exception.OperationalUserNotFoundExcept
 import com.campusdual.cd2026mnd1g1.model.exception.ResourceNotFoundException;
 import com.campusdual.cd2026mnd1g1.model.exception.GroomingRequestTransitionConflictException;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.AllergyRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.BlockedCommonActivityRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.CenterRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingAppointmentServiceNameProjection;
 import com.campusdual.cd2026mnd1g1.model.repository.DogRepository;
+import com.campusdual.cd2026mnd1g1.model.repository.MedicationRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingServiceRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.GroomingRequestRepository;
 import com.campusdual.cd2026mnd1g1.model.repository.UserRepository;
@@ -74,6 +79,8 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
     private final ClientGroomingNotificationRecorder notificationRecorder;
     private final BlockedCommonActivityRepository blockedActivityRepository;
     private final CenterRepository centerRepository;
+    private final AllergyRepository allergyRepository;
+    private final MedicationRepository medicationRepository;
 
     public ReceptionGroomingAppointmentServiceImpl(
             UserRepository userRepository,
@@ -83,7 +90,9 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
             GroomingRequestRepository requestRepository,
             ClientGroomingNotificationRecorder notificationRecorder,
             BlockedCommonActivityRepository blockedActivityRepository,
-            CenterRepository centerRepository
+            CenterRepository centerRepository,
+            AllergyRepository allergyRepository,
+            MedicationRepository medicationRepository
     ) {
         this.userRepository = userRepository;
         this.appointmentRepository = appointmentRepository;
@@ -93,6 +102,8 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
         this.notificationRecorder = notificationRecorder;
         this.blockedActivityRepository = blockedActivityRepository;
         this.centerRepository = centerRepository;
+        this.allergyRepository = allergyRepository;
+        this.medicationRepository = medicationRepository;
     }
 
     @Override
@@ -565,7 +576,9 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
     ) {
         return new GroomingAppointmentDetailDto(
                 appointment.getId(),
+                appointment.getDog().getId(),
                 appointment.getDog().getName(),
+                mapReceptionDog(appointment.getDog()),
                 customerName(appointment),
                 serviceNames,
                 appointment.getStartAt().toLocalDate(),
@@ -578,6 +591,36 @@ public class ReceptionGroomingAppointmentServiceImpl implements ReceptionGroomin
                 toOrigin(appointment),
                 visibleAppointmentNotes(appointment),
                 appointment.getCancellationReason()
+        );
+    }
+
+    private ReceptionDogDto mapReceptionDog(DogEntity dog) {
+        return new ReceptionDogDto(
+                dog.getId(),
+                dog.getName(),
+                dog.getBreed(),
+                dog.getSize().name(),
+                dog.getBirthDate(),
+                dog.getTemperament(),
+                dog.getFeedingInstructions(),
+                Boolean.TRUE.equals(dog.getInformationDeclaredByTutor()),
+                Boolean.TRUE.equals(dog.getFeedingDeclaredByTutor()),
+                Boolean.TRUE.equals(dog.getTemperamentDeclaredByTutor()),
+                this.allergyRepository.findByDog_Id(dog.getId()).stream()
+                        .map(allergy -> new ReceptionDogAllergyDto(
+                                allergy.getDescription(),
+                                Boolean.TRUE.equals(allergy.getDeclaredByTutor())
+                        ))
+                        .toList(),
+                this.medicationRepository.findByDog_Id(dog.getId()).stream()
+                        .map(medication -> new MedicationDto(
+                                medication.getId(),
+                                medication.getMedication(),
+                                medication.getDosage(),
+                                medication.getInstructions(),
+                                Boolean.TRUE.equals(medication.getDeclaredByTutor())
+                        ))
+                        .toList()
         );
     }
 

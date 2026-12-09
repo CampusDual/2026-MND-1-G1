@@ -1,8 +1,9 @@
-<main class="detail-page">
+<main class="detail-page grooming-appointment-detail">
   <section class="app-page-content">
     <button class="app-detail-link app-page-back-link" type="button" (click)="backToList()">
-      ← {{ hasAgendaContext ? 'Volver a agenda' : 'Volver a citas' }}
+      ← {{ agendaGroomerId !== null ? 'Volver a agenda' : 'Volver a citas' }}
     </button>
+
     @if (isLoading) {
       <div class="state-card" role="status">Cargando el detalle de la cita...</div>
     } @else if (hasAccessError) {
@@ -14,187 +15,268 @@
       </div>
     } @else {
       @if (appointment; as item) {
-        <header class="app-page-heading"><div>
-          <p class="app-page-eyebrow">DETALLE DE PELUQUERÍA</p><h1 class="app-page-title">Cita #{{ item.id }}</h1>
-        </div></header>
-        <p class="date">{{ formatDate(item.date, item.time) }}</p>
-        @if (workflowSuccessMessage) {
-          <section class="state-card success" role="status">{{ workflowSuccessMessage }}</section>
-        }
-        @if (assignmentSuccess) {
-          <section class="state-card success" role="status">
-            <h2>Asignación confirmada</h2>
-            <p>{{ item.dogName }} · {{ item.serviceNames.join(', ') }}</p>
-            <p>{{ item.groomerName }} · {{ locationLabel(item.location) }}</p>
-            <p>{{ formatDate(item.date, item.time) }} · {{ statusLabel(item.status) }}</p>
-          </section>
-        }
-        @if (rescheduleSuccess) {
-          <section class="state-card success" role="status">
-            <h2>Reprogramación confirmada</h2>
-            <p>{{ item.dogName }} · {{ item.serviceNames.join(', ') }}</p>
-            <p>{{ formatDate(item.date, item.time) }} · {{ statusLabel(item.status) }}</p>
-          </section>
-        }
-        @if (cancellationSuccess) {
-          <section class="state-card success" role="status">
-            <h2>Cancelación confirmada</h2>
-            <p>{{ item.dogName }} · {{ item.serviceNames.join(', ') }}</p>
-            <p>Estado: {{ statusLabel(item.status) }}</p>
-            <p>Motivo: {{ item.cancellationReason }}</p>
-          </section>
-        }
-        @if (assignmentError && item.status !== 'PENDIENTE_ASIGNACION') {
-          <section class="state-card error" role="alert">
-            <p>{{ assignmentError }}</p>
-          </section>
-        }
+      <header class="appointment-heading">
+        <app-dog-avatar class="dog-avatar" [dogName]="item.dogName"
+          [photoUrl]="dogPhotoUrl(item.dogId)"></app-dog-avatar>
+        <div class="appointment-identity">
+          <h1 class="app-page-title">{{ item.dogName }}</h1>
+          <p>{{ item.customerName || (item.origin === 'B2B' ? 'Guardería cliente' : 'Tutor no indicado') }}
+            · {{ formatLongDate(item.date) }} · {{ appointmentRange }}</p>
+        </div>
+        <div class="appointment-meta">
+          <div class="badge-row">
+            <span class="origin-badge">
+              <svg [lucideIcon]="item.origin === 'B2B' ? buildingIcon : scissorsIcon" aria-hidden="true"></svg>
+              {{ originLabel(item.origin) }}
+            </span>
+            <span class="location-badge" [class.unassigned]="item.location === null">
+              @if (item.location === 'EN_INSTALACIONES') {
+                <svg [lucideIcon]="houseIcon" aria-hidden="true"></svg>
+              } @else if (item.location === 'DESPLAZADO') {
+                <svg [lucideIcon]="truckIcon" aria-hidden="true"></svg>
+              }
+              {{ item.location === null ? 'Sin asignar' : (item.location === 'DESPLAZADO' ? 'Servicio desplazado' : 'En las instalaciones') }}
+            </span>
+            @if (statusIndicator; as indicator) {
+              <span class="status-badge" [ngClass]="indicator.cssClass">
+                <svg [lucideIcon]="indicator.icon" aria-hidden="true"></svg>{{ indicator.label }}
+              </span>
+            }
+          </div>
+          @if (canAssign || canManageAppointments) {
+            <div class="heading-actions">
+              @if (canAssign) {
+                <button class="app-primary-action" type="button"
+                  [disabled]="activePanel !== null || isAssigning || isRescheduling || isCancelling"
+                  (click)="openAssignmentPanel()">
+                  Asignar peluquero
+                </button>
+              }
+              @if (canManageAppointments) {
+                <button class="app-secondary-action" type="button"
+                  [disabled]="activePanel !== null || isAssigning || isRescheduling || isCancelling"
+                  (click)="openReschedulePanel()">
+                  Reprogramar
+                </button>
+                <button class="destructive-action" type="button"
+                  [disabled]="activePanel !== null || isAssigning || isRescheduling || isCancelling"
+                  (click)="openCancellationDialog()">
+                  Cancelar cita
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </header>
 
-        @if (canAssign && item.status === 'PENDIENTE_ASIGNACION') {
-          <section class="detail-card assignment-card" aria-labelledby="assignment-title">
-            <h2 id="assignment-title">Asignar peluquero y modalidad</h2>
-            <p>La fecha y la hora propuestas se pueden confirmar o ajustar. La agenda solo muestra citas existentes.</p>
-            @if (assignmentError) {
-              <div class="state-card error" role="alert">
-                <p>{{ assignmentError }}</p>
-                @if (!isLoadingGroomers && groomers.length === 0) {
-                  <button class="app-secondary-action" type="button" (click)="retryGroomers()">Reintentar peluqueros</button>
+      @if (successMessage) {
+        <section class="success-notice" role="status" aria-live="polite">
+          <svg [lucideIcon]="successIcon" aria-hidden="true"></svg>
+          <span>{{ successMessage }}</span>
+          <button type="button" aria-label="Cerrar mensaje" (click)="dismissSuccess()">
+            <svg [lucideIcon]="closeIcon" aria-hidden="true"></svg>
+          </button>
+        </section>
+      }
+
+      @if (assignmentError && activePanel === null) {
+        <p class="state-card error" role="alert">{{ assignmentError }}</p>
+      }
+
+      @if (activePanel; as panel) {
+        <section class="management-panel" aria-labelledby="management-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="management-title">{{ panel === 'ASSIGN' ? 'Asignar peluquero' : 'Reprogramar cita' }}</h2>
+              @if (panel === 'RESCHEDULE') {
+                @if (item.groomerName) {
+                  <p>La reprogramación mantiene a {{ item.groomerName }} y la modalidad actual.</p>
+                } @else {
+                  <p>La cita seguirá sin asignar; solo se guardarán la fecha y la hora.</p>
+                }
+              }
+            </div>
+            <button class="icon-button" type="button" aria-label="Cerrar panel"
+              [disabled]="isAssigning || isRescheduling" (click)="closePanel()">
+              <svg [lucideIcon]="closeIcon" aria-hidden="true"></svg>
+            </button>
+          </div>
+
+          <app-grooming-agenda-board
+            [groomers]="groomers"
+            [agendas]="agendas"
+            [date]="agendaDate"
+            [todayDate]="todayDate"
+            [durationMinutes]="item.durationMinutes"
+            [selectedSlot]="selectedSlot"
+            [isLoading]="isLoadingAgendas"
+            [errorMessage]="agendaError"
+            [isDisabled]="isAssigning || isRescheduling"
+            [ignoredAppointmentId]="panel === 'RESCHEDULE' ? item.id : null"
+            [limitedGroomerId]="panel === 'RESCHEDULE' ? item.groomerId : null"
+            [preferredTime]="preferredTime"
+            [preferredGroomerId]="preferredGroomerId"
+            (dateChange)="onAgendaDateChange($event)"
+            (retryRequested)="loadAgendas()"
+            (slotSelected)="onSlotSelected($event)">
+          </app-grooming-agenda-board>
+
+          @if (assignmentError) {
+            <p class="state-card error" role="alert">{{ assignmentError }}</p>
+          }
+
+          @if (selectedSlot) {
+            <section class="confirmation-bar" aria-labelledby="confirmation-title">
+              <div class="selection-summary">
+                <h3 id="confirmation-title">{{ panel === 'ASSIGN' ? 'Cita seleccionada' : 'Nuevo horario' }}</h3>
+                @if (panel === 'RESCHEDULE') {
+                  <p>De {{ formatShortDate(item.date) }}, {{ formatTimeForDisplay(item.time) }} → a {{ formatShortDate(agendaDate) }},
+                    {{ formatTimeForDisplay(selectedSlot.time) }}–{{ formatTimeForDisplay(selectedSlotEnd) }}</p>
+                } @else {
+                  <p>{{ selectedSlotSummary }}</p>
                 }
               </div>
-            }
-            <div class="assignment-fields">
-              <label for="assignment-groomer">Peluquero</label>
-              @if (isLoadingGroomers) {
-                <p role="status">Cargando peluqueros...</p>
-              } @else if (groomers.length === 0) {
-                <p>No hay peluqueros activos disponibles en este centro.</p>
+
+              @if (panel === 'ASSIGN') {
+                <fieldset class="location-fieldset">
+                  <legend>Modalidad <span>(obligatoria)</span></legend>
+                  <div class="choice-chips" role="group" aria-label="Modalidad del servicio">
+                    <button type="button" [disabled]="isAssigning"
+                      [attr.aria-pressed]="selectedLocation === 'EN_INSTALACIONES'"
+                      [class.selected]="selectedLocation === 'EN_INSTALACIONES'"
+                      (click)="selectLocation('EN_INSTALACIONES')">
+                      <svg [lucideIcon]="houseIcon" aria-hidden="true"></svg>En las instalaciones
+                    </button>
+                    <button type="button" [disabled]="isAssigning"
+                      [attr.aria-pressed]="selectedLocation === 'DESPLAZADO'"
+                      [class.selected]="selectedLocation === 'DESPLAZADO'"
+                      (click)="selectLocation('DESPLAZADO')">
+                      <svg [lucideIcon]="truckIcon" aria-hidden="true"></svg>Servicio desplazado
+                    </button>
+                  </div>
+                </fieldset>
               } @else {
-                <select id="assignment-groomer" name="groomerId" [(ngModel)]="selectedGroomerId">
-                  <option [ngValue]="null">Selecciona un peluquero</option>
-                  @for (groomer of groomers; track groomer.id) {
-                    <option [ngValue]="groomer.id">{{ groomer.name }}</option>
+                <div class="current-location">
+                  <span>Modalidad</span>
+                  <strong>{{ item.location === null ? 'Sin asignar' : (item.location === 'DESPLAZADO' ? 'Servicio desplazado' : 'En las instalaciones') }}</strong>
+                  <small>La reprogramación actual solo permite cambiar fecha y hora.</small>
+                </div>
+              }
+
+              <div class="confirmation-actions">
+                <button class="app-secondary-action" type="button" [disabled]="isAssigning || isRescheduling"
+                  (click)="closePanel()">Cancelar</button>
+                <button class="app-primary-action" type="button" [disabled]="!canConfirmPanel"
+                  (click)="confirmPanelAction()">
+                  @if (isAssigning || isRescheduling) {
+                    Guardando...
+                  } @else if (panel === 'ASSIGN') {
+                    Confirmar asignación
+                  } @else {
+                    Confirmar reprogramación
                   }
-                </select>
-              }
-              <label for="assignment-location">Modalidad</label>
-              <select id="assignment-location" name="location" [(ngModel)]="selectedLocation">
-                <option value="">Selecciona una modalidad</option>
-                <option value="EN_INSTALACIONES">En las instalaciones</option>
-                <option value="DESPLAZADO">Servicio desplazado</option>
-              </select>
-              <label for="assignment-date">Fecha</label>
-              <input id="assignment-date" name="date" type="date" [(ngModel)]="assignmentDate">
-              <label for="assignment-time">Hora</label>
-              <input id="assignment-time" name="time" type="time" [(ngModel)]="assignmentTime">
-            </div>
-            <div class="assignment-actions">
-              <button class="app-secondary-action agenda-button" type="button"
-                      [disabled]="isLoadingGroomers || isAssigning || selectedGroomerId === null"
-                      (click)="openAgenda()">Consultar agenda</button>
-              <button class="app-primary-action" type="button"
-                      [disabled]="isLoadingGroomers || isAssigning || groomers.length === 0"
-                      (click)="confirmAssignment()">
-                {{ isAssigning ? 'Asignando...' : 'Confirmar asignación' }}
-              </button>
-              <button class="app-secondary-action" type="button" [disabled]="isAssigning"
-                      (click)="cancelAssignment()">Volver sin asignar</button>
-            </div>
-          </section>
-        }
-
-        @if (canManageAppointments
-            && (item.status === 'PENDIENTE_ASIGNACION' || item.status === 'SOLICITADA' || item.status === 'CONFIRMADA')) {
-          <section class="detail-card assignment-card" aria-labelledby="reschedule-title">
-            <h2 id="reschedule-title">Reprogramar cita</h2>
-            <p>Horario actual: {{ formatDate(item.date, item.time) }}</p>
-            @if (item.groomerName) {
-              <p>Peluquero asignado: {{ item.groomerName }}. La asignación y modalidad se conservarán.</p>
-            } @else {
-              <p>La cita seguirá pendiente de asignación.</p>
-            }
-            <div class="assignment-fields">
-              <label for="reschedule-date">Nueva fecha</label>
-              <input id="reschedule-date" name="rescheduleDate" type="date" [(ngModel)]="rescheduleDate">
-              <label for="reschedule-time">Nueva hora</label>
-              <input id="reschedule-time" name="rescheduleTime" type="time" [(ngModel)]="rescheduleTime">
-            </div>
-            <div class="assignment-actions">
-              @if (item.groomerId !== null) {
-                <button class="app-secondary-action agenda-button" type="button" [disabled]="isRescheduling || isCancelling"
-                        (click)="openRescheduleAgenda()">Consultar agenda</button>
-              }
-              <button class="app-primary-action" type="button" [disabled]="isRescheduling || isCancelling"
-                      (click)="confirmReschedule()">
-                {{ isRescheduling ? 'Reprogramando...' : 'Confirmar reprogramación' }}
-              </button>
-            </div>
-          </section>
-
-          <section class="detail-card assignment-card" aria-labelledby="cancellation-title">
-            <h2 id="cancellation-title">Cancelar cita</h2>
-            <label for="cancellation-reason">Motivo de cancelación</label>
-            <textarea id="cancellation-reason" name="cancellationReason" rows="4" maxlength="2000"
-                      [(ngModel)]="cancellationReason"></textarea>
-            <p>{{ cancellationReason.length }} / 2000 caracteres</p>
-            <div class="assignment-actions">
-              <button class="app-primary-action" type="button" [disabled]="isCancelling || isRescheduling"
-                      (click)="confirmCancellation()">
-                {{ isCancelling ? 'Cancelando...' : 'Confirmar cancelación' }}
-              </button>
-            </div>
-          </section>
-        }
-
-      <section class="detail-card">
-        <h2>Cita</h2>
-        <dl>
-          <div><dt>Origen</dt><dd>{{ originLabel(item.origin) }}</dd></div>
-          <div><dt>Estado</dt><dd><span class="status">{{ statusLabel(item.status) }}</span></dd></div>
-          <div><dt>Fecha y hora</dt><dd>{{ formatDate(item.date, item.time) }}</dd></div>
-          <div><dt>Duración</dt><dd>{{ item.durationMinutes }} min</dd></div>
-          <div><dt>Modalidad</dt><dd>{{ locationLabel(item.location) }}</dd></div>
-          @if (item.groomerName) {
-            <div><dt>Peluquero</dt><dd>{{ item.groomerName }}</dd></div>
+                </button>
+              </div>
+            </section>
           }
-        </dl>
-      </section>
+        </section>
+      }
 
-      <section class="detail-card">
-        <h2>Perro</h2>
-        <dl><div><dt>Nombre</dt><dd>{{ item.dogName }}</dd></div></dl>
-      </section>
-
-      <section class="detail-card">
-        <h2>{{ item.origin === 'B2B' ? 'Guardería B2B' : 'Tutor' }}</h2>
-        <p>{{ item.customerName || (item.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>
-      </section>
-
-      <section class="detail-card">
-        <h2>Servicios</h2>
+      <section class="detail-card services-card">
+        <div class="card-heading">
+          <h2>{{ item.serviceNames.length === 1 ? 'Servicio' : 'Servicios' }}</h2>
+          <span class="duration-badge"><svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
+            {{ formatDuration(item.durationMinutes) }}</span>
+        </div>
         @if (item.serviceNames.length > 0) {
-          <ul>
+          <ul class="service-list">
             @for (service of item.serviceNames; track service) {
-              <li>{{ service }}</li>
+              <li><svg [lucideIcon]="serviceCategoryIcon(service)" aria-hidden="true"></svg><span>{{ service }}</span></li>
             }
           </ul>
         } @else {
           <p>Servicio no indicado.</p>
         }
+        <dl class="service-details">
+          <div>
+            <dt>Peluquero</dt>
+            <dd>
+              @if (item.groomerName) {
+                <span class="groomer-summary">
+                  <span class="groomer-avatar" aria-hidden="true">{{ groomerInitials }}</span>
+                  {{ item.groomerName }}
+                </span>
+              } @else {
+                <span class="unassigned-groomer">Sin peluquero asignado</span>
+              }
+            </dd>
+          </div>
+          <div><dt>Horario</dt><dd>{{ appointmentRange }}</dd></div>
+        </dl>
+        <p class="reference">Referencia #{{ item.id }}</p>
       </section>
 
-        @if (item.notes) {
-          <section class="detail-card">
-            <h2>Observaciones</h2>
-            <p class="notes">{{ item.notes }}</p>
-          </section>
-        }
-        @if (item.cancellationReason) {
-          <section class="detail-card">
-            <h2>Motivo de cancelación</h2>
-            <p class="notes">{{ item.cancellationReason }}</p>
-          </section>
-        }
+      <section class="detail-card dog-details-card">
+        <h2>Perro</h2>
+        <dl>
+          @if (item.dog.breed) {
+            <div><dt>Raza</dt><dd>{{ item.dog.breed }}</dd></div>
+          }
+          <div><dt>Tamaño</dt><dd>{{ dogSizeLabel(item.dog.size) }}</dd></div>
+          @if (item.dog.birthDate) {
+            <div>
+              <dt>Edad</dt>
+              <dd [title]="birthDateTitle(item.dog.birthDate)">{{ dogAge(item.dog.birthDate) }}</dd>
+            </div>
+          }
+        </dl>
+        <app-reservation-care-card [dog]="item.dog" [embedded]="true"></app-reservation-care-card>
+      </section>
+
+      <section class="detail-card customer-card">
+        <h2>{{ item.origin === 'B2B' ? 'Guardería cliente' : 'Tutor' }}</h2>
+        <p>{{ item.customerName || (item.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>
+      </section>
+
+      @if (item.notes) {
+        <section class="detail-card">
+          <h2>Observaciones</h2>
+          <p class="notes">{{ item.notes }}</p>
+        </section>
+      }
+
+      @if (item.status === 'CANCELADA' && item.cancellationReason) {
+        <section class="detail-card">
+          <h2>Motivo de cancelación</h2>
+          <p class="notes">{{ item.cancellationReason }}</p>
+        </section>
+      }
       }
     }
   </section>
+  <dialog #cancellationDialog class="cancellation-dialog" aria-labelledby="cancellation-title"
+    aria-describedby="cancellation-summary">
+  @if (appointment; as item) {
+    <form method="dialog" (keydown.escape)="closeCancellationDialog()">
+      <h2 id="cancellation-title">¿Cancelar la cita de {{ item.dogName }}?</h2>
+      <p id="cancellation-summary" class="dialog-summary">{{ item.dogName }} · {{ item.serviceNames.join(', ') }} ·
+        {{ formatLongDate(item.date) }} · {{ appointmentRange }}</p>
+      <label for="cancellation-reason">Motivo de cancelación</label>
+      <textarea id="cancellation-reason" name="cancellationReason" rows="4" maxlength="2000"
+        [(ngModel)]="cancellationReason" [disabled]="isCancelling"></textarea>
+      <p class="character-count">{{ cancellationReason.length }} / 2000 caracteres</p>
+      @if (cancellationError) {
+        <p class="dialog-error" role="alert">{{ cancellationError }}</p>
+      }
+      <div class="dialog-actions">
+        <button class="app-secondary-action" type="button" [disabled]="isCancelling"
+          (click)="closeCancellationDialog()">Volver</button>
+        <button class="dialog-destructive-action" type="button" [disabled]="isCancelling"
+          (click)="submitCancellation()">
+          {{ isCancelling ? 'Cancelando...' : 'Cancelar cita' }}
+        </button>
+      </div>
+    </form>
+  }
+  </dialog>
 </main>

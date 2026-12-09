@@ -71,6 +71,8 @@
         @for (appointment of appointments; track appointment.id) {
           <article class="request-card">
             <div class="request-heading">
+              <app-dog-avatar class="dog-avatar" [dogName]="appointment.dogName"
+                [photoUrl]="dogPhotoUrl(appointment.dogId)"></app-dog-avatar>
               <div>
                 <h2>{{ appointment.dogName }}</h2>
                 <p>{{ appointment.customerName || (appointment.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>

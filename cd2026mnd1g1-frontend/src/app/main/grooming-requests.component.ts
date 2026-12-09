@@ -6,6 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable, Subject, Subscription, catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   GroomingAppointment,
   GroomingAppointmentStatus,
@@ -23,7 +25,7 @@ type AppointmentLoadResult =
 @Component({
   selector: 'app-grooming-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent],
   templateUrl: './grooming-requests.component.html',
   styleUrl: './grooming-requests.component.scss'
 })
@@ -139,6 +141,10 @@ export class GroomingRequestsComponent implements OnInit, OnDestroy {
       return 'Sin asignar';
     }
     return location === 'DESPLAZADO' ? 'Servicio desplazado' : 'En las instalaciones';
+  }
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
   }
 
   canCreateAppointment(): boolean {

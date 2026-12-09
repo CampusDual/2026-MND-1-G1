@@ -4661,7 +4661,10 @@ components:
       allOf:
         - $ref: '#/components/schemas/GroomingAppointmentDto'
         - type: object
+          required: [dog]
           properties:
+            dog:
+              $ref: '#/components/schemas/ReceptionDogDto'
             notes: { type: string, nullable: true, maxLength: 2000 }
             cancellationReason: { type: string, nullable: true, maxLength: 2000 }
     GroomerOptionDto:

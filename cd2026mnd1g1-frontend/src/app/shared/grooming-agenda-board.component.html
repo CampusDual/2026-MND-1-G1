@@ -1,0 +1,77 @@
+<section class="agenda-card" aria-labelledby="agenda-title">
+  <div class="agenda-toolbar">
+    <div class="agenda-day">
+      <button class="day-button" type="button" aria-label="Día anterior"
+        [disabled]="date <= todayDate || isDisabled || isLoading" (click)="changeDay(-1)">←</button>
+      <div>
+        <h2 id="agenda-title">{{ selectedDateLabel }}</h2>
+        <p>Horario de peluquería · {{ groomingHours.start }}–{{ groomingHours.end }}</p>
+      </div>
+      <button class="day-button" type="button" aria-label="Día siguiente"
+        [disabled]="isDisabled || isLoading" (click)="changeDay(1)">→</button>
+    </div>
+    <label class="date-picker">
+      <span>Ir a fecha</span>
+      <input type="date" [ngModel]="date" [min]="todayDate" [disabled]="isDisabled || isLoading"
+        (ngModelChange)="onDateChange($event)">
+    </label>
+  </div>
+
+  @if (isLoading) {
+    <p class="agenda-state" role="status">Cargando agendas...</p>
+  } @else if (errorMessage) {
+    <div class="agenda-state error" role="alert">
+      <p>{{ errorMessage }}</p>
+      <button class="app-secondary-action" type="button" (click)="retryRequested.emit()">Reintentar agenda</button>
+    </div>
+  } @else if (visibleGroomers.length === 0) {
+    <p class="agenda-state">No hay peluqueros activos disponibles en este centro.</p>
+  } @else {
+    <label class="mobile-groomer-picker">
+      <span>Peluquero</span>
+      <select [(ngModel)]="mobileGroomerId" [disabled]="isDisabled">
+        @for (groomer of visibleGroomers; track groomer.id) {
+          <option [ngValue]="groomer.id">{{ groomer.name }}</option>
+        }
+      </select>
+    </label>
+    <div class="agenda-scroll" [attr.aria-busy]="isLoading">
+      <div class="agenda-columns">
+        <div class="time-axis" [style.height.px]="timelineHeight" aria-hidden="true">
+          @for (minute of timeMarkers; track minute) {
+            <span [style.top.px]="minute - openingMinutes">{{ formatTimeForDisplay(minute) }}</span>
+          }
+        </div>
+        @for (groomer of visibleGroomers; track groomer.id) {
+          <section class="groomer-column" [class.mobile-active]="mobileGroomerId === groomer.id">
+            <h3>{{ groomer.name }}</h3>
+            <div class="timeline-track" [style.height.px]="timelineHeight">
+              @for (appointment of appointmentsFor(groomer.id); track appointment.id) {
+                <article class="booked-slot" [class.current-appointment]="appointment.id === ignoredAppointmentId"
+                  [style.top.px]="appointmentTop(appointment)" [style.height.px]="appointmentHeight(appointment)"
+                  [title]="appointment.time.slice(0, 5) + ' · ' + appointment.dogName + ' · ' + appointment.serviceNames.join(', ')">
+                  <strong>{{ appointment.time.slice(0, 5) }}</strong>
+                  @if (appointment.id === ignoredAppointmentId) {
+                    <span>Cita actual · {{ appointment.dogName }}</span>
+                  } @else {
+                    <span>{{ appointment.dogName }} · {{ appointment.serviceNames.join(', ') }}</span>
+                  }
+                </article>
+              }
+              @for (time of availableSlots(groomer.id); track time) {
+                <button class="free-slot" type="button" [disabled]="isDisabled"
+                  [class.selected]="isSelectedSlot(groomer.id, time)"
+                  [style.top.px]="timeToMinutes(time) - openingMinutes"
+                  [attr.aria-pressed]="isSelectedSlot(groomer.id, time)"
+                  [attr.aria-label]="slotAriaLabel(groomer, time)" [title]="formatSlotRange(time)"
+                  (click)="selectSlot(groomer.id, time)">{{ formatSlotRange(time) }}</button>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    </div>
+    <p class="agenda-legend"><svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
+      Los bloques grises son citas existentes; selecciona un bloque libre para elegir la hora.</p>
+  }
+</section>

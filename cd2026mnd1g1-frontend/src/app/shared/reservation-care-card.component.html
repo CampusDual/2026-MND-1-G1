@@ -1,36 +1,37 @@
-<section class="detail-card care-card">
+@if (careDog; as dog) {
+<section class="detail-card care-card" [class.embedded-care-card]="embedded">
   <h2>Información de cuidados registrada</h2>
-  @if (allCareInformationFromTutor(reservation)) {
+  @if (allCareInformationFromTutor(dog)) {
     <p class="source-note">Información aportada por el tutor</p>
   }
   <div class="care-section">
     <h3>Temperamento
-      @if (showSectionSource(reservation, reservation.dog.temperamentDeclaredByTutor)) {
+      @if (showSectionSource(dog, dog.temperamentDeclaredByTutor)) {
         <span class="source-label">· aportado por el tutor</span>
       }
     </h3>
-    <p>{{ reservation.dog.temperament || 'No hay datos de temperamento registrados.' }}</p>
+    <p>{{ dog.temperament || 'No hay datos de temperamento registrados.' }}</p>
   </div>
   <div class="care-section">
     <h3>Pautas de alimentación
-      @if (showSectionSource(reservation, reservation.dog.feedingDeclaredByTutor)) {
+      @if (showSectionSource(dog, dog.feedingDeclaredByTutor)) {
         <span class="source-label">· aportadas por el tutor</span>
       }
     </h3>
-    <p>{{ reservation.dog.feedingInstructions || 'No hay pautas de alimentación registradas.' }}</p>
+    <p>{{ dog.feedingInstructions || 'No hay pautas de alimentación registradas.' }}</p>
   </div>
   <div class="care-section">
-    @if (reservation.dog.allergies.length > 0) {
+    @if (dog.allergies.length > 0) {
       <div class="allergy-section">
         <h3><svg [lucideIcon]="allergyAlertIcon" aria-hidden="true"></svg>Alergias
-          @if (showSectionSource(reservation, allergiesFromTutor(reservation))) {
+          @if (showSectionSource(dog, allergiesFromTutor(dog))) {
             <span class="source-label">· aportadas por el tutor</span>
           }
         </h3>
         <ul>
-          @for (allergy of reservation.dog.allergies; track $index) {
+          @for (allergy of dog.allergies; track $index) {
             <li>{{ allergy.description }}
-              @if (allergy.declaredByTutor && !allergiesFromTutor(reservation) && !allCareInformationFromTutor(reservation)) {
+              @if (allergy.declaredByTutor && !allergiesFromTutor(dog) && !allCareInformationFromTutor(dog)) {
                 <span class="source-label">(aportada por el tutor)</span>
               }
             </li>
@@ -44,17 +45,17 @@
   </div>
   <div class="care-section">
     <h3>Medicación
-      @if (showSectionSource(reservation, medicationsFromTutor(reservation))) {
+      @if (showSectionSource(dog, medicationsFromTutor(dog))) {
         <span class="source-label">· aportada por el tutor</span>
       }
     </h3>
-    @if (reservation.dog.medications.length > 0) {
+    @if (dog.medications.length > 0) {
       <ul>
-        @for (medication of reservation.dog.medications; track medication.id) {
+        @for (medication of dog.medications; track medication.id) {
           <li><strong>{{ medication.medication }}</strong>
             @if (medication.dosage) { — {{ medication.dosage }} }
             · Pauta registrada: {{ medication.instructions }}
-            @if (medication.declaredByTutor && !medicationsFromTutor(reservation) && !allCareInformationFromTutor(reservation)) {
+            @if (medication.declaredByTutor && !medicationsFromTutor(dog) && !allCareInformationFromTutor(dog)) {
               <span class="source-label">(aportada por el tutor)</span>
             }
           </li>
@@ -69,3 +70,4 @@
     </p>
   </div>
 </section>
+}

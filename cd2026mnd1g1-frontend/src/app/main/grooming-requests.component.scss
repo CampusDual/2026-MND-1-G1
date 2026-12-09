@@ -13,6 +13,8 @@
 .results-count{color:#627986;font-size:.88rem}
 .request-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.8rem}
 .request-card{margin:0}.request-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.7rem}
+.request-heading app-dog-avatar{width:3.25rem;height:3.25rem;overflow:hidden;flex:none;border-radius:50%;background:#fff4e8;color:#8f5b2b;font-size:1.35rem}
+.request-heading>div{flex:1;min-width:0}
 .request-heading h2{margin:0;font-size:1.15rem}.request-heading p{margin:.3rem 0;color:#55646F}
 .origin-badge,.status-badge{display:inline-block;padding:.28rem .55rem;border-radius:999px;color:#416374;background:#eaf1f3;font-size:.72rem;font-weight:700;white-space:nowrap}
 .origin-badge.b2b{color:#674d8d;background:#f0eafa}

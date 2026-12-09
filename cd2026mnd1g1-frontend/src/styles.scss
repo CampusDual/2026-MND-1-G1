@@ -313,6 +313,29 @@ a {
   font-weight: 700;
 }
 
+.grooming-appointment-detail .cancellation-dialog {
+  width: min(520px, calc(100% - 2rem));
+  max-width: 520px;
+  padding: 1.35rem;
+  border: 1px solid var(--page-border);
+  border-radius: 14px;
+  color: var(--page-text);
+  background: #fff;
+  box-shadow: 0 18px 55px #183f4140;
+}
+
+.grooming-appointment-detail .cancellation-dialog::backdrop { background: #173c3f66; }
+.grooming-appointment-detail .cancellation-dialog h2 { margin: 0; font-size: 1.15rem; }
+.grooming-appointment-detail .dialog-summary { margin: .55rem 0 1rem; color: var(--page-secondary-text); font-size: .82rem; }
+.grooming-appointment-detail .cancellation-dialog label { display: block; margin-bottom: .35rem; font-size: .82rem; font-weight: 700; }
+.grooming-appointment-detail .cancellation-dialog textarea { display: block; width: 100%; box-sizing: border-box; resize: vertical; padding: .65rem; border: 1px solid var(--page-border); border-radius: 8px; color: var(--page-text); background: #fff; font: inherit; }
+.grooming-appointment-detail .cancellation-dialog textarea:focus-visible { outline: 2px solid #167d72; outline-offset: 2px; }
+.grooming-appointment-detail .character-count { margin: .25rem 0 0; color: var(--page-secondary-text); text-align: right; font-size: .74rem; }
+.grooming-appointment-detail .dialog-error { margin: .45rem 0 0; color: #9e3f36; font-size: .82rem; }
+.grooming-appointment-detail .dialog-actions { display: flex; justify-content: flex-end; gap: .55rem; margin-top: 1rem; }
+.grooming-appointment-detail .dialog-actions button { min-height: 2.4rem; padding: .62rem .85rem; }
+.grooming-appointment-detail .dialog-destructive-action { background: #fff5f3; }
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -331,6 +354,9 @@ a {
     width: 92%;
     padding-top: 1.8rem;
   }
+
+  .grooming-appointment-detail .dialog-actions { flex-direction: column-reverse; }
+  .grooming-appointment-detail .dialog-actions button { width: 100%; }
 
   .app-page-heading {
     align-items: flex-start;

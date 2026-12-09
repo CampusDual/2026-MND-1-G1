@@ -184,6 +184,7 @@ export interface GroomingAppointmentPage {
 }
 
 export interface GroomingAppointmentDetail extends GroomingAppointment {
+  dog: ReceptionDog;
   notes: string | null;
   cancellationReason: string | null;
 }

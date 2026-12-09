@@ -14,6 +14,7 @@ import { forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { GROOMING_HOURS } from '../core/grooming-config';
+import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   AssignGroomingAppointmentRequest,
@@ -26,6 +27,7 @@ import {
   GroomingServiceOption
 } from '../core/operational.models';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
+import { GroomingAgendaBoardComponent } from '../shared/grooming-agenda-board.component';
 
 interface GroomingSlotSelection {
   groomerId: number;
@@ -38,24 +40,21 @@ interface GroomingSlotSelection {
 @Component({
   selector: 'app-grooming-request-accept',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogAvatarComponent, GroomingAgendaBoardComponent],
   templateUrl: './grooming-request-accept.component.html',
   styleUrl: './grooming-request-accept.component.scss'
 })
 export class GroomingRequestAcceptComponent implements OnInit {
   readonly clockIcon: LucideIconData = LucideClock.icon;
   readonly scissorsIcon: LucideIconData = LucideScissors.icon;
-  readonly groomingHours = GROOMING_HOURS;
   readonly openingMinutes: number = this.timeToMinutes(GROOMING_HOURS.start);
   readonly closingMinutes: number = this.timeToMinutes(GROOMING_HOURS.end);
-  readonly timelineHeight: number = this.closingMinutes - this.openingMinutes;
 
   request: GroomingRequestDetail | null = null;
   services: GroomingServiceOption[] = [];
   groomers: GroomerOption[] = [];
   agendas: GroomerAgenda[] = [];
   date: string = '';
-  selectedGroomerId: number | null = null;
   selectedSlot: GroomingSlotSelection | null = null;
   selectedLocation: GroomingAppointmentLocation | '' = '';
   appointmentNotes: string = '';
@@ -113,14 +112,6 @@ export class GroomingRequestAcceptComponent implements OnInit {
     return total;
   }
 
-  get timeMarkers(): number[] {
-    const markers: number[] = [];
-    for (let minute: number = this.openingMinutes; minute <= this.closingMinutes; minute += GROOMING_HOURS.stepMinutes) {
-      markers.push(minute);
-    }
-    return markers;
-  }
-
   get selectedGroomerName(): string {
     return this.groomers.find((groomer: GroomerOption) => groomer.id === this.selectedSlot?.groomerId)?.name
       ?? 'Peluquero';
@@ -147,10 +138,6 @@ export class GroomingRequestAcceptComponent implements OnInit {
       && this.requestDurationMinutes !== null
       && this.appointmentNotes.length <= 2000
       && !this.isSubmitting;
-  }
-
-  get selectedDateLabel(): string {
-    return this.formatLongDate(this.date, true);
   }
 
   get selectedDateIsToday(): boolean {
@@ -193,7 +180,6 @@ export class GroomingRequestAcceptComponent implements OnInit {
           ? request.requestedDate
           : this.todayDate;
         this.date = proposedDate;
-        this.selectedGroomerId = groomers[0]?.id ?? null;
         this.isLoading = false;
         this.loadAgendas(request.requestedDate === proposedDate);
       },
@@ -243,15 +229,6 @@ export class GroomingRequestAcceptComponent implements OnInit {
     this.loadAgendas();
   }
 
-  changeDay(dayOffset: number): void {
-    const date: Date = new Date(`${this.date}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + dayOffset);
-    const nextDate: string = date.toISOString().slice(0, 10);
-    if (nextDate >= this.todayDate) {
-      this.changeDate(nextDate);
-    }
-  }
-
   selectSuggestedTime(): void {
     if (this.suggestedGroomerId === null || this.request?.requestedTime === null
         || this.request?.requestedTime === undefined) {
@@ -264,7 +241,6 @@ export class GroomingRequestAcceptComponent implements OnInit {
     if (!this.availableSlots(groomerId).includes(time)) {
       return;
     }
-    this.selectedGroomerId = groomerId;
     this.selectedSlot = { groomerId, time };
     this.saveError = '';
     if (this.createdAppointmentId === null) {
@@ -296,40 +272,6 @@ export class GroomingRequestAcceptComponent implements OnInit {
     return slots;
   }
 
-  appointmentsFor(groomerId: number): GroomingAppointment[] {
-    return (this.agendas.find((agenda: GroomerAgenda) =>
-      agenda.groomerId === groomerId && agenda.date === this.date)?.appointments ?? [])
-      .filter((appointment: GroomingAppointment) => {
-        const start: number | null = this.parseTimeMinutes(appointment.time);
-        if (start === null || !Number.isSafeInteger(appointment.durationMinutes)
-            || appointment.durationMinutes <= 0) {
-          return true;
-        }
-        return start < this.closingMinutes && start + appointment.durationMinutes > this.openingMinutes;
-      });
-  }
-
-  appointmentTop(appointment: GroomingAppointment): number {
-    const start: number | null = this.parseTimeMinutes(appointment.time);
-    return start === null ? 0 : Math.max(0, start - this.openingMinutes);
-  }
-
-  appointmentHeight(appointment: GroomingAppointment): number {
-    const start: number | null = this.parseTimeMinutes(appointment.time);
-    if (start === null || !Number.isSafeInteger(appointment.durationMinutes) || appointment.durationMinutes <= 0) {
-      return GROOMING_HOURS.stepMinutes;
-    }
-    const clippedStart: number = Math.max(start, this.openingMinutes);
-    const clippedEnd: number = Math.min(start + appointment.durationMinutes, this.closingMinutes);
-    return Math.max(24, clippedEnd - clippedStart);
-  }
-
-  formatSlotRange(time: string): string {
-    const start: number = this.timeToMinutes(time);
-    const duration: number = this.requestDurationMinutes ?? 0;
-    return `${this.formatTime(start)}–${this.formatTime(start + duration)}`;
-  }
-
   formatDuration(durationMinutes: number | null): string {
     if (durationMinutes === null || durationMinutes <= 0) {
       return 'Duración no disponible';
@@ -340,14 +282,6 @@ export class GroomingRequestAcceptComponent implements OnInit {
       return `${minutes} min`;
     }
     return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
-  }
-
-  slotAriaLabel(groomer: GroomerOption, time: string): string {
-    return `${groomer.name}, ${this.formatLongDate(this.date, false)}, de ${this.formatTimeForDisplay(time)} a ${this.formatTimeForDisplay(this.timeToMinutes(time) + (this.requestDurationMinutes ?? 0))}, libre`;
-  }
-
-  isSelectedSlot(groomerId: number, time: string): boolean {
-    return this.selectedSlot?.groomerId === groomerId && this.selectedSlot.time === time;
   }
 
   confirmAppointment(): void {
@@ -545,17 +479,7 @@ export class GroomingRequestAcceptComponent implements OnInit {
   }
 
   formatLongDate(value: string, includeYear: boolean): string {
-    const options: Intl.DateTimeFormatOptions = {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      timeZone: 'UTC'
-    };
-    if (includeYear) {
-      options.year = 'numeric';
-    }
-    return new Intl.DateTimeFormat('es-ES', options)
-      .format(new Date(`${value}T12:00:00Z`));
+    return formatSpanishLongDate(value, includeYear);
   }
 
   formatShortDate(value: string): string {

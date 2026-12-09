@@ -4,7 +4,7 @@
 .reservation-title{grid-column:2;grid-row:1;min-width:0}
 .reservation-title h1{margin:0;color:var(--navy);font-size:clamp(1.7rem,3vw,2.25rem);font-weight:800;letter-spacing:-.04em}
 .reservation-title h2{margin:0;color:var(--navy);font-size:1.55rem;font-weight:800;letter-spacing:-.035em}
-.reservation-title p{margin:.35rem 0 0;color:#657987;font-size:.88rem;text-transform:capitalize}
+.reservation-title p{margin:.35rem 0 0;color:#657987;font-size:.88rem}
 .reservation-title p.stay-summary{margin-top:.2rem;font-size:.78rem}
 .heading-actions{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.45rem}
 .modality-badge,.status-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.32rem .5rem;border:1px solid transparent;border-radius:99px;font-size:.7rem;font-weight:700;line-height:1.25}

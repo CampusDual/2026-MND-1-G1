@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { ReceptionReservationDetail } from '../core/operational.models';
 import { DogAvatarComponent } from './dog-avatar.component';
@@ -42,12 +43,6 @@ export class ReceptionReservationHeaderComponent {
   }
 
   formatDate(date: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
+    return formatSpanishLongDate(date);
   }
 }
