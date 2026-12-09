@@ -9,6 +9,7 @@ import java.util.List;
  */
 public record GroomingRequestDetailDto(
         Long id,
+        Long dogId,
         String dogName,
         String customerName,
         List<String> serviceNames,

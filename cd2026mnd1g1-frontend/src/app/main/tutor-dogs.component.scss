@@ -7,7 +7,7 @@
 .result-count{margin:1.2rem 0 .8rem;color:var(--page-secondary-text);font-size:.84rem}
 .dog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
 .dog-card,.detail-card,.state-card{overflow:hidden;border:1px solid var(--page-border);border-radius:var(--page-card-radius);background:var(--page-surface)}
-.dog-photo{display:grid;place-items:center;height:190px;background:#eaf3f2}.dog-photo img{width:100%;height:100%;object-fit:cover}
+.dog-photo{display:grid;place-items:center;height:190px;background:#eaf3f2}.dog-photo img,.dog-photo app-dog-avatar{width:100%;height:100%;object-fit:cover}
 .photo-placeholder{display:grid;place-items:center;width:100%;height:100%;color:#588079;font-size:3rem}
 .dog-card-content{padding:1rem}.dog-card-content h2{margin:0;color:#294453;font-size:1rem}
 .dog-card-content p{margin:.45rem 0 1rem;color:var(--page-secondary-text);font-size:.8rem}

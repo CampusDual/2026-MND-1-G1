@@ -11,6 +11,9 @@
 }
 
 .topbar {
+  position: sticky;
+  z-index: 900;
+  top: 0;
   display: flex;
   min-height: 5rem;
   align-items: center;

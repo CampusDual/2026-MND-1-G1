@@ -1,21 +1,45 @@
 :host{display:block;min-height:100vh;color:var(--page-text, #19384a);background:var(--page-background, #f5f8fa)}
-.topbar{min-height:68px;display:flex;align-items:center;gap:1.2rem;padding:0 5%;background:#fff;border-bottom:1px solid #e5edef}
-.brand{display:flex;align-items:center;gap:.6rem;margin-right:auto;color:#153449;font-weight:700;text-decoration:none}
-.brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#fff;background:#159b8a;font-size:1.2rem}
-.brand-divider{color:#9cabb4;font-weight:400}.brand strong{color:#527080;font-size:.92rem}
-.nav-link{color:#167d72;font-size:.88rem;font-weight:700;text-decoration:none}
-.logout-button,.secondary-button,.confirm-button,.reject-button{padding:.65rem .9rem;border:1px solid #dce6e9;border-radius:8px;color:#3c5867;background:#fff;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
-.confirm-button{border-color:#22786e;color:#fff;background:#22786e}.reject-button{border-color:#a9443b;color:#a9443b}
-.content{width:min(850px,92%);margin:auto;padding:2rem 0 4rem}.back-button{margin-bottom:1.2rem;padding:0;border:0;color:#167d72;background:none;font:inherit;font-weight:700;cursor:pointer}
-.eyebrow{margin:0 0 .4rem;color:#168d80;font-size:.7rem;font-weight:800;letter-spacing:.12em}
-.date{margin:.5rem 0 1.4rem;color:#55646F;text-transform:capitalize}
-.state-card,.detail-card,.decision-confirmation{margin:.8rem 0;padding:1.1rem 1.2rem;border:1px solid #e4ecef;border-radius:12px;background:#fff}
-.state-card{color:#657987}.state-card.error{color:#9e3f36;background:#fff0ed}.state-card.success{color:#176a4c;background:#eaf7ef}
-.detail-card h2,.decision-confirmation h2{margin:0 0 .7rem;font-size:1rem}
-dl{display:grid;gap:.7rem;margin:.5rem 0}dt{color:#55646F;font-size:.74rem}dd{margin:.18rem 0 0;font-weight:600;overflow-wrap:anywhere}
-.status{display:inline-block;padding:.3rem .6rem;border-radius:999px;background:#eaf1f3;font-size:.78rem}
-.detail-card p,.detail-card ul{margin:.5rem 0;line-height:1.55}.notes{white-space:pre-wrap}
-.decision-actions,.decision-buttons{display:flex;flex-wrap:wrap;gap:.7rem;margin:1rem 0}
-.decision-confirmation{border-color:#bfd9d5;box-shadow:0 8px 26px #18394a14}.decision-confirmation p{line-height:1.5}
+.app-page-back-link{margin-bottom:.5rem}
+.request-heading{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:1rem;margin:1.2rem 0 1.4rem}
+.dog-avatar{display:grid;width:78px;height:78px;place-items:center;border-radius:50%;background:#fff4e8;font-size:2rem}
+.request-identity{min-width:0}
+.request-identity h1{overflow-wrap:anywhere;margin:0;color:var(--navy);font-size:clamp(1.7rem,3vw,2.25rem);font-weight:800;letter-spacing:-.04em}
+.request-identity p{margin:.35rem 0 0;color:#657987;font-size:.88rem}
+.request-actions{display:grid;justify-items:end;gap:.65rem}
+.request-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}
+.origin-badge,.status-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.32rem .5rem;border:1px solid transparent;border-radius:99px;font-size:.7rem;font-weight:700;line-height:1.25;white-space:nowrap}
+.origin-badge{border-color:var(--line);color:var(--navy);background:#fff}
+.origin-badge svg,.status-badge svg{width:.82rem;height:.82rem;flex:none}
+.status-pending{color:#8b671d;background:#fff7df}
+.status-confirmed{color:#246858;background:#e6f5f0}
+.status-rejected{color:#657987;background:#eef2f4}
+.decision-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.45rem}
+.decision-actions .app-primary-action,.decision-actions .reject-button{min-height:2.4rem;padding:.62rem .85rem;border-radius:8px;font-size:.82rem}
+.decision-actions .reject-button{border-color:#ead6d3;color:#9e4b42;background:#fff}
+.decision-actions .reject-button:hover{border-color:#e4c4bf;color:#8f4038;background:#fffafa}
+.decision-actions .reject-button:active{background:#fff0ed}
+.detail-card,.state-card,.decision-confirmation{margin:.8rem 0;padding:1rem 1.2rem;border:1px solid #e4ecef;border-radius:12px;background:#fff}
+.detail-card h2,.decision-confirmation h2{margin:0 0 .8rem;font-size:1rem}
+.detail-card dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem;margin:0}
+.detail-card dl div{min-width:0}
+.detail-card dt{color:#55646f;font-size:.74rem}
+.detail-card dd{margin:.2rem 0 0;font-weight:600;overflow-wrap:anywhere}
+.service-list{display:grid}
+.service-row{display:flex;min-width:0;align-items:center;gap:.65rem;padding:.55rem 0;border-bottom:1px solid #edf1f3;color:#344f5c}
+.service-row:first-child{padding-top:0}
+.service-row:last-child{padding-bottom:.2rem;border-bottom:0}
+.service-row svg{width:1.05rem;height:1.05rem;flex:none;color:var(--accent)}
+.service-row span{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.reference{margin:.8rem 0 0!important;color:#718384!important;font-size:.76rem}
+.detail-card p{margin:.25rem 0;color:#344f5c}
+.detail-card .notes{white-space:pre-wrap}
+.state-card{color:#657987}
+.state-card.error{color:#9e3f36;background:#fff0ed}
+.state-card.success{color:#176a4c;background:#eaf7ef}
+.decision-confirmation{border-color:#bfd9d5;box-shadow:0 8px 26px #18394a14}
+.decision-confirmation p{line-height:1.5}
+.decision-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.55rem}
+.decision-buttons .app-secondary-action,.decision-buttons .app-primary-action{min-height:2.4rem;padding:.62rem .85rem;border-radius:8px;font-size:.82rem}
 button:disabled{cursor:wait;opacity:.6}
-@media(max-width:620px){.topbar{flex-wrap:wrap;padding:1rem 4%}.brand{width:100%}.content{padding-top:1.4rem}}
+@media(max-width:760px){.request-heading{grid-template-columns:68px minmax(0,1fr);gap:.8rem}.dog-avatar{width:68px;height:68px}.request-actions{grid-column:1/-1;justify-items:start}.request-badges{justify-content:flex-start}.decision-actions{justify-content:flex-start}.detail-card{padding:.95rem}.detail-card dl{grid-template-columns:1fr}}
+@media(max-width:480px){.request-heading{grid-template-columns:58px minmax(0,1fr)}.dog-avatar{width:58px;height:58px;font-size:1.65rem}.request-identity h1{font-size:1.4rem}.request-identity p{font-size:.78rem}.request-badges{gap:.35rem}.origin-badge,.status-badge{font-size:.66rem}.decision-actions{width:100%}.decision-actions button{flex:1}.decision-buttons{justify-content:stretch}.decision-buttons button{flex:1}}

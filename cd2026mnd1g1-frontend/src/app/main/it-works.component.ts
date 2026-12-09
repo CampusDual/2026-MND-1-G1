@@ -12,6 +12,7 @@ import { Observable, Subject, Subscription, catchError, map, of, switchMap, tap 
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
 import {
   ReceptionPresenceStatus,
@@ -38,13 +39,12 @@ type ReservationLoadResult =
 @Component({
   selector: 'app-it-works',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideDynamicIcon, RouterLink],
+  imports: [CommonModule, FormsModule, LucideDynamicIcon, RouterLink, DogAvatarComponent],
   templateUrl: './it-works.component.html',
   styleUrls: ['./it-works.component.scss']
 })
 export class ItWorksComponent implements OnInit, OnDestroy {
   private readonly pageSize: number = 50;
-  private readonly failedDogPhotos: Set<number> = new Set<number>();
   private readonly loadRequests: Subject<{ date: string; page: number }> = new Subject();
   private readonly subscriptions: Subscription = new Subscription();
 
@@ -152,14 +152,6 @@ export class ItWorksComponent implements OnInit, OnDestroy {
 
   dogPhotoUrl(dogId: number): string {
     return getSharedDogPhotoUrl(dogId);
-  }
-
-  hasDogPhotoFailed(dogId: number): boolean {
-    return this.failedDogPhotos.has(dogId);
-  }
-
-  onDogPhotoError(dogId: number): void {
-    this.failedDogPhotos.add(dogId);
   }
 
   canRegisterArrival(reservation: ReceptionReservation): boolean {

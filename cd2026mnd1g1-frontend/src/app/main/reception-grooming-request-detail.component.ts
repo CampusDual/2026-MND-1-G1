@@ -1,16 +1,62 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  LucideBuilding,
+  LucideCircleCheck,
+  LucideCircleX,
+  LucideClock,
+  LucideDroplets,
+  LucideDynamicIcon,
+  LucideIconData,
+  LucidePawPrint,
+  LucideScissors,
+  LucideShieldCheck,
+  LucideSparkles
+} from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   GroomingRequestDetail,
   GroomingRequestOrigin,
   GroomingRequestStatus
 } from '../core/operational.models';
+import { DogAvatarComponent } from '../shared/dog-avatar.component';
 
 type GroomingRequestAction = 'CONFIRMAR' | 'RECHAZAR';
+
+type GroomingServiceCategory = 'bath' | 'cut' | 'hygiene' | 'treatments' | 'other';
+
+const SERVICE_CATEGORY_BY_NAME: Readonly<Record<string, GroomingServiceCategory>> = {
+  'Baño e higiene básica': 'bath',
+  'Baño y secado': 'bath',
+  'Baño, secado y cepillado': 'bath',
+  'Baño higiénico y secado': 'bath',
+  'Baño medicado (dermatológico)': 'bath',
+  'Corte de pelo completo': 'cut',
+  'Corte de pelo según raza': 'cut',
+  'Corte de raza / Tijera completo': 'cut',
+  'Corte de higiene (zona íntima, patas y cara)': 'cut',
+  'Corte de uñas': 'hygiene',
+  'Limpieza de oídos': 'hygiene',
+  'Limpieza dental': 'hygiene',
+  'Limpieza de glándulas anales': 'hygiene',
+  'Hidratación de pelo y almohadillas': 'hygiene',
+  'Deslanado (stripping)': 'treatments',
+  'Deslanado y cuidado de manto': 'treatments',
+  'Tratamiento antipulgas y garrapatas': 'treatments'
+};
+
+const SERVICE_CATEGORY_ICONS: Readonly<Record<GroomingServiceCategory, LucideIconData>> = {
+  bath: LucideDroplets.icon,
+  cut: LucideScissors.icon,
+  hygiene: LucideSparkles.icon,
+  treatments: LucideShieldCheck.icon,
+  other: LucidePawPrint.icon
+};
 
 /**
  * Consulta y permite decidir una solicitud de peluquería pendiente.
@@ -18,7 +64,7 @@ type GroomingRequestAction = 'CONFIRMAR' | 'RECHAZAR';
 @Component({
   selector: 'app-reception-grooming-request-detail',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LucideDynamicIcon, DogAvatarComponent],
   templateUrl: './reception-grooming-request-detail.component.html',
   styleUrl: './reception-grooming-request-detail.component.scss'
 })
@@ -31,13 +77,22 @@ export class ReceptionGroomingRequestDetailComponent implements OnInit {
   actionError: string = '';
   successMessage: string = '';
   pendingAction: GroomingRequestAction | null = null;
+  readonly buildingIcon: LucideIconData = LucideBuilding.icon;
+  readonly clockIcon: LucideIconData = LucideClock.icon;
+  readonly confirmedIcon: LucideIconData = LucideCircleCheck.icon;
+  readonly rejectedIcon: LucideIconData = LucideCircleX.icon;
   private requestId: number = 0;
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
 
   constructor(
     private readonly authService: AuthService,
     private readonly daycareOperationsService: DaycareOperationsService,
     private readonly route: ActivatedRoute,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly title: Title
   ) {}
 
   ngOnInit(): void {
@@ -57,6 +112,7 @@ export class ReceptionGroomingRequestDetailComponent implements OnInit {
     this.daycareOperationsService.getReceptionGroomingRequest(this.requestId).subscribe({
       next: (request: GroomingRequestDetail) => {
         this.request = request;
+        this.title.setTitle(`Solicitud · ${request.dogName}`);
         this.isLoading = false;
       },
       error: (error: HttpErrorResponse) => this.handleLoadError(error)
@@ -78,6 +134,34 @@ export class ReceptionGroomingRequestDetailComponent implements OnInit {
     return origin === 'B2B' ? 'Guardería cliente · B2B' : 'Guardería interna';
   }
 
+  originIcon(_origin: GroomingRequestOrigin): LucideIconData {
+    return this.buildingIcon;
+  }
+
+  statusIcon(status: GroomingRequestStatus): LucideIconData {
+    if (status === 'SOLICITADA') {
+      return this.clockIcon;
+    }
+    return status === 'CONFIRMADA' || status === 'COMPLETADA'
+      ? this.confirmedIcon
+      : this.rejectedIcon;
+  }
+
+  statusClass(status: GroomingRequestStatus): string {
+    if (status === 'SOLICITADA') {
+      return 'pending';
+    }
+    if (status === 'CONFIRMADA' || status === 'COMPLETADA') {
+      return 'confirmed';
+    }
+    return 'rejected';
+  }
+
+  serviceCategoryIcon(serviceName: string): LucideIconData {
+    const category: GroomingServiceCategory = SERVICE_CATEGORY_BY_NAME[serviceName] ?? 'other';
+    return SERVICE_CATEGORY_ICONS[category];
+  }
+
   formatDate(date: string, time: string | null): string {
     const formattedDate: string = new Intl.DateTimeFormat('es-ES', {
       weekday: 'long',
@@ -86,7 +170,8 @@ export class ReceptionGroomingRequestDetailComponent implements OnInit {
       year: 'numeric',
       timeZone: 'UTC'
     }).format(new Date(`${date}T12:00:00Z`));
-    return time ? `${formattedDate} · ${time.slice(0, 5)}` : formattedDate;
+    const sentenceDate: string = formattedDate.charAt(0).toLocaleUpperCase('es-ES') + formattedDate.slice(1);
+    return time ? `${sentenceDate} · ${time.slice(0, 5)}` : sentenceDate;
   }
 
   askForDecision(action: GroomingRequestAction): void {

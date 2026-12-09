@@ -7,6 +7,7 @@ import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   DogSize,
   IncidentNotificationPreference,
@@ -23,7 +24,7 @@ import {
 @Component({
   selector: 'app-tutor-dogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent],
   templateUrl: './tutor-dogs.component.html',
   styleUrl: './tutor-dogs.component.scss'
 })
@@ -130,17 +131,30 @@ export class TutorDogsComponent implements OnDestroy {
     return this.photoUrls.get(dogId) ?? null;
   }
 
-  getLocalPhotoUrl(dogId: number): string {
-    return getSharedDogPhotoUrl(dogId);
+  dogPhotoSource(dogId: number, photoAvailable: boolean): string | null {
+    if (!photoAvailable) {
+      return null;
+    }
+    return this.failedStaticPhotos.has(dogId)
+      ? this.getPhotoUrl(dogId)
+      : this.getLocalPhotoUrl(dogId);
   }
 
-  hasStaticPhotoFailed(dogId: number): boolean {
-    return this.failedStaticPhotos.has(dogId);
+  getLocalPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
   }
 
   onStaticPhotoError(dogId: number): void {
     this.failedStaticPhotos.add(dogId);
     this.loadPhoto(dogId);
+  }
+
+  onDogPhotoError(dogId: number): void {
+    if (!this.failedStaticPhotos.has(dogId)) {
+      this.onStaticPhotoError(dogId);
+      return;
+    }
+    this.onPhotoError(dogId);
   }
 
   getDuplicateReference(dog: TutorDogSummary): string | null {

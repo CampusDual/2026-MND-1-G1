@@ -50,15 +50,9 @@
       <section class="reservation-list" aria-label="Reservas">
         @for (reservation of reservations; track reservation.id) {
           <article class="reservation-card" [class.cancelled]="reservation.status === 'CANCELADA'">
-            @if (hasDogPhotoFailed(reservation.dogId)) {
-              <div class="dog-photo-column dog-avatar" aria-hidden="true">🐶</div>
-            } @else {
-              <img
-                class="dog-photo-column dog-photo"
-                [src]="dogPhotoUrl(reservation.dogId)"
-                [alt]="'Foto de ' + reservation.dogName"
-                (error)="onDogPhotoError(reservation.dogId)">
-            }
+            <app-dog-avatar class="dog-photo-column" [dogName]="reservation.dogName"
+              [photoUrl]="dogPhotoUrl(reservation.dogId)" fallbackBackground="#fff4e8"
+              fallbackFontSize="1.6rem"></app-dog-avatar>
             <div class="reservation-content">
               <div class="reservation-main">
                 <div class="reservation-identity">

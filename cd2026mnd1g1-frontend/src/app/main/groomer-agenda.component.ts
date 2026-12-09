@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   GroomerAgenda,
   GroomerOption,
@@ -20,7 +21,7 @@ import {
 @Component({
   selector: 'app-groomer-agenda',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DogAvatarComponent],
   templateUrl: './groomer-agenda.component.html',
   styleUrl: './groomer-agenda.component.scss'
 })
@@ -28,8 +29,6 @@ export class GroomerAgendaComponent implements OnInit {
   private static readonly openingTimeMinutes: number = 9 * 60;
   private static readonly closingTimeMinutes: number = 20 * 60;
   private static readonly slotIntervalMinutes: number = 30;
-
-  private readonly failedDogPhotos: Set<number> = new Set<number>();
 
   groomers: GroomerOption[] = [];
   selectedGroomerId: number | null = null;
@@ -216,14 +215,6 @@ export class GroomerAgendaComponent implements OnInit {
 
   dogPhotoUrl(dogId: number): string {
     return getSharedDogPhotoUrl(dogId);
-  }
-
-  hasDogPhotoFailed(dogId: number): boolean {
-    return this.failedDogPhotos.has(dogId);
-  }
-
-  onDogPhotoError(dogId: number): void {
-    this.failedDogPhotos.add(dogId);
   }
 
   returnToSource(): void {

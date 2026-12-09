@@ -137,6 +137,7 @@ export type GroomingAppointmentLocation = 'EN_INSTALACIONES' | 'DESPLAZADO';
 
 export interface GroomingRequest {
   id: number;
+  dogId: number;
   dogName: string;
   customerName: string | null;
   serviceNames: string[];

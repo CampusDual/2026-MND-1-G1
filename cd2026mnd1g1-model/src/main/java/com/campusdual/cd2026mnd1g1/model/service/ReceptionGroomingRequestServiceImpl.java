@@ -106,6 +106,7 @@ public class ReceptionGroomingRequestServiceImpl implements ReceptionGroomingReq
 
         return new GroomingRequestDetailDto(
                 request.getId(),
+                request.getDog().getId(),
                 request.getDog().getName(),
                 customerName(request),
                 services,
@@ -164,6 +165,7 @@ public class ReceptionGroomingRequestServiceImpl implements ReceptionGroomingReq
                 .getOrDefault(request.getId(), List.of());
         return new GroomingRequestDetailDto(
                 request.getId(),
+                request.getDog().getId(),
                 request.getDog().getName(),
                 customerName(request),
                 services,
@@ -203,6 +205,7 @@ public class ReceptionGroomingRequestServiceImpl implements ReceptionGroomingReq
     private GroomingRequestDto toDto(GroomingRequestEntity request, List<String> serviceNames) {
         return new GroomingRequestDto(
                 request.getId(),
+                request.getDog().getId(),
                 request.getDog().getName(),
                 customerName(request),
                 serviceNames,

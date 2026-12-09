@@ -1,9 +1,17 @@
 <main class="client-services-page">
   <section class="app-page-content">
+    @if (selectedService) {
+      <button class="app-detail-link app-page-back-link" type="button" (click)="closeDetail()">
+        ← Volver al catálogo
+      </button>
+    }
+
     <header class="app-page-heading">
       <div>
-        <h1 class="app-page-title">Servicios disponibles</h1>
-        <p class="app-page-subtitle">Elige un servicio para ver el detalle y solicitarlo.</p>
+        <h1 class="app-page-title">{{ selectedService ? 'Solicitar servicio' : 'Servicios disponibles' }}</h1>
+        @if (!selectedService) {
+          <p class="app-page-subtitle">Elige un servicio para ver el detalle y solicitarlo.</p>
+        }
       </div>
     </header>
 
@@ -37,67 +45,137 @@
           <button class="app-secondary-action" type="button" (click)="closeDetail()">Volver al catálogo</button>
         </section>
       } @else if (selectedService) {
-        <article class="detail-card">
-          <button class="app-detail-link app-page-back-link" type="button" (click)="closeDetail()">← Volver al catálogo</button>
+        <section class="requested-service-heading" aria-label="Servicio seleccionado">
+          <svg [lucideIcon]="serviceCategoryIcon(selectedService)" aria-hidden="true"></svg>
           <h2>{{ selectedService.name }}</h2>
-          <p>Duración estimada: {{ selectedService.durationMinutes }} minutos</p>
+          <span class="duration-badge">
+            <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
+            <span>{{ selectedService.durationMinutes }} min</span>
+          </span>
+        </section>
 
-          @if (loadingDetail) {
-            <p role="status">Cargando detalle...</p>
-          } @else if (dogs.length === 0) {
-            <section class="state-card empty-state">
-              <h3>No hay perros elegibles</h3>
-              <p>No hay perros activos registrados en tu guardería cliente.</p>
-            </section>
-          } @else if (!reviewing) {
-            <h3>Solicitar cita</h3>
-            <label class="app-form-label">
-              Perro
-              <select [(ngModel)]="selectedDogId" name="dogId">
-                <option [ngValue]="null">Selecciona un perro</option>
-                @for (dog of dogs; track dog.id) {
-                  <option [ngValue]="dog.id">{{ dog.name }}</option>
+        @if (loadingDetail) {
+          <div class="state-card" role="status">Cargando detalle...</div>
+        } @else if (dogs.length === 0) {
+          <section class="state-card empty-state">
+            <h2>No hay perros elegibles</h2>
+            <p>No hay perros activos registrados en tu guardería cliente.</p>
+          </section>
+        } @else if (!reviewing) {
+          <section class="request-form-card">
+            <div class="field-group">
+              <span class="field-label">Perro <span class="field-required">Obligatorio</span></span>
+              @if (dogs.length > 8) {
+                <label class="dog-search-label" for="dog-search">Buscar perro</label>
+                <div class="dog-search">
+                  <svg [lucideIcon]="searchIcon" aria-hidden="true"></svg>
+                  <input
+                    id="dog-search"
+                    type="search"
+                    placeholder="Buscar por nombre..."
+                    autocomplete="off"
+                    [(ngModel)]="dogSearchTerm">
+                </div>
+              }
+              <div class="dog-grid" role="radiogroup" aria-label="Selecciona un perro">
+                @for (dog of filteredDogs; track dog.id) {
+                  <label class="dog-option" [class.selected]="selectedDogId === dog.id">
+                    <input
+                      type="radio"
+                      name="dogId"
+                      [checked]="selectedDogId === dog.id"
+                      (change)="selectedDogId = dog.id">
+                    <app-dog-avatar class="dog-photo" [dogName]="dog.name"
+                      [photoUrl]="dogPhotoUrl(dog.id)" fallbackBackground="#eaf3f2"
+                      fallbackColor="#205c4a" fallbackFontSize="1.35rem"></app-dog-avatar>
+                    <span class="dog-option-name">{{ dog.name }}</span>
+                  </label>
+                } @empty {
+                  <p class="empty-search" role="status">No hay perros que coincidan con la búsqueda.</p>
                 }
-              </select>
+              </div>
+            </div>
+
+            <label class="field-group" for="proposed-date">
+              <span class="field-label">Fecha propuesta <span class="field-required">Obligatoria</span></span>
+              <input
+                id="proposed-date"
+                class="date-input"
+                type="date"
+                [attr.min]="todayDate"
+                [(ngModel)]="proposedDate"
+                name="date"
+                (ngModelChange)="onProposedDateChange()">
             </label>
-            <label class="app-form-label">
-              Fecha propuesta
-              <input type="date" [(ngModel)]="proposedDate" name="date">
+
+            <fieldset class="field-group time-field">
+              <legend class="field-label">
+                Hora propuesta <span class="optional-label">(opcional)</span>
+              </legend>
+              <div class="time-options" role="radiogroup" aria-label="Hora propuesta">
+                <label class="time-option" [class.selected]="proposedTime === ''">
+                  <input type="radio" name="time" value="" [(ngModel)]="proposedTime">
+                  <span>Sin preferencia</span>
+                </label>
+                @for (time of timeSlots; track time) {
+                  <label class="time-option" [class.selected]="proposedTime === time">
+                    <input type="radio" name="time" [value]="time" [(ngModel)]="proposedTime">
+                    <span>{{ time }}</span>
+                  </label>
+                } @empty {
+                  <p class="no-time-slots">No quedan franjas disponibles para esta fecha y duración.</p>
+                }
+              </div>
+            </fieldset>
+
+            <label class="field-group" for="request-notes">
+              <span class="field-label">Observaciones <span class="optional-label">(opcional)</span></span>
+              <textarea
+                id="request-notes"
+                [(ngModel)]="notes"
+                name="notes"
+                maxlength="2000"
+                rows="4"></textarea>
+              <span class="character-count">{{ notes.length }} / 2000 caracteres</span>
             </label>
-            <label class="app-form-label">
-              Hora propuesta <span>(opcional)</span>
-              <input type="time" [(ngModel)]="proposedTime" name="time">
-            </label>
-            <label class="app-form-label">
-              Observaciones <span>(opcional)</span>
-              <textarea [(ngModel)]="notes" name="notes" maxlength="2000" rows="4"></textarea>
-              <small>{{ notes.length }}/2000 caracteres</small>
-            </label>
+
+            <p class="request-summary" aria-live="polite">
+              <svg [lucideIcon]="infoIcon" aria-hidden="true"></svg>
+              <span>{{ requestSummary() }}</span>
+            </p>
+
             @if (errorMessage) {
               <p class="error-message" role="alert">{{ errorMessage }}</p>
             }
-            <button class="app-primary-action" type="button" (click)="beginReview()">Revisar solicitud</button>
-          } @else {
-            <section class="confirmation-card" role="alertdialog" aria-modal="true" aria-label="Confirmar solicitud">
-              <h3>Confirma la solicitud</h3>
-              <p><strong>Servicio:</strong> {{ selectedService.name }}</p>
-              <p><strong>Perro:</strong> {{ dogName(selectedDogId) }}</p>
-              <p><strong>Fecha propuesta:</strong> {{ proposedDate }}
-                @if (proposedTime) { · {{ proposedTime }} }</p>
-              <p><strong>Observaciones:</strong> {{ notes.trim() || 'Sin observaciones' }}</p>
-              <p><strong>Estado inicial:</strong> SOLICITADA</p>
-              @if (errorMessage) {
-                <p class="error-message" role="alert">{{ errorMessage }}</p>
-              }
-              <button class="app-primary-action" type="button" [disabled]="submitInProgress" (click)="confirmRequest()">
-                {{ submitInProgress ? 'Enviando...' : 'Confirmar solicitud' }}
+            <div class="form-actions">
+              <button class="app-secondary-action" type="button" (click)="closeDetail()">Cancelar</button>
+              <button class="app-primary-action" type="button" [disabled]="!isRequestValid" (click)="beginReview()">
+                Revisar solicitud
               </button>
+            </div>
+          </section>
+        } @else {
+          <section class="confirmation-card" role="alertdialog" aria-modal="true" aria-label="Confirmar solicitud">
+            <h2>Confirma la solicitud</h2>
+            <p><strong>Servicio:</strong> {{ selectedService.name }}</p>
+            <p><strong>Perro:</strong> {{ dogName(selectedDogId) }}</p>
+            <p><strong>Fecha propuesta:</strong> {{ formatProposedDate(proposedDate) }}
+              @if (proposedTime) { · {{ proposedTime }} }</p>
+            <p><strong>Observaciones:</strong> {{ notes.trim() || 'Sin observaciones' }}</p>
+            <p><strong>Estado inicial:</strong> SOLICITADA</p>
+            @if (errorMessage) {
+              <p class="error-message" role="alert">{{ errorMessage }}</p>
+            }
+            <div class="form-actions">
               <button class="app-secondary-action" type="button" [disabled]="submitInProgress" (click)="cancelReview()">
-                Volver sin guardar
+                Cancelar
               </button>
-            </section>
-          }
-        </article>
+              <button class="app-primary-action" type="button" [disabled]="submitInProgress" (click)="confirmRequest()">
+                {{ submitInProgress ? 'Enviando...' : 'Enviar solicitud' }}
+              </button>
+            </div>
+          </section>
+        }
       } @else if (services.length === 0) {
         <section class="state-card empty-state">
           <h2>No hay servicios disponibles</h2>
@@ -135,14 +213,12 @@
                       type="button"
                       (click)="openService(service)">
                       <span class="service-card-name">{{ service.name }}</span>
-                      <span class="duration-badge">
-                        <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
-                        <span>{{ service.durationMinutes }} min</span>
-                      </span>
                       <span class="service-card-footer">
-                        <span class="app-detail-link">
-                          Solicitar <span aria-hidden="true">→</span>
+                        <span class="duration-badge">
+                          <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
+                          <span>{{ service.durationMinutes }} min</span>
                         </span>
+                        <span class="app-detail-link">Solicitar <span aria-hidden="true">→</span></span>
                       </span>
                     </button>
                   }

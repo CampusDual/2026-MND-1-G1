@@ -4,6 +4,7 @@
   --accent: #578786;
   --brand-light: #e8f1f0;
   --app-sidebar-width: 288px;
+  --app-topbar-height: 5rem;
   --tan: #c9a07a;
   --paper: #f4f7f7;
   --ink: #183f41;
@@ -35,6 +36,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--app-topbar-height) + 0.5rem);
 }
 
 body {
@@ -57,6 +59,12 @@ a {
 :focus-visible {
   outline: 3px solid var(--teal);
   outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --app-topbar-height: 4.5rem;
+  }
 }
 
 .user-menu-wrapper {

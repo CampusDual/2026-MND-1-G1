@@ -141,9 +141,11 @@ class ReceptionGroomingRequestControllerITTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.items[0].origin").value("B2B"))
+                .andExpect(jsonPath("$.items[0].dogId").value(b2bDogId))
                 .andExpect(jsonPath("$.items[0].customerName").value("Guardería B2B pruebas"))
                 .andExpect(jsonPath("$.items[0].serviceNames[0]").value("Baño y secado"))
                 .andExpect(jsonPath("$.items[1].id").value(internalRequestId))
+                .andExpect(jsonPath("$.items[1].dogId").value(internalDogId))
                 .andExpect(jsonPath("$.items[1].origin").value("INTERNA"))
                 .andExpect(jsonPath("$.items[1].customerName").value("Tutor GROOM-INT-01"));
 
@@ -177,6 +179,7 @@ class ReceptionGroomingRequestControllerITTest {
         this.mockMvc.perform(get("/api/recepcion/solicitudes-peluqueria/{id}", requestId)
                         .header("Authorization", basicAuthorization("recepcionista")))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dogId").value(dogId))
                 .andExpect(jsonPath("$.dogName").value("Toby detalle"))
                 .andExpect(jsonPath("$.customerName").value("Tutor GROOM-INT-02"))
                 .andExpect(jsonPath("$.serviceNames[0]").value("Deslanado"))

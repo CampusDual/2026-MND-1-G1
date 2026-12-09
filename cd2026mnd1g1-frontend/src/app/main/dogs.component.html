@@ -58,12 +58,11 @@
                 <tr>
                   <td>
                     <div class="dog-name-cell">
-                      @if (hasPhotoFailed(item.id)) {
-                        <span class="dog-avatar" aria-hidden="true">{{ item.name.charAt(0) }}</span>
-                      } @else {
-                        <img class="dog-thumbnail" [src]="getLocalPhotoUrl(item.id)"
-                             [alt]="'Foto de ' + item.name" (error)="onPhotoError(item.id)">
-                      }
+                      <app-dog-avatar class="dog-thumbnail" [dogName]="item.name"
+                        [photoUrl]="getLocalPhotoUrl(item.id)" [fallbackText]="item.name.charAt(0)"
+                        fallbackBackground="#eaf3f2" fallbackColor="#588079"
+                        fallbackFontSize="1.2rem" fallbackFontWeight="700">
+                      </app-dog-avatar>
                       {{ item.name }}
                     </div>
                   </td>
@@ -106,12 +105,10 @@
       </div>
       <section class="detail-card">
         <div class="dog-detail-photo">
-          @if (hasPhotoFailed(dog.id)) {
-            <span class="dog-avatar" aria-hidden="true">{{ dog.name.charAt(0) }}</span>
-          } @else {
-            <img [src]="getLocalPhotoUrl(dog.id)" [alt]="'Foto de ' + dog.name"
-                 (error)="onPhotoError(dog.id)">
-          }
+          <app-dog-avatar [dogName]="dog.name" [photoUrl]="getLocalPhotoUrl(dog.id)"
+            [fallbackText]="dog.name.charAt(0)" fallbackBackground="#eaf3f2" fallbackColor="#588079"
+            fallbackFontSize="1.2rem" fallbackFontWeight="700" fallbackBorderRadius="50%">
+          </app-dog-avatar>
         </div>
         <dl>
           <div><dt>Nombre</dt><dd>{{ dog.name }}</dd></div>

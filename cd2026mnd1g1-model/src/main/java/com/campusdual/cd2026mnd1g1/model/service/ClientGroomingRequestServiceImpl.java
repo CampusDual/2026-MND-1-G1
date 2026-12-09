@@ -178,6 +178,7 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
 
         return new GroomingRequestDetailDto(
                 saved.getId(),
+                dog.getId(),
                 dog.getName(),
                 client.getCenter().getName(),
                 List.of(service.getName()),

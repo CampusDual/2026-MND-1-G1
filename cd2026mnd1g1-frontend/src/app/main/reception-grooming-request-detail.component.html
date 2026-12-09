@@ -1,6 +1,8 @@
 <main class="detail-page">
   <section class="app-page-content">
-    <button class="app-detail-link app-page-back-link" type="button" (click)="backToList()">← Volver a solicitudes</button>
+    <button class="app-detail-link app-page-back-link" type="button" (click)="backToList()">
+      ← Volver a solicitudes
+    </button>
     @if (isLoading) {
       <div class="state-card" role="status">Cargando el detalle de la solicitud...</div>
     } @else if (hasAccessError) {
@@ -12,84 +14,107 @@
       </div>
     } @else {
       @if (request; as item) {
-      <header class="app-page-heading"><div><p class="app-page-eyebrow">SOLICITUD DE PELUQUERÍA</p><h1 class="app-page-title">Solicitud #{{ item.id }}</h1></div></header>
-      <p class="date">{{ formatDate(item.requestedDate, item.requestedTime) }}</p>
-
-      @if (successMessage) {
-        <div class="state-card success" role="status">{{ successMessage }}</div>
-      }
-      @if (actionError) {
-        <div class="state-card error" role="alert">{{ actionError }}</div>
-      }
-
-      <section class="detail-card">
-        <h2>Solicitud</h2>
-        <dl>
-          <div><dt>Origen</dt><dd>{{ originLabel(item.origin) }}</dd></div>
-          <div><dt>Estado</dt><dd><span class="status">{{ statusLabel(item.status) }}</span></dd></div>
-          <div><dt>Fecha solicitada</dt><dd>{{ formatDate(item.requestedDate, item.requestedTime) }}</dd></div>
-        </dl>
-      </section>
-
-      <section class="detail-card">
-        <h2>Perro</h2>
-        <dl><div><dt>Nombre</dt><dd>{{ item.dogName }}</dd></div></dl>
-      </section>
-
-      <section class="detail-card">
-        <h2>{{ item.origin === 'B2B' ? 'Guardería cliente' : 'Tutor' }}</h2>
-        <p>{{ item.customerName || (item.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>
-      </section>
-
-      <section class="detail-card">
-        <h2>Servicios solicitados</h2>
-        <ul>
-          @for (service of item.serviceNames; track service) {
-            <li>{{ service }}</li>
-          }
-        </ul>
-      </section>
-
-      @if (item.notes) {
-        <section class="detail-card">
-          <h2>Observaciones</h2>
-          <p class="notes">{{ item.notes }}</p>
-        </section>
-      }
-
-      @if (item.status === 'SOLICITADA') {
-        <section class="decision-actions" aria-label="Decidir solicitud">
-          @if (item.origin === 'B2B') {
-            <button class="app-primary-action" type="button" (click)="startAppointmentCreation()">
-              Aceptar y crear cita
-            </button>
-          } @else {
-            <button class="app-primary-action" type="button" [disabled]="isSubmitting"
-                    (click)="askForDecision('CONFIRMAR')">Confirmar</button>
-          }
-          <button class="reject-button" type="button" [disabled]="isSubmitting"
-                  (click)="askForDecision('RECHAZAR')">Rechazar</button>
-        </section>
-      }
-
-      @if (pendingAction && !(pendingAction === 'CONFIRMAR' && item.origin === 'B2B')) {
-        <section class="decision-confirmation" role="alertdialog" aria-modal="true"
-                 aria-labelledby="decision-title" aria-describedby="decision-description">
-          <h2 id="decision-title">{{ pendingAction === 'CONFIRMAR' ? 'Confirmar solicitud' : 'Rechazar solicitud' }}</h2>
-          <p id="decision-description">
-            ¿Seguro que quieres {{ pendingAction === 'CONFIRMAR' ? 'confirmar' : 'rechazar' }} esta solicitud?
-            Esta decisión no se podrá repetir.
-          </p>
-          <div class="decision-buttons">
-            <button class="app-secondary-action" type="button" [disabled]="isSubmitting" (click)="cancelDecision()">
-              Volver
-            </button>
-            <button class="app-primary-action" type="button" [disabled]="isSubmitting" (click)="applyDecision()">
-              {{ isSubmitting ? 'Guardando...' : 'Sí, ' + (pendingAction === 'CONFIRMAR' ? 'confirmar' : 'rechazar') }}
-            </button>
+        <header class="request-heading">
+          <app-dog-avatar class="dog-avatar" [dogName]="item.dogName"
+            [photoUrl]="dogPhotoUrl(item.dogId)"></app-dog-avatar>
+          <div class="request-identity">
+            <h1>{{ item.dogName }}</h1>
+            <p>
+              {{ item.customerName || (item.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}
+              · {{ formatDate(item.requestedDate, null) }}
+              · {{ item.requestedTime ? item.requestedTime.slice(0, 5) : 'Sin hora preferida' }}
+            </p>
           </div>
+          <div class="request-actions">
+            <div class="request-badges">
+              <span class="origin-badge">
+                <svg [lucideIcon]="originIcon(item.origin)" aria-hidden="true"></svg>
+                {{ originLabel(item.origin) }}
+              </span>
+              <span class="status-badge" [ngClass]="'status-' + statusClass(item.status)">
+                <svg [lucideIcon]="statusIcon(item.status)" aria-hidden="true"></svg>
+                {{ statusLabel(item.status) }}
+              </span>
+            </div>
+            @if (item.status === 'SOLICITADA') {
+              <div class="decision-actions" aria-label="Decidir solicitud">
+                @if (item.origin === 'B2B') {
+                  <button class="app-primary-action" type="button" (click)="startAppointmentCreation()">
+                    Aceptar y crear cita
+                  </button>
+                } @else {
+                  <button class="app-primary-action" type="button" [disabled]="isSubmitting"
+                          (click)="askForDecision('CONFIRMAR')">Confirmar</button>
+                }
+                <button class="reject-button app-secondary-action" type="button" [disabled]="isSubmitting"
+                        (click)="askForDecision('RECHAZAR')">Rechazar</button>
+              </div>
+            }
+          </div>
+        </header>
+
+        @if (successMessage) {
+          <div class="state-card success" role="status">{{ successMessage }}</div>
+        }
+        @if (actionError) {
+          <div class="state-card error" role="alert">{{ actionError }}</div>
+        }
+
+        <section class="detail-card">
+          <h2>Servicios solicitados</h2>
+          <div class="service-list">
+            @for (service of item.serviceNames; track service) {
+              <div class="service-row">
+                <svg [lucideIcon]="serviceCategoryIcon(service)" aria-hidden="true"></svg>
+                <span>{{ service }}</span>
+              </div>
+            }
+          </div>
+          <p class="reference">Referencia #{{ item.id }}</p>
         </section>
-      }
+
+        <section class="detail-card">
+          <h2>Perro</h2>
+          <dl>
+            <div><dt>Nombre</dt><dd>{{ item.dogName }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="detail-card">
+          <h2>{{ item.origin === 'B2B' ? 'Guardería cliente' : 'Tutor' }}</h2>
+          <dl>
+            <div>
+              <dt>Nombre</dt>
+              <dd>{{ item.customerName || (item.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        @if (item.notes) {
+          <section class="detail-card">
+            <h2>Observaciones</h2>
+            <p class="notes">{{ item.notes }}</p>
+          </section>
+        }
+
+        @if (pendingAction && !(pendingAction === 'CONFIRMAR' && item.origin === 'B2B')) {
+          <section class="decision-confirmation" role="alertdialog" aria-modal="true"
+                   aria-labelledby="decision-title" aria-describedby="decision-description">
+            <h2 id="decision-title">{{ pendingAction === 'CONFIRMAR' ? 'Confirmar solicitud' : 'Rechazar solicitud' }}</h2>
+            <p id="decision-description">
+              ¿Seguro que quieres {{ pendingAction === 'CONFIRMAR' ? 'confirmar' : 'rechazar' }} esta solicitud?
+              Esta decisión no se podrá repetir.
+            </p>
+            <div class="decision-buttons">
+              <button class="app-secondary-action" type="button" [disabled]="isSubmitting" (click)="cancelDecision()">
+                Volver
+              </button>
+              <button class="app-primary-action" type="button" [disabled]="isSubmitting" (click)="applyDecision()">
+                {{ isSubmitting ? 'Guardando...' : 'Sí, ' + (pendingAction === 'CONFIRMAR' ? 'confirmar' : 'rechazar') }}
+              </button>
+            </div>
+          </section>
+        }
       }
     }
   </section>

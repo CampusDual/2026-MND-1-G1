@@ -1,10 +1,6 @@
 <header class="reservation-heading">
-  @if (dogPhotoFailed) {
-    <div class="dog-portrait dog-avatar" aria-hidden="true">🐶</div>
-  } @else {
-    <img class="dog-portrait" [src]="dogPhotoUrl(reservation.dog.id)"
-         [alt]="'Foto de ' + reservation.dog.name" (error)="onDogPhotoError()">
-  }
+  <app-dog-avatar class="dog-portrait dog-avatar" [dogName]="reservation.dog.name"
+    [photoUrl]="dogPhotoUrl(reservation.dog.id)"></app-dog-avatar>
   <div class="reservation-title">
     @if (titleLevel === 'h2') {
       <h2>{{ reservation.dog.name }}</h2>

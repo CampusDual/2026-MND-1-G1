@@ -1,45 +1,38 @@
 <main class="requests-page">
   <section class="app-page-content">
-    <div class="app-page-heading">
+    <header class="app-page-heading">
       <div>
         <p class="app-page-eyebrow">PELUQUERÍA</p>
-        <h1>Solicitudes de peluquería</h1>
+        <h1 class="app-page-title">Solicitudes de peluquería</h1>
         <p class="app-page-subtitle">Revisa las solicitudes y decide sobre las que están pendientes.</p>
       </div>
       <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="loadRequests()">
         Actualizar
       </button>
-    </div>
+    </header>
 
     <section class="filters" aria-label="Filtros de solicitudes">
-      <label class="app-form-label">
-        Origen
-        <select [(ngModel)]="origin">
+      <label class="filter-field">
+        <span>Origen</span>
+        <select [(ngModel)]="origin" (ngModelChange)="onOriginChange()">
           <option value="">Todos</option>
           <option value="INTERNA">Guardería interna</option>
           <option value="B2B">Guardería cliente · B2B</option>
         </select>
       </label>
-      <label class="app-form-label">
-        Estado
-        <select [(ngModel)]="status">
-          <option value="">Todos</option>
-          @for (option of statuses; track option) {
-            <option [value]="option">{{ statusLabel(option) }}</option>
-          }
-        </select>
+      <label class="filter-field">
+        <span>Desde</span>
+        <input type="date" [(ngModel)]="fromDate" (ngModelChange)="onDateChange()">
       </label>
-      <label class="app-form-label">
-        Desde
-        <input type="date" [(ngModel)]="fromDate">
+      <label class="filter-field">
+        <span>Hasta</span>
+        <input type="date" [(ngModel)]="toDate" (ngModelChange)="onDateChange()">
       </label>
-      <label class="app-form-label">
-        Hasta
-        <input type="date" [(ngModel)]="toDate">
-      </label>
-      <button class="app-primary-action" type="button" [disabled]="isLoading" (click)="applyFilters()">
-        Aplicar filtros
-      </button>
+      @if (hasActiveFilters()) {
+        <button class="clear-filters app-detail-link" type="button" (click)="clearFilters()">
+          Limpiar filtros
+        </button>
+      }
     </section>
 
     @if (hasAccessError) {
@@ -47,52 +40,106 @@
         <h2>Sección no autorizada</h2>
         <p>Tu cuenta no tiene permiso para consultar solicitudes de peluquería.</p>
       </section>
-    } @else if (isLoading) {
-      <div class="state-card" role="status">Cargando solicitudes de peluquería...</div>
-    } @else if (errorMessage) {
+    } @else if (errorMessage && !isLoading) {
       <section class="state-card error" role="alert">
         <p>{{ errorMessage }}</p>
         <button class="app-secondary-action" type="button" (click)="loadRequests()">Reintentar</button>
       </section>
-    } @else if (totalElements === 0) {
-      <section class="state-card empty-state">
-        <h2>No hay solicitudes de peluquería que cumplan los filtros aplicados</h2>
-      </section>
     } @else {
-      <p class="results-count">{{ totalElements }} {{ totalElements === 1 ? 'solicitud' : 'solicitudes' }}</p>
-      <section class="request-list" aria-label="Solicitudes de peluquería">
-        @for (request of requests; track request.id) {
-          <article class="request-card">
-            <div class="request-heading">
-              <div>
-                <h2>{{ request.dogName }}</h2>
-                <p>{{ request.customerName || (request.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>
-              </div>
-              <span class="origin-badge" [class.b2b]="request.origin === 'B2B'">{{ originLabel(request.origin) }}</span>
-            </div>
-            <dl>
-              <div>
-                <dt>Servicios</dt>
-                <dd>{{ request.serviceNames.join(', ') }}</dd>
-              </div>
-              <div><dt>Fecha solicitada</dt><dd>{{ formatDate(request.requestedDate, request.requestedTime) }}</dd></div>
-              <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(request.status) }}</span></dd></div>
-            </dl>
-            <a class="app-detail-link" [routerLink]="['/solicitudes-peluqueria', request.id]">
-              Ver detalle <span aria-hidden="true">→</span>
-            </a>
-          </article>
+      <div class="status-tabs" role="tablist" aria-label="Filtrar solicitudes por estado">
+        @for (tabStatus of allTabs; track tabStatus || 'all') {
+          <button
+            class="status-tab"
+            [class.active]="status === tabStatus"
+            [attr.aria-selected]="status === tabStatus"
+            [attr.tabindex]="status === tabStatus ? 0 : -1"
+            [attr.data-request-tab]="tabStatus || 'all'"
+            role="tab"
+            type="button"
+            (click)="selectStatus(tabStatus)"
+            (keydown)="onStatusTabKeydown($event, tabStatus)">
+            {{ tabLabel(tabStatus) }}
+          </button>
         }
-      </section>
+      </div>
 
-      @if (totalPages > 1) {
-        <nav class="pagination" aria-label="Páginas de solicitudes">
-          <button class="app-secondary-action" type="button" [disabled]="currentPage === 0"
-                  (click)="changePage(currentPage - 1)">Anterior</button>
-          <span>Página {{ currentPage + 1 }} de {{ totalPages }}</span>
-          <button class="app-secondary-action" type="button" [disabled]="currentPage + 1 >= totalPages"
-                  (click)="changePage(currentPage + 1)">Siguiente</button>
-        </nav>
+      @if (isLoading) {
+        <div class="state-card" role="status">Cargando solicitudes de peluquería...</div>
+      } @else if (totalElements === 0) {
+        <section class="state-card empty-state">
+          @if (status === 'SOLICITADA') {
+            <h2>No hay solicitudes pendientes</h2>
+            <button class="app-detail-link" type="button" (click)="selectStatus('')">
+              Ver todas <span aria-hidden="true">→</span>
+            </button>
+          } @else {
+            <h2>No hay solicitudes con estos filtros</h2>
+          }
+        </section>
+      } @else {
+        <p class="results-count">{{ totalElements }} {{ totalElements === 1 ? 'solicitud' : 'solicitudes' }}</p>
+        <section class="request-list" aria-label="Solicitudes de peluquería">
+          @for (request of requests; track request.id) {
+            <article class="request-card">
+              <header class="request-heading">
+                <div class="request-identity">
+                  <app-dog-avatar class="dog-avatar" [dogName]="request.dogName"
+                    [photoUrl]="dogPhotoUrl(request.dogId)"></app-dog-avatar>
+                  <div class="dog-information">
+                    <h2>{{ request.dogName }}</h2>
+                    <p [title]="request.customerName || (request.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado')">
+                      {{ request.customerName || (request.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}
+                    </p>
+                  </div>
+                </div>
+                <div class="request-badges">
+                  <span class="status-badge" [ngClass]="'status-' + statusClass(request.status)">
+                    <svg [lucideIcon]="statusIcon(request.status)" aria-hidden="true"></svg>
+                    {{ statusLabel(request.status) }}
+                  </span>
+                  @if (isDateExpired(request)) {
+                    <span class="expired-badge">Fecha vencida</span>
+                  }
+                </div>
+              </header>
+
+              <span class="origin-badge">
+                <svg [lucideIcon]="buildingIcon" aria-hidden="true"></svg>
+                {{ originLabel(request.origin) }}
+              </span>
+
+              <div class="request-meta">
+                <p>
+                  <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
+                  <span>{{ request.serviceNames.join(', ') }}</span>
+                </p>
+                <p
+                  [attr.aria-label]="'Fecha propuesta: ' + formatDate(request.requestedDate, request.requestedTime)"
+                  [title]="'Fecha propuesta: ' + formatDate(request.requestedDate, request.requestedTime)">
+                  <svg [lucideIcon]="calendarIcon" aria-hidden="true"></svg>
+                  <span>{{ formatDate(request.requestedDate, request.requestedTime) }}</span>
+                </p>
+              </div>
+
+              <footer class="request-footer">
+                <a class="app-detail-link" [routerLink]="['/solicitudes-peluqueria', request.id]">
+                  {{ request.status === 'SOLICITADA' ? 'Revisar' : 'Ver detalle' }}
+                  <span aria-hidden="true">→</span>
+                </a>
+              </footer>
+            </article>
+          }
+        </section>
+
+        @if (totalPages > 1) {
+          <nav class="pagination" aria-label="Páginas de solicitudes">
+            <button class="app-secondary-action" type="button" [disabled]="currentPage === 0"
+                    (click)="changePage(currentPage - 1)">Anterior</button>
+            <span>Página {{ currentPage + 1 }} de {{ totalPages }}</span>
+            <button class="app-secondary-action" type="button" [disabled]="currentPage + 1 >= totalPages"
+                    (click)="changePage(currentPage + 1)">Siguiente</button>
+          </nav>
+        }
       }
     }
   </section>

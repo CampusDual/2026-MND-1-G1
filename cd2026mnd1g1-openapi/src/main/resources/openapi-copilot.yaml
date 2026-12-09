@@ -4592,9 +4592,10 @@ components:
         totalPages: { type: integer, minimum: 0 }
     GroomingRequestDto:
       type: object
-      required: [id, dogName, serviceNames, requestedDate, status, origin]
+      required: [id, dogId, dogName, serviceNames, requestedDate, status, origin]
       properties:
         id: { type: integer, format: int64, minimum: 0 }
+        dogId: { type: integer, format: int64, minimum: 0 }
         dogName: { type: string, maxLength: 120 }
         customerName: { type: string, nullable: true, maxLength: 280 }
         serviceNames:

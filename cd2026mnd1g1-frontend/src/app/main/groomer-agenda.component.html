@@ -99,14 +99,8 @@
                         <article class="appointment-card">
                           <div class="appointment-heading">
                             <div class="appointment-dog">
-                              @if (hasDogPhotoFailed(entry.appointment.dogId)) {
-                                <div class="dog-photo dog-photo-fallback" role="img"
-                                     [attr.aria-label]="'Foto de ' + entry.appointment.dogName + ' no disponible'">🐶</div>
-                              } @else {
-                                <img class="dog-photo" [src]="dogPhotoUrl(entry.appointment.dogId)"
-                                     [alt]="'Foto de ' + entry.appointment.dogName"
-                                     (error)="onDogPhotoError(entry.appointment.dogId)">
-                              }
+                              <app-dog-avatar class="dog-photo" [dogName]="entry.appointment.dogName"
+                                [photoUrl]="dogPhotoUrl(entry.appointment.dogId)"></app-dog-avatar>
                               <div>
                                 <h3>{{ entry.appointment.dogName }}</h3>
                                 <p>{{ entry.appointment.customerName || (entry.appointment.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>

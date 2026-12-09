@@ -7,6 +7,7 @@ import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   CaregiverDogDetail,
   CaregiverDogSummary,
@@ -24,7 +25,7 @@ import {
 @Component({
   selector: 'app-caregiver-dogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent],
   templateUrl: './caregiver-dogs.component.html',
   styleUrl: './caregiver-dogs.component.scss'
 })
@@ -121,6 +122,16 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
     return this.photoUrls.get(reservationId) ?? null;
   }
 
+  dogPhotoSource(dogId: number, reservationId: number, photoAvailable: boolean): string | null {
+    if (!photoAvailable) {
+      return null;
+    }
+    if (this.hasStaticPhotoFailed(dogId)) {
+      return this.getPhotoUrl(reservationId);
+    }
+    return this.getLocalPhotoUrl(dogId);
+  }
+
   getLocalPhotoUrl(dogId: number): string {
     return getSharedDogPhotoUrl(dogId);
   }
@@ -134,13 +145,17 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
     this.loadPhoto(reservationId);
   }
 
+  onDogPhotoError(dogId: number, reservationId: number): void {
+    if (!this.hasStaticPhotoFailed(dogId)) {
+      this.onStaticPhotoError(dogId, reservationId);
+      return;
+    }
+    this.onPhotoError(reservationId);
+  }
+
   onPhotoError(reservationId: number): void {
     this.failedPhotos.add(reservationId);
     this.revokePhotoUrl(reservationId);
-  }
-
-  hasPhotoFailed(reservationId: number): boolean {
-    return this.failedPhotos.has(reservationId);
   }
 
   sizeLabel(size: DogSize): string {

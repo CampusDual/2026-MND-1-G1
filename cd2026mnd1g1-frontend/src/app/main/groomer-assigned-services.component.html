@@ -54,14 +54,8 @@
               <article class="service-card">
                 <header class="service-heading">
                   <div class="service-dog">
-                    @if (hasDogPhotoFailed(service.dogId)) {
-                      <div class="dog-photo dog-photo-fallback" role="img"
-                           [attr.aria-label]="'Foto de ' + service.dogName + ' no disponible'">🐶</div>
-                    } @else {
-                      <img class="dog-photo" [src]="dogPhotoUrl(service.dogId)"
-                           [alt]="'Foto de ' + service.dogName"
-                           (error)="onDogPhotoError(service.dogId)">
-                    }
+                    <app-dog-avatar class="dog-photo" [dogName]="service.dogName"
+                      [photoUrl]="dogPhotoUrl(service.dogId)"></app-dog-avatar>
                     <div>
                       <h3>{{ service.dogName }}</h3>
                       <p>{{ service.serviceNames.join(', ') }}</p>

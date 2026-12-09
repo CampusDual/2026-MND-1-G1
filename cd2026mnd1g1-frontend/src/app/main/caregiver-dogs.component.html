@@ -103,15 +103,11 @@
       }
 
       <section class="detail-card">
-        @if (dog.photoAvailable && !hasStaticPhotoFailed(dog.id)) {
-          <img class="dog-photo" [src]="getLocalPhotoUrl(dog.id)" [alt]="dog.name"
-               (error)="onStaticPhotoError(dog.id, dog.reservationId)">
-        } @else if (dog.photoAvailable && getPhotoUrl(dog.reservationId) && !hasPhotoFailed(dog.reservationId)) {
-          <img class="dog-photo" [src]="getPhotoUrl(dog.reservationId)" [alt]="dog.name"
-               (error)="onPhotoError(dog.reservationId)">
-        } @else {
-          <div class="dog-avatar" aria-label="Foto no disponible">{{ dog.name.charAt(0) }}</div>
-        }
+        <app-dog-avatar class="dog-photo dog-avatar" [dogName]="dog.name"
+          [photoUrl]="dogPhotoSource(dog.id, dog.reservationId, dog.photoAvailable)"
+          [fallbackText]="dog.name.charAt(0)"
+          (photoError)="onDogPhotoError(dog.id, dog.reservationId)">
+        </app-dog-avatar>
         <dl>
           <div><dt>Nombre</dt><dd>{{ dog.name }}</dd></div>
           <div><dt>Identificación operativa</dt><dd>Ficha {{ dog.id }} · Reserva {{ dog.reservationId }}</dd></div>
@@ -233,15 +229,11 @@
         <div class="dog-grid">
           @for (dog of dogs; track dog.reservationId) {
             <article class="dog-card">
-              @if (dog.photoAvailable && !hasStaticPhotoFailed(dog.id)) {
-                <img [src]="getLocalPhotoUrl(dog.id)" [alt]="dog.name"
-                     (error)="onStaticPhotoError(dog.id, dog.reservationId)">
-              } @else if (dog.photoAvailable && getPhotoUrl(dog.reservationId) && !hasPhotoFailed(dog.reservationId)) {
-                <img [src]="getPhotoUrl(dog.reservationId)" [alt]="dog.name"
-                     (error)="onPhotoError(dog.reservationId)">
-              } @else {
-                <div class="dog-avatar" aria-label="Foto no disponible">{{ dog.name.charAt(0) }}</div>
-              }
+              <app-dog-avatar class="dog-photo dog-avatar" [dogName]="dog.name"
+                [photoUrl]="dogPhotoSource(dog.id, dog.reservationId, dog.photoAvailable)"
+                [fallbackText]="dog.name.charAt(0)"
+                (photoError)="onDogPhotoError(dog.id, dog.reservationId)">
+              </app-dog-avatar>
               <h2>{{ dog.name }}</h2>
               <p>{{ dog.breed || 'Raza no indicada' }} · {{ sizeLabel(dog.size) }}</p>
               <p>{{ dog.groupName || 'Grupo no indicado' }}</p>

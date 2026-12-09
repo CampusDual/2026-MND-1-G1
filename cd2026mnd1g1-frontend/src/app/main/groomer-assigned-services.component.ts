@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GroomerAssignedService, GroomingAppointmentLocation } from '../core/operational.models';
+import { DogAvatarComponent } from '../shared/dog-avatar.component';
 
 /**
  * Lista los servicios confirmados del peluquero autenticado.
@@ -14,13 +15,11 @@ import { GroomerAssignedService, GroomingAppointmentLocation } from '../core/ope
 @Component({
   selector: 'app-groomer-assigned-services',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DogAvatarComponent],
   templateUrl: './groomer-assigned-services.component.html',
   styleUrl: './groomer-assigned-services.component.scss'
 })
 export class GroomerAssignedServicesComponent implements OnInit {
-  private readonly failedDogPhotos: Set<number> = new Set<number>();
-
   date: string = '';
   services: GroomerAssignedService[] = [];
   loading: boolean = true;
@@ -72,14 +71,6 @@ export class GroomerAssignedServicesComponent implements OnInit {
 
   dogPhotoUrl(dogId: number): string {
     return getSharedDogPhotoUrl(dogId);
-  }
-
-  hasDogPhotoFailed(dogId: number): boolean {
-    return this.failedDogPhotos.has(dogId);
-  }
-
-  onDogPhotoError(dogId: number): void {
-    this.failedDogPhotos.add(dogId);
   }
 
   endTime(service: GroomerAssignedService): string {

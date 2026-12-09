@@ -3,6 +3,7 @@ import { Component, Input } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { ReceptionReservationDetail } from '../core/operational.models';
+import { DogAvatarComponent } from './dog-avatar.component';
 import {
   getModalityIndicator,
   getPresenceIndicatorForReservation,
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-reception-reservation-header',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon],
+  imports: [CommonModule, LucideDynamicIcon, DogAvatarComponent],
   templateUrl: './reception-reservation-header.component.html',
   styleUrl: './reception-reservation-header.component.scss'
 })
@@ -24,14 +25,8 @@ export class ReceptionReservationHeaderComponent {
   @Input() titleLevel: 'h1' | 'h2' = 'h1';
   @Input() staySummary: string | null = null;
 
-  dogPhotoFailed: boolean = false;
-
   dogPhotoUrl(dogId: number): string {
     return getSharedDogPhotoUrl(dogId);
-  }
-
-  onDogPhotoError(): void {
-    this.dogPhotoFailed = true;
   }
 
   modalityIndicator(modality: ReceptionReservationDetail['modality']): ReturnType<typeof getModalityIndicator> {

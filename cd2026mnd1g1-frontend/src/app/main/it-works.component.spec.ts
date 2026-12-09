@@ -120,13 +120,11 @@ describe('ItWorksComponent', () => {
     expect(component.modalityIndicator('MEDIA_JORNADA').icon).toBeNull();
   });
 
-  it('shows the generic avatar after a dog photo fails to load', () => {
+  it('uses the shared dog photo path for reservation avatars', () => {
     fixture = TestBed.createComponent(ItWorksComponent);
     const component: ItWorksComponent = fixture.componentInstance;
 
-    expect(component.hasDogPhotoFailed(12)).toBeFalse();
-    component.onDogPhotoError(12);
-    expect(component.hasDogPhotoFailed(12)).toBeTrue();
+    expect(component.dogPhotoUrl(2)).toBe('/images/perros/YorkshireTerrier1.jpg');
   });
 });
 

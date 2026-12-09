@@ -2,19 +2,25 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import {
   LucideClock,
   LucideDroplets,
   LucideDynamicIcon,
   LucideIconData,
+  LucideInfo,
   LucideListChecks,
   LucidePawPrint,
   LucideScissors,
   LucideSearch,
+  LucideShieldCheck,
+  LucideSparkles,
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   ClientGroomingDog,
   ClientGroomingService,
@@ -22,6 +28,12 @@ import {
 } from '../core/operational.models';
 
 type ClientServiceCategoryId = 'bath' | 'cut' | 'hygiene' | 'treatments' | 'other';
+
+const GROOMING_HOURS = {
+  start: '09:30',
+  end: '16:00',
+  stepMinutes: 30
+} as const;
 
 interface ClientServiceCategory {
   id: ClientServiceCategoryId;
@@ -34,9 +46,11 @@ const SERVICE_CATEGORY_BY_NAME: Readonly<Record<string, ClientServiceCategoryId>
   'Baño e higiene básica': 'bath',
   'Baño y secado': 'bath',
   'Baño, secado y cepillado': 'bath',
+  'Baño higiénico y secado': 'bath',
   'Baño medicado (dermatológico)': 'bath',
   'Corte de pelo completo': 'cut',
   'Corte de pelo según raza': 'cut',
+  'Corte de raza / Tijera completo': 'cut',
   'Corte de higiene (zona íntima, patas y cara)': 'cut',
   'Corte de uñas': 'hygiene',
   'Limpieza de oídos': 'hygiene',
@@ -44,14 +58,15 @@ const SERVICE_CATEGORY_BY_NAME: Readonly<Record<string, ClientServiceCategoryId>
   'Limpieza de glándulas anales': 'hygiene',
   'Hidratación de pelo y almohadillas': 'hygiene',
   'Deslanado (stripping)': 'treatments',
+  'Deslanado y cuidado de manto': 'treatments',
   'Tratamiento antipulgas y garrapatas': 'treatments'
 };
 
 const SERVICE_CATEGORIES: ReadonlyArray<Omit<ClientServiceCategory, 'services'>> = [
   { id: 'bath', title: 'Baño', icon: LucideDroplets.icon },
   { id: 'cut', title: 'Corte', icon: LucideScissors.icon },
-  { id: 'hygiene', title: 'Higiene y cuidados', icon: LucideListChecks.icon },
-  { id: 'treatments', title: 'Tratamientos', icon: LucideListChecks.icon },
+  { id: 'hygiene', title: 'Higiene y cuidados', icon: LucideSparkles.icon },
+  { id: 'treatments', title: 'Tratamientos', icon: LucideShieldCheck.icon },
   { id: 'other', title: 'Otros', icon: LucidePawPrint.icon }
 ];
 
@@ -61,16 +76,18 @@ const SERVICE_CATEGORIES: ReadonlyArray<Omit<ClientServiceCategory, 'services'>>
 @Component({
   selector: 'app-client-grooming-services',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideDynamicIcon],
+  imports: [CommonModule, FormsModule, LucideDynamicIcon, DogAvatarComponent],
   templateUrl: './client-grooming-services.component.html',
   styleUrl: './client-grooming-services.component.scss'
 })
 export class ClientGroomingServicesComponent implements OnInit {
   readonly searchIcon: LucideIconData = LucideSearch.icon;
   readonly clockIcon: LucideIconData = LucideClock.icon;
+  readonly infoIcon: LucideIconData = LucideInfo.icon;
   services: ClientGroomingService[] = [];
   dogs: ClientGroomingDog[] = [];
   searchTerm: string = '';
+  dogSearchTerm: string = '';
   selectedService: ClientGroomingService | null = null;
   selectedDogId: number | null = null;
   proposedDate: string = '';
@@ -102,10 +119,49 @@ export class ClientGroomingServicesComponent implements OnInit {
       .filter((category: ClientServiceCategory) => category.services.length > 0);
   }
 
+  get filteredDogs(): ClientGroomingDog[] {
+    const query: string = this.normalizeSearchTerm(this.dogSearchTerm);
+    return this.dogs.filter((dog: ClientGroomingDog) =>
+      this.normalizeSearchTerm(dog.name).includes(query));
+  }
+
+  get todayDate(): string {
+    return this.localDate(new Date());
+  }
+
+  get isRequestValid(): boolean {
+    return this.selectedService !== null
+      && this.selectedDogId !== null
+      && Boolean(this.proposedDate)
+      && this.notes.length <= 2000;
+  }
+
+  get timeSlots(): string[] {
+    if (this.selectedService === null) {
+      return [];
+    }
+
+    const startMinutes: number = this.minutesFromTime(GROOMING_HOURS.start);
+    const endMinutes: number = this.minutesFromTime(GROOMING_HOURS.end);
+    const lastStartMinutes: number = endMinutes - this.selectedService.durationMinutes;
+    const today: boolean = this.proposedDate === this.localDate(new Date());
+    const now: Date = new Date();
+    const currentMinutes: number = now.getHours() * 60 + now.getMinutes();
+    const slots: string[] = [];
+
+    for (let minutes: number = startMinutes; minutes <= lastStartMinutes; minutes += GROOMING_HOURS.stepMinutes) {
+      if (!today || minutes > currentMinutes) {
+        slots.push(this.formatTime(minutes));
+      }
+    }
+    return slots;
+  }
+
   constructor(
     private readonly authService: AuthService,
     private readonly operationsService: DaycareOperationsService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly title: Title
   ) {}
 
   ngOnInit(): void {
@@ -143,6 +199,7 @@ export class ClientGroomingServicesComponent implements OnInit {
     this.operationsService.getClientGroomingService(service.id).subscribe({
       next: (detail: ClientGroomingService) => {
         this.selectedService = detail;
+        this.title.setTitle(`Solicitar servicio · ${detail.name}`);
         this.loadingDetail = false;
       },
       error: (error: HttpErrorResponse) => {
@@ -156,6 +213,8 @@ export class ClientGroomingServicesComponent implements OnInit {
     this.selectedService = null;
     this.reviewing = false;
     this.successRequest = null;
+    this.dogSearchTerm = '';
+    this.title.setTitle('PawCare Manager');
   }
 
   beginReview(): void {
@@ -173,6 +232,21 @@ export class ClientGroomingServicesComponent implements OnInit {
 
   cancelReview(): void {
     this.reviewing = false;
+  }
+
+  onProposedDateChange(): void {
+    if (this.proposedTime && !this.timeSlots.includes(this.proposedTime)) {
+      this.proposedTime = '';
+    }
+  }
+
+  serviceCategoryIcon(service: ClientGroomingService): LucideIconData {
+    const categoryId: ClientServiceCategoryId = this.categoryFor(service);
+    return SERVICE_CATEGORIES.find(category => category.id === categoryId)?.icon ?? LucidePawPrint.icon;
+  }
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
   }
 
   confirmRequest(): void {
@@ -205,6 +279,38 @@ export class ClientGroomingServicesComponent implements OnInit {
 
   dogName(dogId: number | null): string {
     return this.dogs.find(dog => dog.id === dogId)?.name || 'Sin seleccionar';
+  }
+
+  formatProposedDate(date: string): string {
+    if (!date) {
+      return '';
+    }
+    const parsedDate: Date = new Date(`${date}T00:00:00`);
+    return new Intl.DateTimeFormat('es', {
+      dateStyle: 'long'
+    }).format(parsedDate);
+  }
+
+  requestSummary(): string {
+    if (this.selectedService === null) {
+      return 'Completa los datos para ver el resumen';
+    }
+    if (this.selectedDogId === null || !this.proposedDate) {
+      const partial: string[] = [this.selectedService.name];
+      if (this.selectedDogId !== null) {
+        partial.push(`para ${this.dogName(this.selectedDogId)}`);
+      }
+      if (this.proposedDate) {
+        partial.push(this.formatProposedDate(this.proposedDate));
+      }
+      return partial.join(' · ') || 'Completa los datos para ver el resumen';
+    }
+    return [
+      `${this.selectedService.name} para ${this.dogName(this.selectedDogId)}`,
+      this.formatProposedDate(this.proposedDate),
+      this.proposedTime || 'sin hora preferida',
+      `${this.selectedService.durationMinutes} min`
+    ].join(' · ');
   }
 
   logout(): void {
@@ -242,6 +348,17 @@ export class ClientGroomingServicesComponent implements OnInit {
   private localDate(date: Date): string {
     const offset: number = date.getTimezoneOffset() * 60_000;
     return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+  }
+
+  private minutesFromTime(time: string): number {
+    const [hours, minutes]: number[] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  }
+
+  private formatTime(minutes: number): string {
+    const hours: string = String(Math.floor(minutes / 60)).padStart(2, '0');
+    const remainder: string = String(minutes % 60).padStart(2, '0');
+    return `${hours}:${remainder}`;
   }
 
   private categoryFor(service: ClientGroomingService): ClientServiceCategoryId {
