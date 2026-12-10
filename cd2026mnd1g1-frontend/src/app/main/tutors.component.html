@@ -80,7 +80,7 @@
         }
       }
     } @else if (isDetail && tutor) {
-      <button type="button" class="app-detail-link app-page-back-link" (click)="backToList()">← Volver al listado</button>
+      <button type="button" class="back-link app-page-back-link" (click)="backToList()">← Volver al listado</button>
       <div class="app-page-heading">
         <div>
           <p class="app-page-eyebrow">FICHA DEL TUTOR</p>
@@ -98,7 +98,7 @@
         </dl>
       </section>
     } @else {
-      <button type="button" class="app-detail-link app-page-back-link" (click)="cancelForm()">← Cancelar y volver</button>
+      <button type="button" class="back-link app-page-back-link" (click)="cancelForm()">← Cancelar y volver</button>
       <div class="app-page-heading">
         <div>
           <p class="app-page-eyebrow">{{ isCreate ? 'NUEVO REGISTRO' : 'ACTUALIZACIÓN DE DATOS' }}</p>

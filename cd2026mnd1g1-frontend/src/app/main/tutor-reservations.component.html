@@ -16,7 +16,7 @@
         <button type="button" class="app-secondary-action" (click)="returnToReservations()">Volver a Mis reservas</button>
       </div>
     } @else if (reservation) {
-      <button class="app-detail-link app-page-back-link" type="button" (click)="returnToReservations()">← Volver a Mis reservas</button>
+      <button class="back-link app-page-back-link" type="button" (click)="returnToReservations()">← Volver a Mis reservas</button>
       <article class="reservation-card">
         <p class="app-page-eyebrow">DETALLE DE RESERVA</p>
         <h1 class="app-page-title">{{ reservation.dogName }}</h1>

@@ -16,7 +16,7 @@
         <button type="button" class="app-secondary-action" (click)="returnToSummaries()">Volver a Mis perros</button>
       </div>
     } @else if (summary) {
-      <button class="app-detail-link app-page-back-link" type="button" (click)="returnToSummaries()">← Volver a resúmenes</button>
+      <button class="back-link app-page-back-link" type="button" (click)="returnToSummaries()">← Volver a resúmenes</button>
       <article class="summary-card">
         <p class="app-page-eyebrow">RESUMEN DIARIO · {{ summary.date | date:'dd/MM/yyyy' }}</p>
         <h1 class="app-page-title">{{ summary.dogName }}</h1>
@@ -24,7 +24,7 @@
         <div class="summary-content">{{ summary.text }}</div>
       </article>
     } @else {
-      <button class="app-detail-link app-page-back-link" type="button" routerLink="/mis-perros">← Volver a Mis perros</button>
+      <button class="back-link app-page-back-link" type="button" routerLink="/mis-perros">← Volver a Mis perros</button>
       <header class="app-page-heading">
         <div>
           <p class="app-page-eyebrow">ACTIVIDAD DE TU PERRO</p>

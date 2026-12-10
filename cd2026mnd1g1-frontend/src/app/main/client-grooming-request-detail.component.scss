@@ -3,11 +3,10 @@
 .brand{display:flex;align-items:center;gap:.6rem;margin-right:auto;color:#153449;font-weight:700;text-decoration:none}
 .brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#fff;background:#159b8a}
 .brand-divider{color:#9cabb4}.brand strong{color:#527080}
-.nav-link,.back-link{color:#167d72;font-weight:700;text-decoration:none}
+.nav-link{color:#167d72;font-weight:700;text-decoration:none}
 .nav-link{font-size:.88rem}
 .logout-button,.secondary-button{padding:.65rem .9rem;border:1px solid #dce6e9;border-radius:8px;color:#3c5867;background:#fff;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
 .content{width:min(760px,92%);margin:auto;padding:2rem 0 4rem}
-.back-link{display:inline-block;margin-bottom:1.2rem}
 .eyebrow{margin:0 0 .4rem;color:#168d80;font-size:.7rem;font-weight:800;letter-spacing:.12em}
 .detail-card,.state-card{margin:.8rem 0;padding:1.1rem 1.2rem;border:1px solid #e4ecef;border-radius:12px;background:#fff}
 .detail-card h2,.state-card h2{margin:.1rem 0 .7rem;font-size:1.05rem}

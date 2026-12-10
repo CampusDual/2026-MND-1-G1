@@ -22,8 +22,9 @@
 .service-card-footer{display:flex;width:100%;align-items:center;justify-content:space-between;gap:.4rem;margin-top:auto}
 .duration-badge{flex:none;padding:.32rem .5rem}
 .duration-badge svg{width:.85rem;height:.85rem;flex:none}
-.service-card .app-detail-link{min-height:32px;gap:.2rem;padding:0 .4rem;color:var(--detail-link-text);font-size:.78rem;font-weight:600;cursor:inherit}
-.service-card:hover .app-detail-link{color:#167d72;background:var(--detail-link-hover-background)}
+.service-card .card-action{cursor:inherit}
+.service-card:hover .card-action,.service-card:focus-visible .card-action{border-color:#9fd0c7;color:var(--action-soft-text);background:var(--action-soft-hover)}
+.service-card:focus-visible .card-action{outline:2px solid #167d72;outline-offset:2px}
 .empty-search{margin:.7rem 0 0;color:var(--page-secondary-text)}
 .requested-service-heading{display:flex;align-items:center;gap:.65rem;margin:0 0 1rem}
 .requested-service-heading>svg{width:1.25rem;height:1.25rem;flex:none;color:var(--accent)}

@@ -1,7 +1,7 @@
 <main class="client-services-page">
   <section class="app-page-content">
     @if (selectedService) {
-      <button class="app-detail-link app-page-back-link" type="button" (click)="closeDetail()">
+      <button class="back-link app-page-back-link" type="button" (click)="closeDetail()">
         ← Volver al catálogo
       </button>
     }
@@ -218,7 +218,7 @@
                           <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
                           <span>{{ service.durationMinutes }} min</span>
                         </span>
-                        <span class="app-detail-link">Solicitar <span aria-hidden="true">→</span></span>
+                        <span class="card-action">Solicitar</span>
                       </span>
                     </button>
                   }

@@ -18,7 +18,7 @@
         </button>
       </div>
     } @else if (incident) {
-      <button class="app-detail-link app-page-back-link" type="button" (click)="returnToNotifications()">← Volver a notificaciones</button>
+      <button class="back-link app-page-back-link" type="button" (click)="returnToNotifications()">← Volver a notificaciones</button>
       <article class="incident-card" [ngClass]="'severity-' + incident.severity.toLowerCase()">
         <p class="app-page-eyebrow">AVISO DE INCIDENCIA · {{ incident.occurredAt | date:'dd/MM/yyyy HH:mm' }}</p>
         <h1 class="app-page-title">{{ incident.dogName }}</h1>
@@ -26,7 +26,7 @@
         <div class="incident-description">{{ incident.description }}</div>
       </article>
     } @else {
-      <button class="app-detail-link app-page-back-link" type="button" routerLink="/mis-perros">← Volver a Mis perros</button>
+      <button class="back-link app-page-back-link" type="button" routerLink="/mis-perros">← Volver a Mis perros</button>
       <header class="app-page-heading">
         <div>
           <p class="app-page-eyebrow">ACTUALIZACIONES DE TUS PERROS</p>

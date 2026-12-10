@@ -262,7 +262,8 @@ a {
 }
 
 .app-secondary-action:focus-visible,
-.app-detail-link:focus-visible {
+.app-detail-link:focus-visible,
+.back-link:focus-visible {
   outline: 2px solid #167d72;
   outline-offset: 2px;
 }
@@ -292,6 +293,29 @@ a {
 
 .app-page-back-link {
   margin-bottom: 1rem;
+}
+
+.back-link {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  color: #167d72;
+  background: transparent;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.back-link:hover {
+  color: var(--teal);
+  text-decoration: none;
 }
 
 .app-detail-link:hover {
@@ -516,6 +540,7 @@ app-it-works .assignment-separator { width: 1px; height: 1.1rem; flex: none; bac
   .app-primary-action,
   .app-secondary-action,
   .app-detail-link,
+  .back-link,
   .card-action {
     transition: none;
   }

@@ -13,7 +13,7 @@
         }
       </div>
     } @else if (isDogForm) {
-      <button class="app-detail-link app-page-back-link" type="button" (click)="cancelCreate()">← Cancelar y volver a Mis perros</button>
+      <button class="back-link app-page-back-link" type="button" (click)="cancelCreate()">← Cancelar y volver a Mis perros</button>
       <div class="app-page-heading">
         <div>
           <p class="app-page-eyebrow">{{ isEdit ? 'ACTUALIZAR FICHA' : 'NUEVA FICHA' }}</p>
@@ -199,7 +199,7 @@
         </div>
       </form>
     } @else if (isDetail && dog) {
-      <button class="app-detail-link app-page-back-link" type="button" (click)="backToList()">← Volver a Mis perros</button>
+      <button class="back-link app-page-back-link" type="button" (click)="backToList()">← Volver a Mis perros</button>
       <div class="app-page-heading">
         <div>
           <p class="app-page-eyebrow">FICHA DE CONSULTA</p>
