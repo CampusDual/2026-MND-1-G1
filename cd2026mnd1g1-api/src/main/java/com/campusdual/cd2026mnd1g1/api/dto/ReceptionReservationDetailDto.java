@@ -10,6 +10,9 @@ public record ReceptionReservationDetailDto(
         LocalDate date,
         String modality,
         String status,
+        String groupName,
+        String groupRoom,
+        String caregiverName,
         ReceptionDogDto dog,
         ReceptionTutorDto tutor,
         ReceptionPresenceDto presence

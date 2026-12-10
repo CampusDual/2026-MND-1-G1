@@ -3,10 +3,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideClock, LucideDynamicIcon, LucideLayoutGrid, LucidePawPrint } from '@lucide/angular';
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { DogCardComponent } from '../shared/dog-card.component';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   CaregiverDogDetail,
@@ -25,11 +27,14 @@ import {
 @Component({
   selector: 'app-caregiver-dogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogAvatarComponent, DogCardComponent],
   templateUrl: './caregiver-dogs.component.html',
   styleUrl: './caregiver-dogs.component.scss'
 })
 export class CaregiverDogsComponent implements OnInit, OnDestroy {
+  readonly groupIcon = LucideLayoutGrid.icon;
+  readonly arrivalIcon = LucideClock.icon;
+  readonly stayIcon = LucidePawPrint.icon;
   private readonly subscriptions: Subscription = new Subscription();
   private readonly photoUrls: Map<number, string> = new Map<number, string>();
   private readonly failedPhotos: Set<number> = new Set<number>();

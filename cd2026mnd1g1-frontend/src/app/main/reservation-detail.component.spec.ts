@@ -26,6 +26,9 @@ describe('ReservationDetailComponent', () => {
       date: '2026-11-17',
       modality: 'MEDIA_JORNADA',
       status: 'CONFIRMADA',
+      groupName: null,
+      groupRoom: null,
+      caregiverName: null,
       dog: {
         id: 4,
         name: 'Luna',

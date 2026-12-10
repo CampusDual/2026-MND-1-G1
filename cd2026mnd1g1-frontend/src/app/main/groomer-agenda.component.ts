@@ -2,12 +2,16 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
+import { LucideBuilding2, LucideCalendar, LucideClock, LucideDynamicIcon, LucideScissors, LucideUserRound } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GROOMING_HOURS } from '../core/grooming-config';
-import { DogAvatarComponent } from '../shared/dog-avatar.component';
+import { DogCardComponent } from '../shared/dog-card.component';
+import { getDogCardLocationIndicator } from '../shared/dog-card-location.config';
+import { DogCardOriginIndicator, getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import { GroomingAppointmentStatusIndicator, getGroomingAppointmentStatusIndicator } from './grooming-appointment-presentation.config';
 import {
   GroomerAgenda,
   GroomerOption,
@@ -22,12 +26,17 @@ import {
 @Component({
   selector: 'app-groomer-agenda',
   standalone: true,
-  imports: [CommonModule, FormsModule, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent],
   templateUrl: './groomer-agenda.component.html',
   styleUrl: './groomer-agenda.component.scss'
 })
 export class GroomerAgendaComponent implements OnInit {
   readonly groomingHours = GROOMING_HOURS;
+  readonly scissorsIcon = LucideScissors.icon;
+  readonly calendarIcon = LucideCalendar.icon;
+  readonly clockIcon = LucideClock.icon;
+  readonly userIcon = LucideUserRound.icon;
+  readonly daycareIcon = LucideBuilding2.icon;
 
   groomers: GroomerOption[] = [];
   selectedGroomerId: number | null = null;
@@ -152,19 +161,26 @@ export class GroomerAgendaComponent implements OnInit {
     this.loadGroomers(this.selectedGroomerId);
   }
 
-  openAppointment(appointment: GroomingAppointment): void {
-    if (this.selectedGroomerId === null) {
-      return;
-    }
-    this.router.navigate(['/citas-peluqueria', appointment.id], {
-      queryParams: {
-        agendaGroomerId: this.selectedGroomerId,
-        agendaDate: this.date,
-        returnTo: this.returnTo,
-        sourceAppointmentId: this.sourceAppointmentId,
-        sourceRequestId: this.sourceRequestId
-      }
-    });
+  appointmentQueryParams(): Params {
+    return {
+      agendaGroomerId: this.selectedGroomerId,
+      agendaDate: this.date,
+      returnTo: this.returnTo,
+      sourceAppointmentId: this.sourceAppointmentId,
+      sourceRequestId: this.sourceRequestId
+    };
+  }
+
+  originIndicator(origin: GroomingRequestOrigin): DogCardOriginIndicator {
+    return getDogCardOriginIndicator(origin);
+  }
+
+  locationIndicator(location: GroomingAppointment['location']): ReturnType<typeof getDogCardLocationIndicator> {
+    return getDogCardLocationIndicator(location);
+  }
+
+  statusIndicator(status: GroomingAppointmentStatus): GroomingAppointmentStatusIndicator {
+    return getGroomingAppointmentStatusIndicator(status);
   }
 
   selectTime(time: string): void {

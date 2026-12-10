@@ -3,11 +3,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideBuilding2, LucideClock, LucideDynamicIcon, LucideIconData, LucideUserRound } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GroomerAssignedService, GroomingAppointmentLocation } from '../core/operational.models';
-import { DogAvatarComponent } from '../shared/dog-avatar.component';
+import { DogCardComponent } from '../shared/dog-card.component';
+import { DogCardLocationIndicator, getDogCardLocationIndicator } from '../shared/dog-card-location.config';
+import { DogCardOriginIndicator, getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import {
+  GroomingAppointmentStatusIndicator,
+  getGroomingAppointmentStatusIndicator
+} from './grooming-appointment-presentation.config';
 
 /**
  * Lista los servicios confirmados del peluquero autenticado.
@@ -15,11 +23,14 @@ import { DogAvatarComponent } from '../shared/dog-avatar.component';
 @Component({
   selector: 'app-groomer-assigned-services',
   standalone: true,
-  imports: [CommonModule, FormsModule, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent],
   templateUrl: './groomer-assigned-services.component.html',
   styleUrl: './groomer-assigned-services.component.scss'
 })
 export class GroomerAssignedServicesComponent implements OnInit {
+  readonly clockIcon: LucideIconData = LucideClock.icon;
+  readonly caregiverIcon: LucideIconData = LucideUserRound.icon;
+  readonly daycareIcon: LucideIconData = LucideBuilding2.icon;
   date: string = '';
   services: GroomerAssignedService[] = [];
   loading: boolean = true;
@@ -63,12 +74,6 @@ export class GroomerAssignedServicesComponent implements OnInit {
     );
   }
 
-  openService(service: GroomerAssignedService): void {
-    void this.router.navigate(['/mis-servicios', service.id], {
-      queryParams: { date: this.date }
-    });
-  }
-
   dogPhotoUrl(dogId: number): string {
     return getSharedDogPhotoUrl(dogId);
   }
@@ -88,29 +93,28 @@ export class GroomerAssignedServicesComponent implements OnInit {
     return `${hours}:${minutes}`;
   }
 
-  originLabel(origin: GroomerAssignedService['origin']): string {
-    return origin === 'B2B' ? 'B2B · Guardería cliente' : 'Guardería interna';
+  originIndicator(origin: GroomerAssignedService['origin']): DogCardOriginIndicator {
+    return getDogCardOriginIndicator(origin);
   }
 
-  locationLabel(location: GroomingAppointmentLocation | null): string {
-    if (location === null) {
-      return 'Sin indicar';
-    }
-    return location === 'DESPLAZADO' ? 'Desplazado' : 'En las instalaciones';
+  locationIndicator(location: GroomingAppointmentLocation | null): DogCardLocationIndicator {
+    return getDogCardLocationIndicator(location);
   }
 
   statusLabel(status: GroomerAssignedService['status']): string {
     return status === 'COMPLETADA' ? 'Finalizada' : 'Confirmada · asignada';
   }
 
+  statusIndicator(status: GroomerAssignedService['status']): GroomingAppointmentStatusIndicator {
+    return getGroomingAppointmentStatusIndicator(status);
+  }
+
+  customerIcon(origin: GroomerAssignedService['origin']): LucideIconData {
+    return origin === 'B2B' ? this.daycareIcon : this.caregiverIcon;
+  }
+
   formatDate(date: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
+    return formatSpanishLongDate(date);
   }
 
   logout(): void {

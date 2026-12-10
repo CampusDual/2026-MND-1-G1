@@ -92,6 +92,9 @@ function reservationDetail(): ReceptionReservationDetail {
     date: '2026-11-19',
     modality: 'DIA_COMPLETO',
     status: 'EN_CURSO',
+    groupName: null,
+    groupRoom: null,
+    caregiverName: null,
     dog: {
       id: 4,
       name: 'Luna',

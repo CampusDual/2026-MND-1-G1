@@ -7,6 +7,7 @@ import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { DogCardComponent } from '../shared/dog-card.component';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
   DogSize,
@@ -24,7 +25,7 @@ import {
 @Component({
   selector: 'app-tutor-dogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent, DogCardComponent],
   templateUrl: './tutor-dogs.component.html',
   styleUrl: './tutor-dogs.component.scss'
 })

@@ -1,5 +1,5 @@
 import { Router } from '@angular/router';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
@@ -65,6 +65,26 @@ describe('ItWorksComponent', () => {
 
     expect(daycareService.getReceptionReservations).toHaveBeenCalledWith('2026-11-19', 0, 50);
   });
+
+  it('filters by accent-insensitive partial text and retains the search term', fakeAsync(() => {
+    daycareService.getReceptionReservations.and.returnValue(of(emptyPage()));
+    fixture = TestBed.createComponent(ItWorksComponent);
+    fixture.detectChanges();
+    const component: ItWorksComponent = fixture.componentInstance;
+    component.reservations = [{
+      ...reservation(1, 'SIN_ENTRADA_REGISTRADA'),
+      dogName: 'Bella',
+      tutorName: 'Ana Núñez',
+      groupName: 'Grupo Azul',
+      caregiverName: 'Lucía Fernández'
+    }];
+
+    component.onSearchChanged('nunez');
+    tick(200);
+
+    expect(component.filteredReservations).toHaveSize(1);
+    expect(navigationState.getReservationSearchTerm()).toBe('nunez');
+  }));
 
   it('orders reservations by presence while preserving order within each status', () => {
     const items: ReceptionReservation[] = [
@@ -138,7 +158,10 @@ function pageWithDog(dogName: string): ReceptionReservationPage {
       dogId: 2,
       dogName,
       tutorName: 'Ana Núñez',
-      presenceStatus: 'SIN_ENTRADA_REGISTRADA'
+      presenceStatus: 'SIN_ENTRADA_REGISTRADA',
+      groupName: null,
+      groupRoom: null,
+      caregiverName: null
     }],
     page: 0,
     size: 50,
@@ -164,6 +187,9 @@ function reservation(
     dogId: id,
     dogName: `Perro ${id}`,
     tutorName: 'Ana Núñez',
-    presenceStatus
+    presenceStatus,
+    groupName: null,
+    groupRoom: null,
+    caregiverName: null
   };
 }

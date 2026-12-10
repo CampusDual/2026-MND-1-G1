@@ -19,9 +19,25 @@
     </div>
 
     <div class="date-filter">
-      <label for="reservation-date">Fecha consultada</label>
-      <input id="reservation-date" type="date" [(ngModel)]="selectedDate" (change)="onDateChanged()">
+      <div class="date-control">
+        <label for="reservation-date">Fecha consultada</label>
+        <input id="reservation-date" type="date" [(ngModel)]="selectedDate" (change)="onDateChanged()">
+      </div>
       <span class="date-label">{{ displayDate(selectedDate) }}</span>
+      <div class="reservation-search">
+        <label class="visually-hidden" for="reservation-search">Buscar reservas por perro, tutor, grupo o cuidador</label>
+        <div class="search-input-wrap">
+          <svg [lucideIcon]="searchIcon" aria-hidden="true"></svg>
+          <input id="reservation-search" type="text" [(ngModel)]="searchTerm"
+            (ngModelChange)="onSearchChanged($event)" (keydown.escape)="onSearchEscape($event)"
+            placeholder="Buscar perro o tutor…">
+          @if (searchTerm) {
+            <button type="button" aria-label="Borrar búsqueda" (click)="clearSearch()">
+              <svg [lucideIcon]="clearSearchIcon" aria-hidden="true"></svg>
+            </button>
+          }
+        </div>
+      </div>
     </div>
 
     @if (hasAccessError) {
@@ -39,65 +55,83 @@
         <p>{{ errorMessage }}</p>
         <button class="refresh-button" type="button" (click)="loadReservations()">Reintentar</button>
       </div>
-    } @else if (totalElements === 0) {
+    } @else if (totalElements === 0 && !hasActiveSearch) {
       <section class="empty-state">
         <span class="empty-icon" aria-hidden="true">🐾</span>
         <h2>No hay reservas para esta fecha</h2>
         <p>{{ displayDate(selectedDate) }}</p>
       </section>
-    } @else {
-      <p class="results-count">{{ totalElements }} {{ totalElements === 1 ? 'reserva' : 'reservas' }}</p>
-      <section class="reservation-list" aria-label="Reservas">
-        @for (reservation of reservations; track reservation.id) {
-          <article class="reservation-card" [class.cancelled]="reservation.status === 'CANCELADA'">
-            <app-dog-avatar class="dog-photo-column" [dogName]="reservation.dogName"
-              [photoUrl]="dogPhotoUrl(reservation.dogId)" fallbackBackground="#fff4e8"
-              fallbackFontSize="1.6rem"></app-dog-avatar>
-            <div class="reservation-content">
-              <div class="reservation-main">
-                <div class="reservation-identity">
-                  <h2>{{ reservation.dogName }}</h2>
-                  <p>{{ reservation.tutorName || 'Tutor no asignado' }}</p>
-                </div>
-                <div class="reservation-badges">
-                  @let modality = modalityIndicator(reservation.modality);
-                  <span class="modality-badge">
-                    @if (modality.icon) {
-                      <svg [lucideIcon]="modality.icon" aria-hidden="true"></svg>
-                    }
-                    <span>{{ modality.label }}</span>
-                  </span>
-                  @if (presenceIndicator(reservation); as indicator) {
-                    <span [class]="'status-badge presence-badge ' + indicator.cssClass">
-                      <svg [lucideIcon]="indicator.icon" aria-hidden="true"></svg>
-                      <span>{{ indicator.label }}</span>
-                    </span>
-                  } @else {
-                    <span class="status-badge" [class.status-cancelled]="reservation.status === 'CANCELADA'">
-                      {{ statusLabel(reservation.status) }}
-                    </span>
-                  }
-                </div>
-              </div>
-              <div class="reservation-footer">
-                <div class="reservation-actions">
-                  @if (canRegisterArrival(reservation)) {
-                    <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id, 'entrada']">
-                      Registrar llegada
-                    </a>
-                  }
-                  @if (canRegisterDeparture(reservation)) {
-                    <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id, 'salida']">
-                      Registrar salida
-                    </a>
-                  }
-                  <a class="action-btn" [routerLink]="['/tablero-diario/reservas', reservation.id]">Ver detalle</a>
-                </div>
-              </div>
-            </div>
-          </article>
-        }
+    } @else if (hasActiveSearch && filteredReservations.length === 0) {
+      <section class="empty-state">
+        <span class="empty-icon" aria-hidden="true">🐾</span>
+        <h2>No hay reservas que coincidan con «{{ searchTerm }}»</h2>
+        <button class="search-clear-link" type="button" (click)="clearSearch()">Borrar búsqueda</button>
       </section>
+    } @else {
+      <p class="results-count" aria-live="polite">
+        @if (hasActiveSearch) {
+          {{ filteredReservations.length }} de {{ totalElements }} reservas
+        } @else {
+          {{ totalElements }} {{ totalElements === 1 ? 'reserva' : 'reservas' }}
+        }
+      </p>
+      <ul class="dog-card-list" aria-label="Reservas">
+        @for (reservation of filteredReservations; track reservation.id) {
+          <li>
+            <app-dog-card [dogName]="reservation.dogName" [photoUrl]="dogPhotoUrl(reservation.dogId)"
+              fallbackBackground="#fff4e8" fallbackFontSize="1.6rem"
+              [cancelled]="reservation.status === 'CANCELADA'">
+              <span dog-card-subtitle>{{ reservation.tutorName || 'Tutor no asignado' }}</span>
+              <div dog-card-badges>
+                @let modality = modalityIndicator(reservation.modality);
+                <span class="dog-card-badge">
+                  @if (modality.icon) {
+                    <svg [lucideIcon]="modality.icon" aria-hidden="true"></svg>
+                  }
+                  <span>{{ modality.label }}</span>
+                </span>
+                @if (presenceIndicator(reservation); as indicator) {
+                  <span [class]="'dog-card-status presence-badge ' + indicator.cssClass">
+                    <svg [lucideIcon]="indicator.icon" aria-hidden="true"></svg>
+                    <span>{{ indicator.label }}</span>
+                  </span>
+                } @else {
+                  <span class="dog-card-status" [class.status-cancelled]="reservation.status === 'CANCELADA'">
+                    {{ statusLabel(reservation.status) }}
+                  </span>
+                }
+              </div>
+              <div dog-card-metadata aria-label="Estancia asignada">
+                <span class="dog-card-meta-item"
+                  [title]="reservation.groupName ? reservation.groupName + (reservation.groupRoom ? ' · ' + reservation.groupRoom : '') : 'Sin grupo asignado'"
+                  [class]="!reservation.groupName ? missingAssignmentClass(reservation) : ''">
+                  <svg [lucideIcon]="groupIcon" aria-hidden="true"></svg>
+                  <span>{{ reservation.groupName || 'Sin grupo asignado' }}</span>
+                </span>
+                <span class="dog-card-meta-separator" aria-hidden="true"></span>
+                <span class="dog-card-meta-item" [title]="reservation.caregiverName || 'Sin cuidador asignado'"
+                  [class]="!reservation.caregiverName ? missingAssignmentClass(reservation) : ''">
+                  <svg [lucideIcon]="caregiverIcon" aria-hidden="true"></svg>
+                  <span>{{ reservation.caregiverName || 'Sin cuidador asignado' }}</span>
+                </span>
+              </div>
+              <div dog-card-actions>
+                @if (canRegisterArrival(reservation)) {
+                  <a class="card-action" [routerLink]="['/tablero-diario/reservas', reservation.id, 'entrada']">
+                    Registrar llegada
+                  </a>
+                }
+                @if (canRegisterDeparture(reservation)) {
+                  <a class="card-action" [routerLink]="['/tablero-diario/reservas', reservation.id, 'salida']">
+                    Registrar salida
+                  </a>
+                }
+                <a class="card-action" [routerLink]="['/tablero-diario/reservas', reservation.id]">Ver detalle</a>
+              </div>
+            </app-dog-card>
+          </li>
+        }
+      </ul>
 
       @if (totalPages > 1) {
         <nav class="pagination" aria-label="Páginas de reservas">

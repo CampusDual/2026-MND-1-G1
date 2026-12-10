@@ -122,14 +122,14 @@ public interface ReservationRepository extends JpaRepository<ReservationEntity, 
 
     List<ReservationEntity> findByDateAndDog_Center_IdAndGroup_Id(LocalDate date, Long centerId, Long groupId);
 
-    @EntityGraph(attributePaths = {"dog", "dog.tutor"})
+    @EntityGraph(attributePaths = {"dog", "dog.tutor", "group", "group.caregiver"})
     Page<ReservationEntity> findByDateAndDog_Center_Id(
             LocalDate date,
             Long centerId,
             Pageable pageable
     );
 
-    @EntityGraph(attributePaths = {"dog", "dog.tutor"})
+    @EntityGraph(attributePaths = {"dog", "dog.tutor", "group", "group.caregiver"})
     Optional<ReservationEntity> findByIdAndDog_Center_Id(Long id, Long centerId);
 
     /**

@@ -7,13 +7,29 @@ import {
   LucideCalendarPlus,
   LucideDynamicIcon,
   LucideRefreshCw,
+  LucideLayoutGrid,
+  LucideSearch,
+  LucideUserRound,
+  LucideX,
 } from '@lucide/angular';
-import { Observable, Subject, Subscription, catchError, map, of, switchMap, tap } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  Subscription,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  of,
+  switchMap,
+  tap
+} from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
-import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
+import { DogCardComponent } from '../shared/dog-card.component';
 import {
   ReceptionPresenceStatus,
   ReservationModality,
@@ -39,19 +55,26 @@ type ReservationLoadResult =
 @Component({
   selector: 'app-it-works',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideDynamicIcon, RouterLink, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, LucideDynamicIcon, RouterLink, DogCardComponent],
   templateUrl: './it-works.component.html',
   styleUrls: ['./it-works.component.scss']
 })
 export class ItWorksComponent implements OnInit, OnDestroy {
   private readonly pageSize: number = 50;
   private readonly loadRequests: Subject<{ date: string; page: number }> = new Subject();
+  private readonly searchRequests: Subject<string> = new Subject();
   private readonly subscriptions: Subscription = new Subscription();
 
   readonly refreshIcon = LucideRefreshCw.icon;
   readonly newReservationIcon = LucideCalendarPlus.icon;
+  readonly groupIcon = LucideLayoutGrid.icon;
+  readonly caregiverIcon = LucideUserRound.icon;
+  readonly searchIcon = LucideSearch.icon;
+  readonly clearSearchIcon = LucideX.icon;
 
   selectedDate: string = '';
+  searchTerm: string = '';
+  appliedSearchTerm: string = '';
   reservations: ReceptionReservation[] = [];
   currentPage: number = 0;
   totalPages: number = 0;
@@ -68,6 +91,15 @@ export class ItWorksComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.searchTerm = this.navigationState.getReservationSearchTerm();
+    this.appliedSearchTerm = this.normalizeSearchTerm(this.searchTerm);
+    this.subscriptions.add(this.searchRequests.pipe(
+      debounceTime(200),
+      distinctUntilChanged()
+    ).subscribe((searchTerm: string) => {
+      this.appliedSearchTerm = this.normalizeSearchTerm(searchTerm);
+    }));
+
     this.subscriptions.add(this.loadRequests.pipe(
       tap(() => {
         this.isLoading = true;
@@ -130,6 +162,45 @@ export class ItWorksComponent implements OnInit, OnDestroy {
     }
   }
 
+  get filteredReservations(): ReceptionReservation[] {
+    if (!this.appliedSearchTerm) {
+      return this.reservations;
+    }
+    return this.reservations.filter((reservation: ReceptionReservation) =>
+      [
+        reservation.dogName,
+        reservation.tutorName,
+        reservation.groupName,
+        reservation.caregiverName
+      ].some((value: string | null) =>
+        value !== null && this.normalizeSearchTerm(value).includes(this.appliedSearchTerm)
+      )
+    );
+  }
+
+  get hasActiveSearch(): boolean {
+    return this.appliedSearchTerm.length > 0;
+  }
+
+  onSearchChanged(searchTerm: string): void {
+    this.searchTerm = searchTerm;
+    this.navigationState.setReservationSearchTerm(searchTerm);
+    this.searchRequests.next(searchTerm);
+  }
+
+  clearSearch(): void {
+    this.onSearchChanged('');
+  }
+
+  onSearchEscape(event: Event): void {
+    event.preventDefault();
+    this.clearSearch();
+  }
+
+  missingAssignmentClass(reservation: ReceptionReservation): string {
+    return reservation.presenceStatus === 'EN_EL_CENTRO' ? 'missing-in-center' : 'missing-muted';
+  }
+
   statusLabel(status: ReceptionReservation['status']): string {
     return getReservationStatusLabel(status);
   }
@@ -168,13 +239,7 @@ export class ItWorksComponent implements OnInit, OnDestroy {
     if (!this.isValidDate(date)) {
       return date;
     }
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
+    return formatSpanishLongDate(date);
   }
 
   logout(): void {
@@ -231,6 +296,13 @@ export class ItWorksComponent implements OnInit, OnDestroy {
         return leftPriority - rightPriority || left.index - right.index;
       })
       .map(({ reservation }) => reservation);
+  }
+
+  private normalizeSearchTerm(value: string): string {
+    return value.normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase('es-ES')
+      .trim();
   }
 
   private isValidDate(value: string): boolean {

@@ -31,26 +31,41 @@
         <a class="app-primary-action" routerLink="/servicios-peluqueria">Ver servicios disponibles</a>
       </section>
     } @else {
-      <section class="request-list" aria-label="Mis solicitudes de peluquería">
+      <ul class="dog-card-list" aria-label="Mis solicitudes de peluquería">
         @for (request of requests; track request.id) {
-          <article class="request-card">
-            <header class="request-heading">
-              <div>
-                <h2>{{ request.dogName }}</h2>
-                <p>{{ formatDateTime(request.createdAt) }}</p>
-              </div>
-              <span class="status-badge" [class]="`status-${request.status.toLowerCase()}`">
-                {{ statusLabel(request.status) }}
+          <li>
+            <app-dog-card [dogName]="request.dogName">
+              <span dog-card-subtitle [title]="formatDateTime(request.createdAt)">
+                {{ formatDateTime(request.createdAt) }}
               </span>
-            </header>
-            <p><strong>Servicio:</strong> {{ request.serviceNames.join(', ') }}</p>
-            @if (request.appointmentCreated) {
-              <p class="appointment-indicator">Cita creada</p>
-            }
-            <a class="app-detail-link" [routerLink]="['/mis-solicitudes', request.id]">Ver detalle</a>
-          </article>
+              <div dog-card-badges>
+                <span class="dog-card-badge">
+                  <svg [lucideIcon]="originIndicator.icon" aria-hidden="true"></svg>{{ originIndicator.label }}
+                </span>
+                @let state = statusIndicator(request.status);
+                <span [class]="'dog-card-status ' + state.cssClass">
+                  <svg [lucideIcon]="state.icon" aria-hidden="true"></svg>{{ statusLabel(request.status) }}
+                </span>
+              </div>
+              <div dog-card-metadata>
+                <span class="dog-card-meta-item" [title]="request.serviceNames.join(', ')">
+                  <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
+                  <span>{{ request.serviceNames.join(', ') }}</span>
+                </span>
+                @if (request.appointmentCreated) {
+                  <span class="dog-card-meta-item appointment-indicator">
+                    <svg [lucideIcon]="appointmentCreatedIcon" aria-hidden="true"></svg>
+                    <span>Cita creada</span>
+                  </span>
+                }
+              </div>
+              <div dog-card-actions>
+                <a class="card-action" [routerLink]="['/mis-solicitudes', request.id]">Ver detalle</a>
+              </div>
+            </app-dog-card>
+          </li>
         }
-      </section>
+      </ul>
     }
   </section>
 </main>

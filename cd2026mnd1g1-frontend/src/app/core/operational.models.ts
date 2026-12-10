@@ -115,6 +115,9 @@ export interface ReceptionReservation {
   dogName: string;
   tutorName: string | null;
   presenceStatus: ReceptionPresenceStatus;
+  groupName: string | null;
+  groupRoom: string | null;
+  caregiverName: string | null;
 }
 
 export interface ReceptionReservationPage {
@@ -411,6 +414,9 @@ export interface ReceptionReservationDetail {
   date: string;
   modality: ReservationModality;
   status: 'PENDIENTE' | 'CONFIRMADA' | 'EN_CURSO' | 'COMPLETADA' | 'CANCELADA';
+  groupName: string | null;
+  groupRoom: string | null;
+  caregiverName: string | null;
   dog: ReceptionDog;
   tutor: ReceptionTutor | null;
   presence: ReceptionPresence;

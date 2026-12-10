@@ -43,20 +43,40 @@
         @if (confirmedServices.length === 0) {
           <p class="empty-message">No tienes servicios confirmados próximos.</p>
         } @else {
-          <div class="service-list">
+          <ul class="dog-card-list service-list">
             @for (service of confirmedServices; track service.id) {
-              <article class="service-card">
-                <h3>{{ service.dogName }}</h3>
-                <p><strong>Fecha y hora:</strong> {{ serviceDateTime(service) | date:'dd/MM/yyyy HH:mm' }}</p>
-                <p><strong>Servicio:</strong> {{ service.serviceNames.join(', ') }}</p>
-                <p><strong>Modalidad:</strong> {{ locationLabel(service.location) }}</p>
-                <p><strong>Estado:</strong> {{ statusLabel(service.status) }}</p>
-                <a class="app-detail-link" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
-                  Ver detalle
-                </a>
-              </article>
+              <li>
+                <app-dog-card [dogName]="service.dogName">
+                  <span dog-card-subtitle [title]="service.serviceNames.join(', ')">{{ service.serviceNames.join(', ') }}</span>
+                  <div dog-card-badges>
+                    <span class="dog-card-badge">
+                      <svg [lucideIcon]="originIndicator.icon" aria-hidden="true"></svg>{{ originIndicator.label }}
+                    </span>
+                    @let location = locationIndicator(service.location);
+                    <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned">
+                      @if (location.icon) {<svg [lucideIcon]="location.icon" aria-hidden="true"></svg>}
+                      {{ service.location === null ? 'No indicada' : location.label }}
+                    </span>
+                    @let state = statusIndicator(service.status);
+                    <span [class]="'dog-card-status ' + state.cssClass">
+                      <svg [lucideIcon]="state.icon" aria-hidden="true"></svg>{{ statusLabel(service.status) }}
+                    </span>
+                  </div>
+                  <div dog-card-metadata>
+                    <span class="dog-card-meta-item" [title]="formatServiceDateTime(service)">
+                      <svg [lucideIcon]="calendarIcon" aria-hidden="true"></svg>
+                      <span>{{ formatServiceDateTime(service) }}</span>
+                    </span>
+                  </div>
+                  <div dog-card-actions>
+                    <a class="card-action" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
+                      Ver detalle
+                    </a>
+                  </div>
+                </app-dog-card>
+              </li>
             }
-          </div>
+          </ul>
         }
       </section>
 
@@ -65,21 +85,40 @@
         @if (completedServices.length === 0) {
           <p class="empty-message">No tienes servicios finalizados.</p>
         } @else {
-          <div class="service-list">
+          <ul class="dog-card-list service-list">
             @for (service of completedServices; track service.id) {
-              <article class="service-card">
-                <h3>{{ service.dogName }}</h3>
-                <p><strong>Fecha de realización:</strong>
-                  {{ serviceDateTime(service) | date:'dd/MM/yyyy HH:mm' }}</p>
-                <p><strong>Servicio:</strong> {{ service.serviceNames.join(', ') }}</p>
-                <p><strong>Modalidad:</strong> {{ locationLabel(service.location) }}</p>
-                <p><strong>Estado:</strong> {{ statusLabel(service.status) }}</p>
-                <a class="app-detail-link" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
-                  Ver detalle
-                </a>
-              </article>
+              <li>
+                <app-dog-card [dogName]="service.dogName">
+                  <span dog-card-subtitle [title]="service.serviceNames.join(', ')">{{ service.serviceNames.join(', ') }}</span>
+                  <div dog-card-badges>
+                    <span class="dog-card-badge">
+                      <svg [lucideIcon]="originIndicator.icon" aria-hidden="true"></svg>{{ originIndicator.label }}
+                    </span>
+                    @let location = locationIndicator(service.location);
+                    <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned">
+                      @if (location.icon) {<svg [lucideIcon]="location.icon" aria-hidden="true"></svg>}
+                      {{ service.location === null ? 'No indicada' : location.label }}
+                    </span>
+                    @let state = statusIndicator(service.status);
+                    <span [class]="'dog-card-status ' + state.cssClass">
+                      <svg [lucideIcon]="state.icon" aria-hidden="true"></svg>{{ statusLabel(service.status) }}
+                    </span>
+                  </div>
+                  <div dog-card-metadata>
+                    <span class="dog-card-meta-item" [title]="formatServiceDateTime(service)">
+                      <svg [lucideIcon]="calendarIcon" aria-hidden="true"></svg>
+                      <span>{{ formatServiceDateTime(service) }}</span>
+                    </span>
+                  </div>
+                  <div dog-card-actions>
+                    <a class="card-action" [routerLink]="['/guarderia-cliente/servicios-seguimiento', service.id]">
+                      Ver detalle
+                    </a>
+                  </div>
+                </app-dog-card>
+              </li>
             }
-          </div>
+          </ul>
         }
       </section>
     }

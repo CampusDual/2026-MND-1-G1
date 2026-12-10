@@ -1,0 +1,14 @@
+:host{display:block;min-width:0}
+.dog-card{display:grid;min-width:0;grid-template-columns:104px minmax(0,1fr);overflow:hidden;border:1px solid #e4ecef;border-radius:12px;background:#fff}
+.dog-card.cancelled{border-color:#ead6d3;background:#fffafa}
+.dog-card-photo{width:104px;height:100%;min-height:100%;align-self:stretch;border-radius:0;background:#fff4e8;font-size:1.6rem}
+.dog-card-content{display:flex;min-width:0;flex-direction:column}
+.dog-card-main{display:flex;min-width:0;flex:1;align-items:center;justify-content:space-between;gap:.75rem;padding:1rem}
+.dog-card-identity{min-width:0;flex:1}
+.dog-card-identity h2{overflow:hidden;margin:0;color:#19384a;font-size:1rem;text-overflow:ellipsis;white-space:nowrap}
+.dog-card-identity p{overflow:hidden;margin:.25rem 0 0;color:#55646f;font-size:.8rem;text-overflow:ellipsis;white-space:nowrap}
+.dog-card-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}
+.dog-card-footer{display:flex;min-width:0;align-items:center;gap:.8rem;margin:0 1rem;padding:.7rem 0 .9rem;border-top:1px solid #edf1f3}
+.dog-card-metadata{display:flex;min-width:0;flex:1;align-items:center;gap:.8rem;overflow:hidden}
+.dog-card-actions{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:.5rem;margin-left:auto}
+@media(max-width:599px){.dog-card{grid-template-columns:64px minmax(0,1fr);grid-template-areas:"photo main" "footer footer"}.dog-card-photo{grid-area:photo;width:64px;height:64px;min-height:64px;align-self:start;margin:1rem 0 0 1rem;border-radius:10px}.dog-card-content{display:contents}.dog-card-main{grid-area:main;align-items:flex-start;padding:1rem}.dog-card-footer{grid-area:footer;align-items:flex-start;flex-wrap:wrap;margin:0 1rem}.dog-card-metadata{flex:1 0 100%;flex-wrap:wrap}.dog-card-actions{width:100%;flex-wrap:wrap}}

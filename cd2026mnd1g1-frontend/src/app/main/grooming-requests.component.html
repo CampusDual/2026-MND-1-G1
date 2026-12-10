@@ -67,43 +67,56 @@
       </section>
     } @else {
       <p class="results-count">{{ totalElements }} {{ totalElements === 1 ? 'cita' : 'citas' }}</p>
-      <section class="request-list" aria-label="Citas de peluquería">
+      <ul class="dog-card-list" aria-label="Citas de peluquería">
         @for (appointment of appointments; track appointment.id) {
-          <article class="request-card">
-            <div class="request-heading">
-              <app-dog-avatar class="dog-avatar" [dogName]="appointment.dogName"
-                [photoUrl]="dogPhotoUrl(appointment.dogId)"></app-dog-avatar>
-              <div>
-                <h2>{{ appointment.dogName }}</h2>
-                <p>{{ appointment.customerName || (appointment.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>
+          <li>
+            <app-dog-card [dogName]="appointment.dogName" [photoUrl]="dogPhotoUrl(appointment.dogId)">
+              <span dog-card-subtitle [title]="appointment.customerName || (appointment.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado')">
+                {{ appointment.customerName || (appointment.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}
+              </span>
+              <div dog-card-badges>
+                @let origin = originIndicator(appointment.origin);
+                <span class="dog-card-badge dog-card-origin">
+                  <svg [lucideIcon]="origin.icon" aria-hidden="true"></svg>{{ origin.label }}
+                </span>
+                @let location = locationIndicator(appointment.location);
+                <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned">
+                  @if (location.icon) {
+                    <svg [lucideIcon]="location.icon" aria-hidden="true"></svg>
+                  }
+                  {{ location.label }}
+                </span>
+                @let state = statusIndicator(appointment.status);
+                <span [class]="'dog-card-status ' + state.cssClass">
+                  <svg [lucideIcon]="state.icon" aria-hidden="true"></svg>{{ state.label }}
+                </span>
               </div>
-              <span class="origin-badge" [class.b2b]="appointment.origin === 'B2B'">{{ originLabel(appointment.origin) }}</span>
-            </div>
-            <dl>
-              <div>
-                <dt>Servicios</dt>
-                <dd>{{ appointment.serviceNames.length ? appointment.serviceNames.join(', ') : 'Servicio no indicado' }}</dd>
+              <div dog-card-metadata>
+                <span class="dog-card-meta-item"
+                  [title]="appointment.serviceNames.length ? appointment.serviceNames.join(', ') : 'Servicio no indicado'">
+                  <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
+                  <span>{{ appointment.serviceNames.length ? appointment.serviceNames.join(', ') : 'Servicio no indicado' }}</span>
+                </span>
+                <span class="dog-card-meta-item" [title]="appointmentDateRange(appointment)">
+                  <svg [lucideIcon]="calendarIcon" aria-hidden="true"></svg>
+                  <span>{{ appointmentDateRange(appointment) }}</span>
+                </span>
+                <span class="dog-card-meta-item groomer-meta"
+                  [class.groomer-unassigned]="!appointment.groomerName"
+                  [title]="appointment.groomerName || 'Sin peluquero asignado'">
+                  @if (appointment.groomerName) {
+                    <span class="groomer-avatar" aria-hidden="true">{{ groomerInitials(appointment.groomerName) }}</span>
+                  }
+                  <span>{{ appointment.groomerName || 'Sin peluquero asignado' }}</span>
+                </span>
               </div>
-              <div>
-                <dt>Fecha y hora</dt>
-                <dd>{{ formatDate(appointment.date, appointment.time) }}</dd>
+              <div dog-card-actions>
+                <a class="card-action" [routerLink]="['/citas-peluqueria', appointment.id]">Ver detalle</a>
               </div>
-              <div>
-                <dt>Estado</dt>
-                <dd><span class="status-badge">{{ statusLabel(appointment.status) }}</span></dd>
-              </div>
-              @if (appointment.groomerName) {
-                <div><dt>Peluquero</dt><dd>{{ appointment.groomerName }}</dd></div>
-              }
-              <div><dt>Duración</dt><dd>{{ appointment.durationMinutes }} min</dd></div>
-              <div><dt>Lugar</dt><dd>{{ locationLabel(appointment.location) }}</dd></div>
-            </dl>
-            <a class="app-detail-link" [routerLink]="['/citas-peluqueria', appointment.id]">
-              Ver detalle <span aria-hidden="true">→</span>
-            </a>
-          </article>
+            </app-dog-card>
+          </li>
         }
-      </section>
+      </ul>
 
       @if (totalPages > 1) {
         <nav class="pagination" aria-label="Páginas de citas">

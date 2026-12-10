@@ -71,6 +71,9 @@ function reservationForToday(): ReceptionReservationDetail {
     date: todayInMadrid(),
     modality: 'DIA_COMPLETO',
     status: 'CONFIRMADA',
+    groupName: null,
+    groupRoom: null,
+    caregiverName: null,
     dog: {
       id: 4,
       name: 'Luna',

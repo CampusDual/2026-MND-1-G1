@@ -2,9 +2,15 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideCalendar, LucideDynamicIcon, LucideScissors } from '@lucide/angular';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { formatSpanishShortDate } from '../core/date-format.util';
+import { DogCardComponent } from '../shared/dog-card.component';
+import { DogCardLocationIndicator, getDogCardLocationIndicator } from '../shared/dog-card-location.config';
+import { getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import { GroomingAppointmentStatusIndicator, getGroomingAppointmentStatusIndicator } from './grooming-appointment-presentation.config';
 import { ClientGroomingTrackedService, GroomingAppointmentLocation } from '../core/operational.models';
 
 /**
@@ -13,11 +19,14 @@ import { ClientGroomingTrackedService, GroomingAppointmentLocation } from '../co
 @Component({
   selector: 'app-client-grooming-service-tracking',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent],
   templateUrl: './client-grooming-service-tracking.component.html',
   styleUrl: './client-grooming-service-tracking.component.scss'
 })
 export class ClientGroomingServiceTrackingComponent implements OnDestroy {
+  readonly calendarIcon = LucideCalendar.icon;
+  readonly scissorsIcon = LucideScissors.icon;
+  readonly originIndicator = getDogCardOriginIndicator('B2B');
   private readonly routeSubscription: Subscription;
   private requestSubscription: Subscription = new Subscription();
   isDetailRoute: boolean = false;
@@ -81,6 +90,21 @@ export class ClientGroomingServiceTrackingComponent implements OnDestroy {
 
   statusLabel(status: ClientGroomingTrackedService['status']): string {
     return status === 'CONFIRMADA' ? 'Confirmado' : 'Finalizado';
+  }
+
+  statusIndicator(status: ClientGroomingTrackedService['status']): GroomingAppointmentStatusIndicator {
+    return getGroomingAppointmentStatusIndicator(status);
+  }
+
+  locationIndicator(location: GroomingAppointmentLocation | null): DogCardLocationIndicator {
+    return getDogCardLocationIndicator(location);
+  }
+
+  formatServiceDateTime(service: ClientGroomingTrackedService): string {
+    const value: string = this.serviceDateTime(service);
+    const date: string = value.slice(0, 10);
+    const time: string = value.includes('T') ? value.split('T')[1].slice(0, 5) : '';
+    return `${formatSpanishShortDate(date)}${time ? ` · ${time}` : ''}`;
   }
 
   private loadCurrentView(): void {

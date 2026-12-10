@@ -1,0 +1,25 @@
+<article class="dog-card" [class.cancelled]="cancelled">
+  <app-dog-avatar class="dog-card-photo" [dogName]="dogName" [photoUrl]="photoUrl"
+    [fallbackText]="fallbackText" [fallbackBackground]="fallbackBackground"
+    [fallbackColor]="fallbackColor" [fallbackFontSize]="fallbackFontSize"
+    (photoError)="photoError.emit()"></app-dog-avatar>
+  <div class="dog-card-content">
+    <header class="dog-card-main">
+      <div class="dog-card-identity">
+        <h2>{{ dogName }}</h2>
+        <p><ng-content select="[dog-card-subtitle]"></ng-content></p>
+      </div>
+      <div class="dog-card-badges">
+        <ng-content select="[dog-card-badges]"></ng-content>
+      </div>
+    </header>
+    <footer class="dog-card-footer">
+      <div class="dog-card-metadata">
+        <ng-content select="[dog-card-metadata]"></ng-content>
+      </div>
+      <div class="dog-card-actions">
+        <ng-content select="[dog-card-actions]"></ng-content>
+      </div>
+    </footer>
+  </div>
+</article>

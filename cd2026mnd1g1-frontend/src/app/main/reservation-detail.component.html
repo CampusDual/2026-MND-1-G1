@@ -127,6 +127,28 @@
             <div><dt>Referencia</dt><dd class="reference">#{{ item.id }}</dd></div>
             <div><dt>Fecha</dt><dd>{{ formatDate(item.date) }}</dd></div>
             <div><dt>Modalidad</dt><dd>{{ modalityIndicator(item.modality).label }}</dd></div>
+            <div>
+              <dt>Grupo</dt>
+              <dd>
+                @if (item.groupName) {
+                  {{ item.groupName }}@if (item.groupRoom) { · {{ item.groupRoom }} }
+                } @else {
+                  <span class="assignment-missing"
+                    [class.assignment-missing-in-center]="item.presence.status === 'EN_EL_CENTRO'">Sin grupo asignado</span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Cuidador</dt>
+              <dd>
+                @if (item.caregiverName) {
+                  {{ item.caregiverName }}
+                } @else {
+                  <span class="assignment-missing"
+                    [class.assignment-missing-in-center]="item.presence.status === 'EN_EL_CENTRO'">Sin cuidador asignado</span>
+                }
+              </dd>
+            </div>
           </dl>
         </section>
 

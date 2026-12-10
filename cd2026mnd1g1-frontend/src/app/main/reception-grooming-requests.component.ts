@@ -4,17 +4,14 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
-  LucideBuilding,
   LucideCalendar,
-  LucideCircleCheck,
-  LucideCircleX,
-  LucideClock,
   LucideDynamicIcon,
   LucideIconData,
   LucideScissors
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { formatSpanishShortDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   GroomingRequest,
@@ -22,7 +19,12 @@ import {
   GroomingRequestPage,
   GroomingRequestStatus
 } from '../core/operational.models';
-import { DogAvatarComponent } from '../shared/dog-avatar.component';
+import { DogCardComponent } from '../shared/dog-card.component';
+import { DogCardOriginIndicator, getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import {
+  GroomingRequestStatusIndicator,
+  getGroomingRequestStatusIndicator
+} from './grooming-request-presentation.config';
 
 type RequestStatusTab = GroomingRequestStatus | '';
 
@@ -36,7 +38,7 @@ const REQUEST_STATUSES: ReadonlyArray<GroomingRequestStatus> = [
 @Component({
   selector: 'app-reception-grooming-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent],
   templateUrl: './reception-grooming-requests.component.html',
   styleUrl: './reception-grooming-requests.component.scss'
 })
@@ -47,10 +49,6 @@ export class ReceptionGroomingRequestsComponent implements OnInit, OnDestroy {
 
   readonly statuses: GroomingRequestStatus[] = [...REQUEST_STATUSES];
   readonly allTabs: RequestStatusTab[] = [...REQUEST_STATUSES, ''];
-  readonly clockIcon: LucideIconData = LucideClock.icon;
-  readonly confirmedIcon: LucideIconData = LucideCircleCheck.icon;
-  readonly rejectedIcon: LucideIconData = LucideCircleX.icon;
-  readonly buildingIcon: LucideIconData = LucideBuilding.icon;
   readonly calendarIcon: LucideIconData = LucideCalendar.icon;
   readonly scissorsIcon: LucideIconData = LucideScissors.icon;
 
@@ -207,36 +205,16 @@ export class ReceptionGroomingRequestsComponent implements OnInit, OnDestroy {
     return labels[status];
   }
 
-  statusIcon(status: GroomingRequestStatus): LucideIconData {
-    if (status === 'SOLICITADA') {
-      return this.clockIcon;
-    }
-    return status === 'CONFIRMADA' || status === 'COMPLETADA'
-      ? this.confirmedIcon
-      : this.rejectedIcon;
+  statusIndicator(status: GroomingRequestStatus): GroomingRequestStatusIndicator {
+    return getGroomingRequestStatusIndicator(status);
   }
 
-  statusClass(status: GroomingRequestStatus): string {
-    if (status === 'SOLICITADA') {
-      return 'pending';
-    }
-    if (status === 'CONFIRMADA' || status === 'COMPLETADA') {
-      return 'confirmed';
-    }
-    return 'rejected';
-  }
-
-  originLabel(origin: GroomingRequestOrigin): string {
-    return origin === 'B2B' ? 'Guardería cliente · B2B' : 'Guardería interna';
+  originIndicator(origin: GroomingRequestOrigin): DogCardOriginIndicator {
+    return getDogCardOriginIndicator(origin);
   }
 
   formatDate(date: string, time: string | null): string {
-    const formattedDate: string = new Intl.DateTimeFormat('es-ES', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
+    const formattedDate: string = formatSpanishShortDate(date);
     return time ? `${formattedDate} · ${time.slice(0, 5)}` : formattedDate;
   }
 

@@ -3,11 +3,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { LucideCalendar, LucideDynamicIcon, LucideIconData, LucideScissors } from '@lucide/angular';
 import { Observable, Subject, Subscription, catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { formatSpanishShortDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
-import { DogAvatarComponent } from '../shared/dog-avatar.component';
+import { DogCardComponent } from '../shared/dog-card.component';
+import { DogCardLocationIndicator, getDogCardLocationIndicator } from '../shared/dog-card-location.config';
+import { DogCardOriginIndicator, getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import {
+  GroomingAppointmentStatusIndicator,
+  getGroomingAppointmentStatusIndicator
+} from './grooming-appointment-presentation.config';
 import {
   GroomingAppointment,
   GroomingAppointmentStatus,
@@ -25,7 +33,7 @@ type AppointmentLoadResult =
 @Component({
   selector: 'app-grooming-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent],
   templateUrl: './grooming-requests.component.html',
   styleUrl: './grooming-requests.component.scss'
 })
@@ -33,6 +41,8 @@ export class GroomingRequestsComponent implements OnInit, OnDestroy {
   private readonly pageSize: number = 25;
   private readonly loadAppointmentsSubject: Subject<void> = new Subject();
   private readonly subscriptions: Subscription = new Subscription();
+  readonly calendarIcon: LucideIconData = LucideCalendar.icon;
+  readonly scissorsIcon: LucideIconData = LucideScissors.icon;
 
   readonly statuses: GroomingAppointmentStatus[] = [
     'PENDIENTE_ASIGNACION', 'SOLICITADA', 'CONFIRMADA', 'COMPLETADA', 'CANCELADA'
@@ -112,35 +122,37 @@ export class GroomingRequestsComponent implements OnInit, OnDestroy {
   }
 
   statusLabel(status: GroomingAppointmentStatus): string {
-    const labels: Record<GroomingAppointmentStatus, string> = {
-      PENDIENTE_ASIGNACION: 'Pendiente de asignación',
-      SOLICITADA: 'Solicitada',
-      CONFIRMADA: 'Confirmada · asignada',
-      COMPLETADA: 'Completada',
-      CANCELADA: 'Cancelada'
-    };
-    return labels[status];
+    return getGroomingAppointmentStatusIndicator(status).label;
   }
 
-  originLabel(origin: GroomingRequestOrigin): string {
-    return origin === 'B2B' ? 'B2B · Guardería cliente' : 'Interna';
+  statusIndicator(status: GroomingAppointmentStatus): GroomingAppointmentStatusIndicator {
+    return getGroomingAppointmentStatusIndicator(status);
   }
 
-  formatDate(date: string, time: string): string {
-    const formattedDate: string = new Intl.DateTimeFormat('es-ES', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
-    return `${formattedDate} · ${time.slice(0, 5)}`;
+  originIndicator(origin: GroomingRequestOrigin): DogCardOriginIndicator {
+    return getDogCardOriginIndicator(origin);
   }
 
-  locationLabel(location: GroomingAppointment['location']): string {
-    if (location === null) {
-      return 'Sin asignar';
+  locationIndicator(location: GroomingAppointment['location']): DogCardLocationIndicator {
+    return getDogCardLocationIndicator(location);
+  }
+
+  appointmentDateRange(appointment: GroomingAppointment): string {
+    return `${formatSpanishShortDate(appointment.date)} · ${appointment.time.slice(0, 5)}–${this.endTime(appointment)}`;
+  }
+
+  endTime(appointment: GroomingAppointment): string {
+    const [hours, minutes] = appointment.time.split(':').map(Number);
+    if (!Number.isInteger(hours) || !Number.isInteger(minutes)
+        || !Number.isSafeInteger(appointment.durationMinutes) || appointment.durationMinutes <= 0) {
+      return appointment.time.slice(0, 5);
     }
-    return location === 'DESPLAZADO' ? 'Servicio desplazado' : 'En las instalaciones';
+    const totalMinutes: number = hours * 60 + minutes + appointment.durationMinutes;
+    return `${String(Math.floor(totalMinutes / 60) % 24).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`;
+  }
+
+  groomerInitials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map((part: string) => part.charAt(0)).join('').toLocaleUpperCase('es-ES');
   }
 
   dogPhotoUrl(dogId: number): string {

@@ -78,58 +78,45 @@
         </section>
       } @else {
         <p class="results-count">{{ totalElements }} {{ totalElements === 1 ? 'solicitud' : 'solicitudes' }}</p>
-        <section class="request-list" aria-label="Solicitudes de peluquería">
+        <ul class="dog-card-list" aria-label="Solicitudes de peluquería">
           @for (request of requests; track request.id) {
-            <article class="request-card">
-              <header class="request-heading">
-                <div class="request-identity">
-                  <app-dog-avatar class="dog-avatar" [dogName]="request.dogName"
-                    [photoUrl]="dogPhotoUrl(request.dogId)"></app-dog-avatar>
-                  <div class="dog-information">
-                    <h2>{{ request.dogName }}</h2>
-                    <p [title]="request.customerName || (request.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado')">
-                      {{ request.customerName || (request.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}
-                    </p>
-                  </div>
-                </div>
-                <div class="request-badges">
-                  <span class="status-badge" [ngClass]="'status-' + statusClass(request.status)">
-                    <svg [lucideIcon]="statusIcon(request.status)" aria-hidden="true"></svg>
-                    {{ statusLabel(request.status) }}
+            <li>
+              <app-dog-card [dogName]="request.dogName" [photoUrl]="dogPhotoUrl(request.dogId)">
+                <span dog-card-subtitle [title]="request.customerName || (request.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado')">
+                  {{ request.customerName || (request.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}
+                </span>
+                <div dog-card-badges>
+                  @let origin = originIndicator(request.origin);
+                  <span class="dog-card-badge dog-card-origin">
+                    <svg [lucideIcon]="origin.icon" aria-hidden="true"></svg>{{ origin.label }}
+                  </span>
+                  @let state = statusIndicator(request.status);
+                  <span [class]="'dog-card-status ' + state.cssClass">
+                    <svg [lucideIcon]="state.icon" aria-hidden="true"></svg>{{ statusLabel(request.status) }}
                   </span>
                   @if (isDateExpired(request)) {
                     <span class="expired-badge">Fecha vencida</span>
                   }
                 </div>
-              </header>
-
-              <span class="origin-badge">
-                <svg [lucideIcon]="buildingIcon" aria-hidden="true"></svg>
-                {{ originLabel(request.origin) }}
-              </span>
-
-              <div class="request-meta">
-                <p>
-                  <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
-                  <span>{{ request.serviceNames.join(', ') }}</span>
-                </p>
-                <p
-                  [attr.aria-label]="'Fecha propuesta: ' + formatDate(request.requestedDate, request.requestedTime)"
-                  [title]="'Fecha propuesta: ' + formatDate(request.requestedDate, request.requestedTime)">
-                  <svg [lucideIcon]="calendarIcon" aria-hidden="true"></svg>
-                  <span>{{ formatDate(request.requestedDate, request.requestedTime) }}</span>
-                </p>
-              </div>
-
-              <footer class="request-footer">
-                <a class="app-detail-link" [routerLink]="['/solicitudes-peluqueria', request.id]">
-                  {{ request.status === 'SOLICITADA' ? 'Revisar' : 'Ver detalle' }}
-                  <span aria-hidden="true">→</span>
-                </a>
-              </footer>
-            </article>
+                <div dog-card-metadata>
+                  <span class="dog-card-meta-item" [title]="request.serviceNames.join(', ')">
+                    <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
+                    <span>{{ request.serviceNames.join(', ') }}</span>
+                  </span>
+                  <span class="dog-card-meta-item" [title]="formatDate(request.requestedDate, request.requestedTime)">
+                    <svg [lucideIcon]="calendarIcon" aria-hidden="true"></svg>
+                    <span>{{ formatDate(request.requestedDate, request.requestedTime) }}</span>
+                  </span>
+                </div>
+                <div dog-card-actions>
+                  <a class="card-action" [routerLink]="['/solicitudes-peluqueria', request.id]">
+                    {{ request.status === 'SOLICITADA' ? 'Revisar' : 'Ver detalle' }}
+                  </a>
+                </div>
+              </app-dog-card>
+            </li>
           }
-        </section>
+        </ul>
 
         @if (totalPages > 1) {
           <nav class="pagination" aria-label="Páginas de solicitudes">

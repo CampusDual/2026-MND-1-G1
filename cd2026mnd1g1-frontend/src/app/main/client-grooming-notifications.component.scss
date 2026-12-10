@@ -62,50 +62,9 @@
   color: var(--page-secondary-text);
 }
 
-.notice-list {
-  display: grid;
-  gap: 0.8rem;
-}
-
-.notice-card {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.55rem 1rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.notice-card.unread {
-  border-left: 0.35rem solid #176a61;
-  background: #f8fcfb;
-}
-
-.notice-card.read {
-  color: #657187;
-}
-
-.notice-type {
-  font-weight: 750;
-}
-
-.confirmation .notice-type {
-  color: #176a61;
-}
-
-.rejection .notice-type {
-  color: #a63b34;
-}
-
-.notice-card time,
-.read-state,
 .notice-date {
   color: var(--page-secondary-text);
   font-size: 0.9rem;
-}
-
-.notice-card strong,
-.notice-card > span:not(.notice-type):not(.read-state) {
-  grid-column: 1 / -1;
 }
 
 .notice-detail {

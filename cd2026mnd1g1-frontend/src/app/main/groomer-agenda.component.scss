@@ -7,8 +7,7 @@
 
 .filters,
 .state-card,
-.selection-panel,
-.appointment-card {
+.selection-panel {
   padding: 1rem 1.2rem;
   border: 1px solid var(--page-border);
   border-radius: var(--page-card-radius);
@@ -132,67 +131,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.appointment-card {
-  min-width: 0;
-  padding: 1rem 1.1rem;
-}
-
-.appointment-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.appointment-dog {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: .8rem;
-}
-
-.dog-photo {
-  width: 3.5rem;
-  height: 3.5rem;
-  flex: none;
-  border: 1px solid var(--page-border);
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.appointment-heading h3 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.origin-badge,
-.status-badge {
-  display: inline-block;
-  padding: .28rem .55rem;
-  border-radius: 999px;
-  color: #246858;
-  background: #e6f5f0;
-  font-size: .73rem;
-  font-weight: 700;
-}
-
-.origin-badge.b2b {
-  color: #76551f;
-  background: #fff3d9;
-}
-
-.appointment-card dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: .8rem;
-  margin: .8rem 0;
-}
-
-.appointment-card dd {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
 .available-slot {
   display: flex;
   min-height: 3.8rem;
@@ -264,14 +202,6 @@
   .timeline-row {
     grid-template-columns: 3.1rem minmax(0, 1fr);
     gap: .55rem;
-  }
-
-  .appointment-heading {
-    flex-direction: column;
-  }
-
-  .appointment-dog {
-    width: 100%;
   }
 
   .available-slot {

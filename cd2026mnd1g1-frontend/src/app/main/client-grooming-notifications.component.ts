@@ -2,9 +2,13 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideCalendar, LucideDynamicIcon, LucideIconData, LucideScissors } from '@lucide/angular';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { formatSpanishShortDate } from '../core/date-format.util';
+import { DogCardComponent } from '../shared/dog-card.component';
+import { getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
 import { NotificationRefreshService } from '../shared/notification-refresh.service';
 import {
   ClientGroomingNotification,
@@ -12,6 +16,7 @@ import {
   ClientGroomingNotificationType,
   GroomingAppointmentStatus
 } from '../core/operational.models';
+import { GroomingRequestStatusIndicator, getGroomingRequestStatusIndicator } from './grooming-request-presentation.config';
 
 /**
  * Permite consultar avisos B2B y abrir el detalle de la solicitud relacionada.
@@ -19,11 +24,14 @@ import {
 @Component({
   selector: 'app-client-grooming-notifications',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent],
   templateUrl: './client-grooming-notifications.component.html',
   styleUrl: './client-grooming-notifications.component.scss'
 })
 export class ClientGroomingNotificationsComponent implements OnDestroy {
+  readonly calendarIcon: LucideIconData = LucideCalendar.icon;
+  readonly scissorsIcon: LucideIconData = LucideScissors.icon;
+  readonly originIndicator = getDogCardOriginIndicator('B2B');
   private readonly routeSubscription: Subscription;
   private requestSubscription: Subscription = new Subscription();
   isDetailRoute: boolean = false;
@@ -70,6 +78,16 @@ export class ClientGroomingNotificationsComponent implements OnDestroy {
 
   notificationTypeLabel(type: ClientGroomingNotificationType): string {
     return type === 'CONFIRMACION' ? 'Confirmación' : 'Rechazo';
+  }
+
+  statusIndicator(type: ClientGroomingNotificationType): GroomingRequestStatusIndicator {
+    return getGroomingRequestStatusIndicator(type === 'CONFIRMACION' ? 'CONFIRMADA' : 'RECHAZADA');
+  }
+
+  occurredAtLabel(value: string): string {
+    const date: string = value.slice(0, 10);
+    const time: string = value.includes('T') ? value.split('T')[1].slice(0, 5) : '';
+    return `${formatSpanishShortDate(date)}${time ? ` · ${time}` : ''}`;
   }
 
   appointmentStatusLabel(status: GroomingAppointmentStatus): string {

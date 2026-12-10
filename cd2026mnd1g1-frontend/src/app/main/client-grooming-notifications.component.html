@@ -63,19 +63,38 @@
         <p>Cuando recepción tramite una solicitud, verás aquí su confirmación o rechazo.</p>
       </section>
     } @else if (!isDetailRoute) {
-      <section class="notice-list" aria-label="Avisos de peluquería">
+      <ul class="dog-card-list notice-list" aria-label="Avisos de peluquería">
         @for (item of notifications; track item.id) {
-          <a class="notice-card" [class.read]="item.read" [class.unread]="!item.read"
-            [class.confirmation]="item.type === 'CONFIRMACION'" [class.rejection]="item.type === 'RECHAZO'"
-            [routerLink]="['/guarderia-cliente/notificaciones', item.id]">
-            <span class="notice-type">{{ notificationTypeLabel(item.type) }}</span>
-            <time [attr.datetime]="item.occurredAt">{{ item.occurredAt | date:'dd/MM/yyyy HH:mm' }}</time>
-            <strong>{{ item.dogName }}</strong>
-            <span>{{ item.serviceNames.join(', ') }}</span>
-            <span class="read-state">{{ item.read ? 'Leído' : 'Sin leer' }}</span>
-          </a>
+          <li [class.notice-unread]="!item.read" [class.notice-read]="item.read">
+            <app-dog-card [dogName]="item.dogName">
+              <span dog-card-subtitle [title]="occurredAtLabel(item.occurredAt)">
+                {{ occurredAtLabel(item.occurredAt) }}
+              </span>
+              <div dog-card-badges>
+                <span class="dog-card-badge">
+                  <svg [lucideIcon]="originIndicator.icon" aria-hidden="true"></svg>{{ originIndicator.label }}
+                </span>
+                @let state = statusIndicator(item.type);
+                <span [class]="'dog-card-status ' + state.cssClass">
+                  <svg [lucideIcon]="state.icon" aria-hidden="true"></svg>{{ notificationTypeLabel(item.type) }}
+                </span>
+              </div>
+              <div dog-card-metadata>
+                <span class="dog-card-meta-item" [title]="item.serviceNames.join(', ')">
+                  <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
+                  <span>{{ item.serviceNames.join(', ') }}</span>
+                </span>
+                <span class="dog-card-meta-item">
+                  <span>{{ item.read ? 'Leído' : 'Sin leer' }}</span>
+                </span>
+              </div>
+              <div dog-card-actions>
+                <a class="card-action" [routerLink]="['/guarderia-cliente/notificaciones', item.id]">Ver aviso</a>
+              </div>
+            </app-dog-card>
+          </li>
         }
-      </section>
+      </ul>
     }
   </section>
 </main>

@@ -13,6 +13,9 @@ public record ReceptionReservationDto(
         Long dogId,
         String dogName,
         String tutorName,
-        String presenceStatus
+        String presenceStatus,
+        String groupName,
+        String groupRoom,
+        String caregiverName
 ) {
 }

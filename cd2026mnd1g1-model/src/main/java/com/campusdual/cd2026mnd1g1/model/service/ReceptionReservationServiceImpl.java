@@ -138,6 +138,9 @@ public class ReceptionReservationServiceImpl implements ReceptionReservationServ
                 reservation.getDate(),
                 reservation.getModality().name(),
                 reservation.getStatus().name(),
+                reservation.getGroup() == null ? null : reservation.getGroup().getName(),
+                reservation.getGroup() == null ? null : reservation.getGroup().getRoom(),
+                caregiverName(reservation),
                 new ReceptionDogDto(
                         dog.getId(),
                         dog.getName(),
@@ -235,8 +238,19 @@ public class ReceptionReservationServiceImpl implements ReceptionReservationServ
                 dog.getId(),
                 dog.getName(),
                 tutorName,
-                presence.status()
+                presence.status(),
+                reservation.getGroup() == null ? null : reservation.getGroup().getName(),
+                reservation.getGroup() == null ? null : reservation.getGroup().getRoom(),
+                caregiverName(reservation)
         );
+    }
+
+    private String caregiverName(ReservationEntity reservation) {
+        if (reservation.getGroup() == null || reservation.getGroup().getCaregiver() == null) {
+            return null;
+        }
+        UserEntity caregiver = reservation.getGroup().getCaregiver();
+        return fullName(caregiver.getFirstName(), caregiver.getLastName());
     }
 
     private Map<Long, PresenceState> findPresenceStates(Collection<Long> reservationIds) {

@@ -5,16 +5,8 @@
 .brand-divider{color:#9cabb4}.brand strong{color:#527080}
 .nav-link,.detail-link{color:#167d72;font-weight:700;text-decoration:none}
 .nav-link{font-size:.88rem}
-.state-card,.request-card{margin:.8rem 0;padding:1.1rem 1.2rem;border:1px solid var(--page-border);border-radius:var(--page-card-radius);background:var(--page-surface)}
+.state-card{margin:.8rem 0;padding:1.1rem 1.2rem;border:1px solid var(--page-border);border-radius:var(--page-card-radius);background:var(--page-surface)}
 .state-card.error{color:#9e3f36;background:#fff0ed}
 .empty-state h2{margin:.1rem 0 .5rem}.empty-state p{color:#55646F}
-.request-list{display:grid;gap:.8rem}
-.request-card{margin:0}
-.request-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.7rem}
-.request-heading h2{margin:0;font-size:1.15rem}.request-heading p,.request-card>p{margin:.45rem 0;color:#55646F}
-.status-badge{display:inline-block;padding:.3rem .6rem;border-radius:999px;color:#735d16;background:#fff3cb;font-size:.75rem;font-weight:700}
-.status-confirmada,.status-completada{color:#176847;background:#dff4e8}
-.status-rechazada,.status-cancelada{color:#963e35;background:#ffebe8}
 .appointment-indicator{color:#176847!important;font-weight:700}
-.request-card .app-detail-link{margin-top:.4rem}
-@media(max-width:620px){.topbar{flex-wrap:wrap;padding:1rem 4%}.brand{width:100%}.request-heading{align-items:flex-start}}
+@media(max-width:620px){.topbar{flex-wrap:wrap;padding:1rem 4%}.brand{width:100%}}

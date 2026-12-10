@@ -4987,7 +4987,7 @@ components:
           minimum: 0
     ReceptionReservationDto:
       type: object
-      required: [id, date, modality, status, dogId, dogName, presenceStatus]
+      required: [id, date, modality, status, dogId, dogName, presenceStatus, groupName, groupRoom, caregiverName]
       properties:
         id:
           type: integer
@@ -5015,9 +5015,21 @@ components:
         presenceStatus:
           type: string
           enum: [SIN_ENTRADA_REGISTRADA, EN_EL_CENTRO, SALIDA_REGISTRADA, REGISTRO_INCOHERENTE]
+        groupName:
+          type: string
+          nullable: true
+          maxLength: 120
+        groupRoom:
+          type: string
+          nullable: true
+          maxLength: 120
+        caregiverName:
+          type: string
+          nullable: true
+          maxLength: 241
     ReceptionReservationDetailDto:
       type: object
-      required: [id, date, modality, status, dog, presence]
+      required: [id, date, modality, status, groupName, groupRoom, caregiverName, dog, presence]
       properties:
         id:
           type: integer
@@ -5032,6 +5044,18 @@ components:
         status:
           type: string
           enum: [PENDIENTE, CONFIRMADA, EN_CURSO, COMPLETADA, CANCELADA]
+        groupName:
+          type: string
+          nullable: true
+          maxLength: 120
+        groupRoom:
+          type: string
+          nullable: true
+          maxLength: 120
+        caregiverName:
+          type: string
+          nullable: true
+          maxLength: 241
         dog:
           $ref: '#/components/schemas/ReceptionDogDto'
         tutor:

@@ -226,23 +226,39 @@
         </section>
       } @else {
         <p class="result-count">{{ totalElements }} {{ totalElements === 1 ? 'perro' : 'perros' }}</p>
-        <div class="dog-grid">
+        <ul class="dog-card-list">
           @for (dog of dogs; track dog.reservationId) {
-            <article class="dog-card">
-              <app-dog-avatar class="dog-photo dog-avatar" [dogName]="dog.name"
+            <li>
+              <app-dog-card [dogName]="dog.name"
                 [photoUrl]="dogPhotoSource(dog.id, dog.reservationId, dog.photoAvailable)"
                 [fallbackText]="dog.name.charAt(0)"
                 (photoError)="onDogPhotoError(dog.id, dog.reservationId)">
-              </app-dog-avatar>
-              <h2>{{ dog.name }}</h2>
-              <p>{{ dog.breed || 'Raza no indicada' }} · {{ sizeLabel(dog.size) }}</p>
-              <p>{{ dog.groupName || 'Grupo no indicado' }}</p>
-              <p>Entrada: {{ dog.arrivalAt || 'No disponible' }}</p>
-              <a class="app-detail-link" [routerLink]="['/mis-perros-hoy', dog.reservationId]"
-                 [queryParams]="{ page: page }">Ver ficha</a>
-            </article>
+                <span dog-card-subtitle [title]="(dog.breed || 'Raza no indicada') + ' · ' + sizeLabel(dog.size)">
+                  {{ dog.breed || 'Raza no indicada' }} · {{ sizeLabel(dog.size) }}
+                </span>
+                <div dog-card-badges>
+                  <span class="dog-card-status presence-in-center">
+                    <svg [lucideIcon]="stayIcon" aria-hidden="true"></svg>En el centro
+                  </span>
+                </div>
+                <div dog-card-metadata>
+                  <span class="dog-card-meta-item" [title]="dog.groupName || 'Grupo no indicado'">
+                    <svg [lucideIcon]="groupIcon" aria-hidden="true"></svg>
+                    <span>{{ dog.groupName || 'Grupo no indicado' }}</span>
+                  </span>
+                  <span class="dog-card-meta-item" [title]="dog.arrivalAt || 'Entrada: No disponible'">
+                    <svg [lucideIcon]="arrivalIcon" aria-hidden="true"></svg>
+                    <span>Entrada: {{ dog.arrivalAt || 'No disponible' }}</span>
+                  </span>
+                </div>
+                <div dog-card-actions>
+                  <a class="card-action" [routerLink]="['/mis-perros-hoy', dog.reservationId]"
+                     [queryParams]="{ page: page }">Ver ficha</a>
+                </div>
+              </app-dog-card>
+            </li>
           }
-        </div>
+        </ul>
         @if (totalPages > 1) {
           <nav class="pagination" aria-label="Páginas de perros">
             <button type="button" class="app-secondary-action" [disabled]="page === 0"

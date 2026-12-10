@@ -14,11 +14,6 @@
 .detail-card { margin-bottom:16px; padding:24px; }
 .detail-card dl div { display:grid; grid-template-columns:180px 1fr; gap:16px; padding:8px 0; border-bottom:1px solid #edf1ee; }
 .detail-card dt { font-weight:700; }
-.dog-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; }
-.dog-card { padding:18px; }
-.dog-avatar, .dog-card img, .dog-photo { width:96px; height:96px; border-radius:50%; object-fit:cover; }
-.dog-avatar { display:grid; place-items:center; background:#dfeae5; color:#205c4a; font-size:32px; font-weight:700; }
-.dog-card img { display:block; }
 .text-link { color:#205c4a; font-weight:700; text-decoration:none; }
 .pagination { display:flex; gap:16px; align-items:center; margin-top:20px; }
 .primary-button { border:1px solid #205c4a; background:#205c4a; color:#fff; border-radius:8px; padding:8px 12px; cursor:pointer; }

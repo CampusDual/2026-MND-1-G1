@@ -2,9 +2,14 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { LucideCalendar, LucideCircleCheck, LucideDynamicIcon, LucideIconData, LucideScissors } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { formatSpanishShortDate } from '../core/date-format.util';
+import { DogCardComponent } from '../shared/dog-card.component';
+import { getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
 import { ClientGroomingRequest, GroomingRequestStatus } from '../core/operational.models';
+import { GroomingRequestStatusIndicator, getGroomingRequestStatusIndicator } from './grooming-request-presentation.config';
 
 /**
  * Muestra las solicitudes de peluquería propias de una guardería cliente.
@@ -12,11 +17,15 @@ import { ClientGroomingRequest, GroomingRequestStatus } from '../core/operationa
 @Component({
   selector: 'app-client-grooming-requests',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent],
   templateUrl: './client-grooming-requests.component.html',
   styleUrl: './client-grooming-requests.component.scss'
 })
 export class ClientGroomingRequestsComponent implements OnInit {
+  readonly calendarIcon: LucideIconData = LucideCalendar.icon;
+  readonly scissorsIcon: LucideIconData = LucideScissors.icon;
+  readonly appointmentCreatedIcon: LucideIconData = LucideCircleCheck.icon;
+  readonly originIndicator = getDogCardOriginIndicator('B2B');
   requests: ClientGroomingRequest[] = [];
   isLoading: boolean = true;
   hasAccessError: boolean = false;
@@ -58,18 +67,17 @@ export class ClientGroomingRequestsComponent implements OnInit {
     return labels[status];
   }
 
+  statusIndicator(status: GroomingRequestStatus): GroomingRequestStatusIndicator {
+    return getGroomingRequestStatusIndicator(status);
+  }
+
   formatDateTime(value: string): string {
     const [date, time] = value.split('T');
     return `${this.formatDate(date)}${time ? ` · ${time.slice(0, 5)}` : ''}`;
   }
 
   formatDate(value: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${value}T12:00:00Z`));
+    return formatSpanishShortDate(value);
   }
 
   retry(): void {
