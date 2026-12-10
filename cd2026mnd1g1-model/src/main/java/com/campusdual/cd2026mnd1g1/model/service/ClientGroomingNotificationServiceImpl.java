@@ -5,6 +5,8 @@ import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingNotificationCountDto;
 import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingNotificationDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingNotificationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingNotificationTypeDto;
+import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingServicePriceDto;
+import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentLocationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentStatusDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingRequestStatusDto;
 import com.campusdual.cd2026mnd1g1.api.service.ClientGroomingNotificationService;
@@ -24,7 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -55,8 +59,15 @@ public class ClientGroomingNotificationServiceImpl
     @Override
     public List<ClientGroomingNotificationDto> findMyNotifications(String username) {
         UserEntity client = this.accountResolver.findAuthenticatedClient(username);
-        return this.notificationRepository.findAllForClientCenter(client.getCenter().getId()).stream()
-                .map(this::toNotificationDto)
+        List<ClientGroomingNotificationEntity> notifications =
+                this.notificationRepository.findAllForClientCenter(client.getCenter().getId());
+        Map<Long, GroomingAppointmentLocationDto> locationsByRequest =
+                findNotificationLocations(notifications);
+        return notifications.stream()
+                .map(notification -> toNotificationDto(
+                        notification,
+                        locationsByRequest.get(notification.getRequest().getId())
+                ))
                 .toList();
     }
 
@@ -119,15 +130,55 @@ public class ClientGroomingNotificationServiceImpl
         this.notificationRepository.saveAndFlush(notification);
     }
 
-    private ClientGroomingNotificationDto toNotificationDto(ClientGroomingNotificationEntity notification) {
+    private Map<Long, GroomingAppointmentLocationDto> findNotificationLocations(
+            List<ClientGroomingNotificationEntity> notifications
+    ) {
+        Map<Long, GroomingRequestEntity> requestsById = new HashMap<>();
+        for (ClientGroomingNotificationEntity notification : notifications) {
+            GroomingRequestEntity request = notification.getRequest();
+            if (request != null && request.getId() != null) {
+                requestsById.put(request.getId(), request);
+            }
+        }
+        if (requestsById.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Long, GroomingAppointmentLocationDto> locationsByRequest = new HashMap<>();
+        for (GroomingAppointmentEntity appointment :
+                this.appointmentRepository.findLinkedClientAppointments(requestsById.keySet())) {
+            GroomingRequestEntity request = appointment.getRequest() == null
+                    ? null
+                    : requestsById.get(appointment.getRequest().getId());
+            if (request == null || !isAppointmentLinkedToRequest(appointment, request)
+                    || appointment.getLocation() == null) {
+                continue;
+            }
+            locationsByRequest.putIfAbsent(
+                    request.getId(),
+                    GroomingAppointmentLocationDto.valueOf(appointment.getLocation())
+            );
+        }
+        return locationsByRequest;
+    }
+
+    private ClientGroomingNotificationDto toNotificationDto(
+            ClientGroomingNotificationEntity notification,
+            GroomingAppointmentLocationDto location
+    ) {
         GroomingRequestEntity request = notification.getRequest();
+        Long dogId = request.getDog() == null ? null : request.getDog().getId();
+        String dogName = request.getDog() == null ? null : request.getDog().getName();
         return new ClientGroomingNotificationDto(
                 notification.getId(),
                 notification.getCreatedAt(),
                 toTypeDto(notification.getType()),
-                request.getDog().getName(),
+                dogId,
+                dogName,
                 serviceNames(request),
-                notification.getReadAt() != null
+                servicePrices(request),
+                notification.getReadAt() != null,
+                location
         );
     }
 
@@ -140,7 +191,10 @@ public class ClientGroomingNotificationServiceImpl
                 .map(appointment -> new ClientGroomingAppointmentDto(
                         appointment.getStartAt().toLocalDate(),
                         appointment.getStartAt().toLocalTime(),
-                        GroomingAppointmentStatusDto.valueOf(appointment.getStatus().name())
+                        GroomingAppointmentStatusDto.valueOf(appointment.getStatus().name()),
+                        appointment.getLocation() == null
+                                ? null
+                                : GroomingAppointmentLocationDto.valueOf(appointment.getLocation())
                 ))
                 .toList();
         GroomingRequestStatusDto resultStatus = notification.getType() == ClientGroomingNotificationType.CONFIRMACION
@@ -151,10 +205,13 @@ public class ClientGroomingNotificationServiceImpl
                 request.getId(),
                 notification.getCreatedAt(),
                 toTypeDto(notification.getType()),
-                request.getDog().getName(),
+                request.getDog() == null ? null : request.getDog().getId(),
+                request.getDog() == null ? null : request.getDog().getName(),
                 serviceNames(request),
+                servicePrices(request),
                 resultStatus,
                 notification.getReadAt() != null,
+                firstAppointmentLocation(appointments),
                 appointments
         );
     }
@@ -165,14 +222,32 @@ public class ClientGroomingNotificationServiceImpl
     ) {
         return appointment.getRequest() != null
                 && appointment.getDog() != null
+                && request.getDog() != null
                 && Objects.equals(appointment.getRequest().getId(), request.getId())
                 && Objects.equals(appointment.getDog().getId(), request.getDog().getId());
+    }
+
+    private GroomingAppointmentLocationDto firstAppointmentLocation(
+            List<ClientGroomingAppointmentDto> appointments
+    ) {
+        return appointments.stream()
+                .map(ClientGroomingAppointmentDto::location)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     private List<String> serviceNames(GroomingRequestEntity request) {
         return request.getServices().stream()
                 .map(GroomingServiceEntity::getName)
                 .sorted()
+                .toList();
+    }
+
+    private List<ClientGroomingServicePriceDto> servicePrices(GroomingRequestEntity request) {
+        return request.getServices().stream()
+                .sorted((first, second) -> first.getName().compareTo(second.getName()))
+                .map(service -> new ClientGroomingServicePriceDto(service.getName(), service.getPrice()))
                 .toList();
     }
 

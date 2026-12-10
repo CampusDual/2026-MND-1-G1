@@ -50,7 +50,7 @@ import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from
 })
 export class DogAvatarComponent implements OnChanges {
   @Input() dogName: string = '';
-  @Input() photoUrl: string | null = null;
+  @Input({ required: true }) photoUrl!: string | null;
   @Input() fallbackText: string = '🐶';
   @Input() fallbackBackground: string | null = null;
   @Input() fallbackColor: string | null = null;

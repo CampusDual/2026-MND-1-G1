@@ -9,6 +9,7 @@ import java.time.LocalTime;
 public record ClientGroomingAppointmentDto(
         LocalDate date,
         LocalTime time,
-        GroomingAppointmentStatusDto status
+        GroomingAppointmentStatusDto status,
+        GroomingAppointmentLocationDto location
 ) {
 }

@@ -7,9 +7,9 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { formatSpanishShortDate } from '../core/date-format.util';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
 import { DogCardLocationIndicator, getDogCardLocationIndicator } from '../shared/dog-card-location.config';
-import { getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
 import { GroomingAppointmentStatusIndicator, getGroomingAppointmentStatusIndicator } from './grooming-appointment-presentation.config';
 import { ClientGroomingTrackedService, GroomingAppointmentLocation } from '../core/operational.models';
 
@@ -26,7 +26,6 @@ import { ClientGroomingTrackedService, GroomingAppointmentLocation } from '../co
 export class ClientGroomingServiceTrackingComponent implements OnDestroy {
   readonly calendarIcon = LucideCalendar.icon;
   readonly scissorsIcon = LucideScissors.icon;
-  readonly originIndicator = getDogCardOriginIndicator('B2B');
   private readonly routeSubscription: Subscription;
   private requestSubscription: Subscription = new Subscription();
   isDetailRoute: boolean = false;
@@ -97,7 +96,13 @@ export class ClientGroomingServiceTrackingComponent implements OnDestroy {
   }
 
   locationIndicator(location: GroomingAppointmentLocation | null): DogCardLocationIndicator {
-    return getDogCardLocationIndicator(location);
+    return getDogCardLocationIndicator(location, {
+      clientCenterName: this.authService.getCurrentUser()?.centerName ?? null
+    });
+  }
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
   }
 
   formatServiceDateTime(service: ClientGroomingTrackedService): string {

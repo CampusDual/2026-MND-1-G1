@@ -52,6 +52,9 @@
             <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
             <span>{{ selectedService.durationMinutes }} min</span>
           </span>
+          @if (selectedService.price !== null) {
+            <span class="service-price">{{ selectedService.price | currency:'EUR':'symbol':'1.0-2':'es' }}</span>
+          }
         </section>
 
         @if (loadingDetail) {
@@ -141,7 +144,11 @@
 
             <p class="request-summary" aria-live="polite">
               <svg [lucideIcon]="infoIcon" aria-hidden="true"></svg>
-              <span>{{ requestSummary() }}</span>
+              <span>{{ requestSummary() }}
+                @if (selectedService.price !== null) {
+                  · {{ selectedService.price | currency:'EUR':'symbol':'1.0-2':'es' }}
+                }
+              </span>
             </p>
 
             @if (errorMessage) {
@@ -158,6 +165,9 @@
           <section class="confirmation-card" role="alertdialog" aria-modal="true" aria-label="Confirmar solicitud">
             <h2>Confirma la solicitud</h2>
             <p><strong>Servicio:</strong> {{ selectedService.name }}</p>
+            @if (selectedService.price !== null) {
+              <p><strong>Precio:</strong> {{ selectedService.price | currency:'EUR':'symbol':'1.0-2':'es' }}</p>
+            }
             <p><strong>Perro:</strong> {{ dogName(selectedDogId) }}</p>
             <p><strong>Fecha propuesta:</strong> {{ formatProposedDate(proposedDate) }}
               @if (proposedTime) { · {{ proposedTime }} }</p>
@@ -214,9 +224,14 @@
                       (click)="openService(service)">
                       <span class="service-card-name">{{ service.name }}</span>
                       <span class="service-card-footer">
-                        <span class="duration-badge">
-                          <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
-                          <span>{{ service.durationMinutes }} min</span>
+                        <span class="service-card-details">
+                          <span class="duration-badge">
+                            <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
+                            <span>{{ service.durationMinutes }} min</span>
+                          </span>
+                          @if (service.price !== null) {
+                            <span class="service-price">{{ service.price | currency:'EUR':'symbol':'1.0-2':'es' }}</span>
+                          }
                         </span>
                         <span class="card-action">Solicitar</span>
                       </span>

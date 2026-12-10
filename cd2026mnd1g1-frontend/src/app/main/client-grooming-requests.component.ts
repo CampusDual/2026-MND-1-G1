@@ -6,8 +6,9 @@ import { LucideCalendar, LucideCircleCheck, LucideDynamicIcon, LucideIconData, L
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { formatSpanishShortDate } from '../core/date-format.util';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
-import { getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import { DogCardLocationIndicator, getDogCardLocationIndicator } from '../shared/dog-card-location.config';
 import { ClientGroomingRequest, GroomingRequestStatus } from '../core/operational.models';
 import { GroomingRequestStatusIndicator, getGroomingRequestStatusIndicator } from './grooming-request-presentation.config';
 
@@ -25,7 +26,6 @@ export class ClientGroomingRequestsComponent implements OnInit {
   readonly calendarIcon: LucideIconData = LucideCalendar.icon;
   readonly scissorsIcon: LucideIconData = LucideScissors.icon;
   readonly appointmentCreatedIcon: LucideIconData = LucideCircleCheck.icon;
-  readonly originIndicator = getDogCardOriginIndicator('B2B');
   requests: ClientGroomingRequest[] = [];
   isLoading: boolean = true;
   hasAccessError: boolean = false;
@@ -69,6 +69,16 @@ export class ClientGroomingRequestsComponent implements OnInit {
 
   statusIndicator(status: GroomingRequestStatus): GroomingRequestStatusIndicator {
     return getGroomingRequestStatusIndicator(status);
+  }
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
+
+  locationIndicator(location: ClientGroomingRequest['location']): DogCardLocationIndicator {
+    return getDogCardLocationIndicator(location, {
+      clientCenterName: this.authService.getCurrentUser()?.centerName ?? null
+    });
   }
 
   formatDateTime(value: string): string {

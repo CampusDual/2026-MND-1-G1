@@ -40,7 +40,18 @@
         <h2>Perro y servicio</h2>
         <dl>
           <div><dt>Perro</dt><dd>{{ item.dogName }}</dd></div>
-          <div><dt>Servicio(s)</dt><dd>{{ item.serviceNames.join(', ') }}</dd></div>
+          <div>
+            <dt>Servicio(s)</dt>
+            <dd>
+              @for (service of item.servicePrices; track service.serviceName; let last = $last) {
+                {{ service.serviceName }}
+                @if (service.price !== null) {
+                  · {{ service.price | currency:'EUR':'symbol':'1.0-2':'es' }}
+                }
+                @if (!last) {, }
+              }
+            </dd>
+          </div>
         </dl>
       </section>
 

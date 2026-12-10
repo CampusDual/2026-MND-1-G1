@@ -8,6 +8,7 @@ import java.util.List;
  */
 public record ClientGroomingTrackedServiceDto(
         Long id,
+        Long dogId,
         String dogName,
         List<String> serviceNames,
         LocalDateTime scheduledAt,

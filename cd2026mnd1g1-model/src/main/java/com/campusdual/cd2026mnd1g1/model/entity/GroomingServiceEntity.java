@@ -10,6 +10,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.math.BigDecimal;
+
 /**
  * Servicio de peluquería ofrecido por un centro.
  */
@@ -31,6 +33,9 @@ public class GroomingServiceEntity {
     @Column(name = "duracion_min", nullable = false)
     private Integer durationMinutes;
 
+    @Column(name = "precio", nullable = false, precision = 10, scale = 2)
+    private BigDecimal price;
+
     @Column(name = "activo", nullable = false)
     private Boolean active;
 
@@ -42,6 +47,8 @@ public class GroomingServiceEntity {
     public void setName(String name) { this.name = name; }
     public Integer getDurationMinutes() { return durationMinutes; }
     public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; }
+    public BigDecimal getPrice() { return price; }
+    public void setPrice(BigDecimal price) { this.price = price; }
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
 }

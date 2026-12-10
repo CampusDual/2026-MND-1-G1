@@ -11,12 +11,15 @@ import java.util.List;
 public record ClientGroomingRequestDetailDto(
         Long id,
         LocalDateTime createdAt,
+        Long dogId,
         String dogName,
         List<String> serviceNames,
+        List<ClientGroomingServicePriceDto> servicePrices,
         LocalDate requestedDate,
         LocalTime requestedTime,
         String notes,
         GroomingRequestStatusDto status,
+        GroomingAppointmentLocationDto location,
         List<ClientGroomingAppointmentDto> appointments
 ) {
 }

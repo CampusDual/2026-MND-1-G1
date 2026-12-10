@@ -1,8 +1,14 @@
 <article class="dog-card" [class.cancelled]="cancelled">
-  <app-dog-avatar class="dog-card-photo" [dogName]="dogName" [photoUrl]="photoUrl"
-    [fallbackText]="fallbackText" [fallbackBackground]="fallbackBackground"
-    [fallbackColor]="fallbackColor" [fallbackFontSize]="fallbackFontSize"
-    (photoError)="photoError.emit()"></app-dog-avatar>
+  @if (avatarIcon) {
+    <span class="dog-card-photo dog-card-icon" role="img" aria-label="Notificación">
+      <svg [lucideIcon]="avatarIcon" aria-hidden="true"></svg>
+    </span>
+  } @else {
+    <app-dog-avatar class="dog-card-photo" [dogName]="dogName" [photoUrl]="photoUrl"
+      [fallbackText]="fallbackText" [fallbackBackground]="fallbackBackground"
+      [fallbackColor]="fallbackColor" [fallbackFontSize]="fallbackFontSize"
+      (photoError)="photoError.emit()"></app-dog-avatar>
+  }
   <div class="dog-card-content">
     <header class="dog-card-main">
       <div class="dog-card-identity">

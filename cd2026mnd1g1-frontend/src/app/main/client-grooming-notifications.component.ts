@@ -2,13 +2,14 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideCalendar, LucideDynamicIcon, LucideIconData, LucideScissors } from '@lucide/angular';
+import { LucideBell, LucideCalendar, LucideDynamicIcon, LucideIconData, LucideScissors } from '@lucide/angular';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { formatSpanishShortDate } from '../core/date-format.util';
+import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
-import { getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import { DogCardLocationIndicator, getDogCardLocationIndicator } from '../shared/dog-card-location.config';
 import { NotificationRefreshService } from '../shared/notification-refresh.service';
 import {
   ClientGroomingNotification,
@@ -31,7 +32,7 @@ import { GroomingRequestStatusIndicator, getGroomingRequestStatusIndicator } fro
 export class ClientGroomingNotificationsComponent implements OnDestroy {
   readonly calendarIcon: LucideIconData = LucideCalendar.icon;
   readonly scissorsIcon: LucideIconData = LucideScissors.icon;
-  readonly originIndicator = getDogCardOriginIndicator('B2B');
+  readonly notificationIcon: LucideIconData = LucideBell.icon;
   private readonly routeSubscription: Subscription;
   private requestSubscription: Subscription = new Subscription();
   isDetailRoute: boolean = false;
@@ -103,6 +104,16 @@ export class ClientGroomingNotificationsComponent implements OnDestroy {
       case 'CANCELADA':
         return 'Cancelada';
     }
+  }
+
+  dogPhotoUrl(dogId: number): string {
+    return getSharedDogPhotoUrl(dogId);
+  }
+
+  locationIndicator(location: ClientGroomingNotification['location']): DogCardLocationIndicator {
+    return getDogCardLocationIndicator(location, {
+      clientCenterName: this.authService.getCurrentUser()?.centerName ?? null
+    });
   }
 
   private loadCurrentView(): void {

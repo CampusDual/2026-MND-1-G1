@@ -128,6 +128,7 @@ public class ClientGroomingServiceTrackingServiceImpl implements ClientGroomingS
         LocalDateTime completedAt = completion == null ? null : completion.getCompletedAt();
         return new ClientGroomingTrackedServiceDto(
                 appointment.getId(),
+                appointment.getDog().getId(),
                 appointment.getDog().getName(),
                 appointment.getServices().stream()
                         .map(service -> service.getName())

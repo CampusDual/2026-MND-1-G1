@@ -3,14 +3,32 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
+import {
+  LucideDynamicIcon,
+  LucideIconData
+} from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import {
+  getNotificationSeverityStyle,
+  getNotificationTypeStyle,
+  NotificationVisualStyle
+} from '../core/notification-style.config';
 import { NotificationRefreshService } from '../shared/notification-refresh.service';
 import {
   IncidentSeverity,
+  TutorNotificationType,
   TutorIncidentNoticeDetail,
   TutorNotification
 } from '../core/operational.models';
+
+type NotificationFilter = 'ALL' | 'INCIDENTS' | 'SUMMARIES';
+
+interface NotificationDayGroup {
+  key: string;
+  label: string;
+  notifications: TutorNotification[];
+}
 
 /**
  * Permite consultar las novedades y los avisos de incidencia del tutor.
@@ -18,7 +36,7 @@ import {
 @Component({
   selector: 'app-tutor-notifications',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon],
   templateUrl: './tutor-notifications.component.html',
   styleUrl: './tutor-notifications.component.scss'
 })
@@ -28,11 +46,56 @@ export class TutorNotificationsComponent implements OnDestroy {
   private isDetailRoute: boolean = false;
   incidentId: number | null = null;
   notifications: TutorNotification[] = [];
+  activeFilter: NotificationFilter = 'ALL';
   incident: TutorIncidentNoticeDetail | null = null;
   loading: boolean = true;
   errorMessage: string = '';
   configurationMessage: string = '';
   notFound: boolean = false;
+  readonly summaryIcon: LucideIconData = getNotificationTypeStyle('RESUMEN_DIARIO').icon;
+  readonly incidentIcon: LucideIconData = getNotificationTypeStyle('AVISO_INCIDENCIA').icon;
+
+  get filteredNotifications(): TutorNotification[] {
+    if (this.activeFilter === 'INCIDENTS') {
+      return this.notifications.filter((item) => item.type === 'AVISO_INCIDENCIA');
+    }
+    if (this.activeFilter === 'SUMMARIES') {
+      return this.notifications.filter((item) => item.type === 'RESUMEN_DIARIO');
+    }
+    return this.notifications;
+  }
+
+  get notificationGroups(): NotificationDayGroup[] {
+    const sortedNotifications: TutorNotification[] = [...this.filteredNotifications]
+      .sort((first, second) =>
+        new Date(second.occurredAt).getTime() - new Date(first.occurredAt).getTime());
+    const groupedNotifications: Map<string, TutorNotification[]> = new Map();
+
+    for (const notification of sortedNotifications) {
+      const key: string = this.dateKey(new Date(notification.occurredAt));
+      const group: TutorNotification[] = groupedNotifications.get(key) ?? [];
+      group.push(notification);
+      groupedNotifications.set(key, group);
+    }
+
+    return Array.from(groupedNotifications, ([key, notifications]) => ({
+      key,
+      label: this.dayGroupLabel(new Date(notifications[0].occurredAt)),
+      notifications
+    }));
+  }
+
+  get incidentCount(): number {
+    return this.notifications.filter((item) => item.type === 'AVISO_INCIDENCIA').length;
+  }
+
+  get summaryCount(): number {
+    return this.notifications.filter((item) => item.type === 'RESUMEN_DIARIO').length;
+  }
+
+  get filterEmptyMessage(): string {
+    return this.activeFilter === 'INCIDENTS' ? 'No tienes incidencias' : 'No tienes resúmenes';
+  }
 
   constructor(
     private readonly authService: AuthService,
@@ -68,14 +131,64 @@ export class TutorNotificationsComponent implements OnDestroy {
   }
 
   severityLabel(severity: IncidentSeverity): string {
-    switch (severity) {
-      case 'LEVE':
-        return 'Leve';
-      case 'MODERADA':
-        return 'Moderada';
-      case 'GRAVE':
-        return 'Grave';
+    return getNotificationSeverityStyle(severity).label;
+  }
+
+  notificationStyle(type: TutorNotificationType): NotificationVisualStyle {
+    return getNotificationTypeStyle(type);
+  }
+
+  notificationAppearance(notification: TutorNotification): NotificationVisualStyle {
+    return notification.type === 'RESUMEN_DIARIO'
+      ? getNotificationTypeStyle(notification.type)
+      : getNotificationSeverityStyle(notification.severity);
+  }
+
+  severityStyle(severity: IncidentSeverity | null): NotificationVisualStyle {
+    return getNotificationSeverityStyle(severity);
+  }
+
+  setFilter(filter: NotificationFilter): void {
+    this.activeFilter = filter;
+  }
+
+  formatTime(value: string): string {
+    return new Intl.DateTimeFormat('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(new Date(value));
+  }
+
+  private dayGroupLabel(date: Date): string {
+    const today: Date = new Date();
+    const todayStart: Date = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const dateStart: Date = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const yesterdayStart: Date = new Date(todayStart);
+    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+    const isCurrentYear: boolean = date.getFullYear() === today.getFullYear();
+    const dateLabel: string = new Intl.DateTimeFormat('es-ES', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      ...(!isCurrentYear ? { year: 'numeric' as const } : {})
+    }).format(date);
+    const capitalizedDateLabel: string = dateLabel.charAt(0).toLocaleUpperCase('es-ES')
+      + dateLabel.slice(1);
+
+    if (dateStart.getTime() === todayStart.getTime()) {
+      return `Hoy · ${capitalizedDateLabel}`;
     }
+    if (dateStart.getTime() === yesterdayStart.getTime()) {
+      return `Ayer · ${capitalizedDateLabel}`;
+    }
+    return capitalizedDateLabel;
+  }
+
+  private dateKey(date: Date): string {
+    const year: number = date.getFullYear();
+    const month: string = String(date.getMonth() + 1).padStart(2, '0');
+    const day: string = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   private loadCurrentView(): void {

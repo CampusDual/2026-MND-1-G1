@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
 import { DogAvatarComponent } from './dog-avatar.component';
 
 /**
@@ -7,13 +8,14 @@ import { DogAvatarComponent } from './dog-avatar.component';
 @Component({
   selector: 'app-dog-card',
   standalone: true,
-  imports: [DogAvatarComponent],
+  imports: [DogAvatarComponent, LucideDynamicIcon],
   templateUrl: './dog-card.component.html',
   styleUrl: './dog-card.component.scss'
 })
 export class DogCardComponent {
   @Input({ required: true }) dogName: string = '';
-  @Input() photoUrl: string | null = null;
+  @Input({ required: true }) photoUrl!: string | null;
+  @Input() avatarIcon: LucideIconData | null = null;
   @Input() fallbackText: string = '🐶';
   @Input() fallbackBackground: string | null = null;
   @Input() fallbackColor: string | null = null;

@@ -4796,12 +4796,20 @@ components:
         durationMinutes: { type: integer, minimum: 1 }
     ClientGroomingServiceDto:
       type: object
-      required: [id, name, durationMinutes]
+      required: [id, name, durationMinutes, price]
       additionalProperties: false
       properties:
         id: { type: integer, format: int64, minimum: 1 }
         name: { type: string, minLength: 1, maxLength: 120 }
         durationMinutes: { type: integer, minimum: 1 }
+        price: { type: number, minimum: 0, nullable: true }
+    ClientGroomingServicePriceDto:
+      type: object
+      required: [serviceName, price]
+      additionalProperties: false
+      properties:
+        serviceName: { type: string, minLength: 1, maxLength: 120 }
+        price: { type: number, minimum: 0, nullable: true }
     ClientGroomingDogDto:
       type: object
       required: [id, name]
@@ -4811,22 +4819,31 @@ components:
         name: { type: string, minLength: 1, maxLength: 120 }
     ClientGroomingRequestDto:
       type: object
-      required: [id, createdAt, dogName, serviceNames, status, appointmentCreated]
+      required: [id, createdAt, dogId, dogName, serviceNames, servicePrices, status, appointmentCreated, location]
       additionalProperties: false
       properties:
         id: { type: integer, format: int64, minimum: 1 }
         createdAt: { type: string, format: date-time }
+        dogId: { type: integer, format: int64, minimum: 1 }
         dogName: { type: string, minLength: 1, maxLength: 120 }
         serviceNames:
           type: array
           items: { type: string, minLength: 1, maxLength: 120 }
+        servicePrices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientGroomingServicePriceDto'
         status:
           type: string
           enum: [SOLICITADA, CONFIRMADA, RECHAZADA, COMPLETADA, CANCELADA]
         appointmentCreated: { type: boolean }
+        location:
+          type: string
+          nullable: true
+          enum: [EN_INSTALACIONES, DESPLAZADO]
     ClientGroomingAppointmentDto:
       type: object
-      required: [date, time, status]
+      required: [date, time, status, location]
       additionalProperties: false
       properties:
         date: { type: string, format: date }
@@ -4834,23 +4851,36 @@ components:
         status:
           type: string
           enum: [PENDIENTE_ASIGNACION, SOLICITADA, CONFIRMADA, COMPLETADA, CANCELADA]
+        location:
+          type: string
+          nullable: true
+          enum: [EN_INSTALACIONES, DESPLAZADO]
     ClientGroomingRequestDetailDto:
       type: object
-      required: [id, createdAt, dogName, serviceNames, requestedDate, status, appointments]
+      required: [id, createdAt, dogId, dogName, serviceNames, servicePrices, requestedDate, status, location, appointments]
       additionalProperties: false
       properties:
         id: { type: integer, format: int64, minimum: 1 }
         createdAt: { type: string, format: date-time }
+        dogId: { type: integer, format: int64, minimum: 1 }
         dogName: { type: string, minLength: 1, maxLength: 120 }
         serviceNames:
           type: array
           items: { type: string, minLength: 1, maxLength: 120 }
+        servicePrices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientGroomingServicePriceDto'
         requestedDate: { type: string, format: date }
         requestedTime: { type: string, format: time, nullable: true }
         notes: { type: string, nullable: true, maxLength: 2000 }
         status:
           type: string
           enum: [SOLICITADA, CONFIRMADA, RECHAZADA, COMPLETADA, CANCELADA]
+        location:
+          type: string
+          nullable: true
+          enum: [EN_INSTALACIONES, DESPLAZADO]
         appointments:
           type: array
           items:
@@ -4863,42 +4893,61 @@ components:
         unreadCount: { type: integer, format: int64, minimum: 0 }
     ClientGroomingNotificationDto:
       type: object
-      required: [id, occurredAt, type, dogName, serviceNames, read]
+      required: [id, occurredAt, type, dogId, dogName, serviceNames, servicePrices, read, location]
       additionalProperties: false
       properties:
         id: { type: integer, format: int64, minimum: 1 }
         occurredAt: { type: string, format: date-time }
         type: { type: string, enum: [CONFIRMACION, RECHAZO] }
-        dogName: { type: string, minLength: 1, maxLength: 120 }
+        dogId: { type: integer, format: int64, minimum: 1, nullable: true }
+        dogName: { type: string, nullable: true, minLength: 1, maxLength: 120 }
         serviceNames:
           type: array
           items: { type: string, minLength: 1, maxLength: 120 }
+        servicePrices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientGroomingServicePriceDto'
         read: { type: boolean }
+        location:
+          type: string
+          nullable: true
+          enum: [EN_INSTALACIONES, DESPLAZADO]
     ClientGroomingNotificationDetailDto:
       type: object
-      required: [id, requestId, occurredAt, type, dogName, serviceNames, resultStatus, read, appointments]
+      required: [id, requestId, occurredAt, type, dogId, dogName, serviceNames, servicePrices, resultStatus, read, location, appointments]
       additionalProperties: false
       properties:
         id: { type: integer, format: int64, minimum: 1 }
         requestId: { type: integer, format: int64, minimum: 1 }
         occurredAt: { type: string, format: date-time }
         type: { type: string, enum: [CONFIRMACION, RECHAZO] }
-        dogName: { type: string, minLength: 1, maxLength: 120 }
+        dogId: { type: integer, format: int64, minimum: 1, nullable: true }
+        dogName: { type: string, nullable: true, minLength: 1, maxLength: 120 }
         serviceNames:
           type: array
           items: { type: string, minLength: 1, maxLength: 120 }
+        servicePrices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientGroomingServicePriceDto'
         resultStatus: { type: string, enum: [CONFIRMADA, RECHAZADA] }
         read: { type: boolean }
+        location:
+          type: string
+          nullable: true
+          enum: [EN_INSTALACIONES, DESPLAZADO]
         appointments:
           type: array
           items:
             $ref: '#/components/schemas/ClientGroomingAppointmentDto'
     ClientGroomingTrackedServiceDto:
       type: object
-      required: [id, dogName, serviceNames, scheduledAt, status]
+      required: [id, dogId, dogName, serviceNames, scheduledAt, status]
       additionalProperties: false
       properties:
         id: { type: integer, format: int64, minimum: 0 }
+        dogId: { type: integer, format: int64, minimum: 1 }
         dogName: { type: string, minLength: 1, maxLength: 120 }
         serviceNames:
           type: array

@@ -26,6 +26,15 @@
   --action-soft-text: #126b61;
   --detail-link-text: #5b6b70;
   --detail-link-hover-background: #f2f6f7;
+  --severity-low-bg: #fff7df;
+  --severity-low-fg: #8b671d;
+  --severity-low-border: #ead9a5;
+  --severity-medium-bg: #fff3e4;
+  --severity-medium-fg: #a7661e;
+  --severity-medium-border: #f1d0ad;
+  --severity-high-bg: #fff0ed;
+  --severity-high-fg: #a8473c;
+  --severity-high-border: #eac1bd;
 }
 
 *,
@@ -397,6 +406,13 @@ a {
   width: 0.82rem;
   height: 0.82rem;
   flex: none;
+}
+
+.dog-card-location-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dog-card-status {

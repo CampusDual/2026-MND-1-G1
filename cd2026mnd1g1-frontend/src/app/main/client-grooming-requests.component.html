@@ -34,13 +34,16 @@
       <ul class="dog-card-list" aria-label="Mis solicitudes de peluquería">
         @for (request of requests; track request.id) {
           <li>
-            <app-dog-card [dogName]="request.dogName">
+            <app-dog-card [dogName]="request.dogName" [photoUrl]="dogPhotoUrl(request.dogId)">
               <span dog-card-subtitle [title]="formatDateTime(request.createdAt)">
                 {{ formatDateTime(request.createdAt) }}
               </span>
               <div dog-card-badges>
-                <span class="dog-card-badge">
-                  <svg [lucideIcon]="originIndicator.icon" aria-hidden="true"></svg>{{ originIndicator.label }}
+                @let location = locationIndicator(request.location);
+                <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned"
+                  [title]="location.label">
+                  @if (location.icon) {<svg [lucideIcon]="location.icon" aria-hidden="true"></svg>}
+                  <span class="dog-card-location-label">{{ location.label }}</span>
                 </span>
                 @let state = statusIndicator(request.status);
                 <span [class]="'dog-card-status ' + state.cssClass">
@@ -50,7 +53,15 @@
               <div dog-card-metadata>
                 <span class="dog-card-meta-item" [title]="request.serviceNames.join(', ')">
                   <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
-                  <span>{{ request.serviceNames.join(', ') }}</span>
+                  <span>
+                    @for (service of request.servicePrices; track service.serviceName; let last = $last) {
+                      {{ service.serviceName }}
+                      @if (service.price !== null) {
+                        · {{ service.price | currency:'EUR':'symbol':'1.0-2':'es' }}
+                      }
+                      @if (!last) {, }
+                    }
+                  </span>
                 </span>
                 @if (request.appointmentCreated) {
                   <span class="dog-card-meta-item appointment-indicator">

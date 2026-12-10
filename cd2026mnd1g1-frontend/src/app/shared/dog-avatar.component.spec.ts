@@ -21,6 +21,14 @@ describe('DogAvatarComponent', () => {
     expect(image?.alt).toBe('Foto de Luna');
   });
 
+  it('shows the generic avatar when no photo is available', () => {
+    fixture.componentRef.setInput('photoUrl', null);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.fallback')?.textContent?.trim()).toBe('🐶');
+  });
+
   it('shows the generic avatar when the image fails to load', () => {
     const image: HTMLImageElement | null = fixture.nativeElement.querySelector('img');
     expect(image).not.toBeNull();

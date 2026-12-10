@@ -266,6 +266,12 @@ export interface ClientGroomingService {
   id: number;
   name: string;
   durationMinutes: number;
+  price: number | null;
+}
+
+export interface ClientGroomingServicePrice {
+  serviceName: string;
+  price: number | null;
 }
 
 export interface ClientGroomingDog {
@@ -276,16 +282,20 @@ export interface ClientGroomingDog {
 export interface ClientGroomingRequest {
   id: number;
   createdAt: string;
+  dogId: number;
   dogName: string;
   serviceNames: string[];
+  servicePrices: ClientGroomingServicePrice[];
   status: GroomingRequestStatus;
   appointmentCreated: boolean;
+  location: GroomingAppointmentLocation | null;
 }
 
 export interface ClientGroomingAppointment {
   date: string;
   time: string;
   status: GroomingAppointmentStatus;
+  location: GroomingAppointmentLocation | null;
 }
 
 export interface ClientGroomingRequestDetail extends ClientGroomingRequest {
@@ -297,6 +307,7 @@ export interface ClientGroomingRequestDetail extends ClientGroomingRequest {
 
 export interface ClientGroomingTrackedService {
   id: number;
+  dogId: number;
   dogName: string;
   serviceNames: string[];
   scheduledAt: string;
@@ -315,9 +326,12 @@ export interface ClientGroomingNotification {
   id: number;
   occurredAt: string;
   type: ClientGroomingNotificationType;
-  dogName: string;
+  dogId: number | null;
+  dogName: string | null;
   serviceNames: string[];
+  servicePrices: ClientGroomingServicePrice[];
   read: boolean;
+  location: GroomingAppointmentLocation | null;
 }
 
 export interface ClientGroomingNotificationDetail extends ClientGroomingNotification {

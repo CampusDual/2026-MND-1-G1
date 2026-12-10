@@ -5,7 +5,9 @@ import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingAppointmentDto;
 import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingRequestDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingRequestDto;
 import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingServiceDto;
+import com.campusdual.cd2026mnd1g1.api.dto.ClientGroomingServicePriceDto;
 import com.campusdual.cd2026mnd1g1.api.dto.CreateClientGroomingRequestDto;
+import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentLocationDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingAppointmentStatusDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingRequestDetailDto;
 import com.campusdual.cd2026mnd1g1.api.dto.GroomingRequestOriginDto;
@@ -102,12 +104,15 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
         return new ClientGroomingRequestDetailDto(
                 request.getId(),
                 request.getCreatedAt(),
+                request.getDog().getId(),
                 request.getDog().getName(),
                 serviceNames(request),
+                servicePrices(request),
                 request.getRequestedDate(),
                 request.getRequestedTime(),
                 request.getNotes(),
                 GroomingRequestStatusDto.valueOf(request.getStatus().name()),
+                firstAppointmentLocation(appointments),
                 appointments
         );
     }
@@ -119,7 +124,8 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
                 .map(service -> new ClientGroomingServiceDto(
                         service.getId(),
                         service.getName(),
-                        service.getDurationMinutes()
+                        service.getDurationMinutes(),
+                        service.getPrice()
                 ))
                 .toList();
     }
@@ -133,7 +139,8 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
         return new ClientGroomingServiceDto(
                 service.getId(),
                 service.getName(),
-                service.getDurationMinutes()
+                service.getDurationMinutes(),
+                service.getPrice()
         );
     }
 
@@ -269,10 +276,23 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
                     .add(new ClientGroomingAppointmentDto(
                             appointment.getStartAt().toLocalDate(),
                             appointment.getStartAt().toLocalTime(),
-                            GroomingAppointmentStatusDto.valueOf(appointment.getStatus().name())
+                            GroomingAppointmentStatusDto.valueOf(appointment.getStatus().name()),
+                            appointment.getLocation() == null
+                                    ? null
+                                    : GroomingAppointmentLocationDto.valueOf(appointment.getLocation())
                     ));
         }
         return appointmentsByRequest;
+    }
+
+    private GroomingAppointmentLocationDto firstAppointmentLocation(
+            List<ClientGroomingAppointmentDto> appointments
+    ) {
+        return appointments.stream()
+                .map(ClientGroomingAppointmentDto::location)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     private ClientGroomingRequestDto toClientRequestDto(
@@ -282,10 +302,13 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
         return new ClientGroomingRequestDto(
                 request.getId(),
                 request.getCreatedAt(),
+                request.getDog().getId(),
                 request.getDog().getName(),
                 serviceNames(request),
+                servicePrices(request),
                 GroomingRequestStatusDto.valueOf(request.getStatus().name()),
-                !appointments.isEmpty()
+                !appointments.isEmpty(),
+                firstAppointmentLocation(appointments)
         );
     }
 
@@ -293,6 +316,13 @@ public class ClientGroomingRequestServiceImpl implements ClientGroomingRequestSe
         return request.getServices().stream()
                 .map(GroomingServiceEntity::getName)
                 .sorted()
+                .toList();
+    }
+
+    private List<ClientGroomingServicePriceDto> servicePrices(GroomingRequestEntity request) {
+        return request.getServices().stream()
+                .sorted((first, second) -> first.getName().compareTo(second.getName()))
+                .map(service -> new ClientGroomingServicePriceDto(service.getName(), service.getPrice()))
                 .toList();
     }
 }

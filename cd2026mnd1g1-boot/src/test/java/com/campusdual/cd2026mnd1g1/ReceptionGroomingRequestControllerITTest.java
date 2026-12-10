@@ -832,11 +832,13 @@ class ReceptionGroomingRequestControllerITTest {
         this.mockMvc.perform(get("/api/guarderia-cliente/servicios")
                         .header("Authorization", basicAuthorization("client-grooming-a")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + activeServiceId + ")].name").value("Baño B2B catálogo"));
+                .andExpect(jsonPath("$[?(@.id==" + activeServiceId + ")].name").value("Baño B2B catálogo"))
+                .andExpect(jsonPath("$[?(@.id==" + activeServiceId + ")].price").value(35.0));
         this.mockMvc.perform(get("/api/guarderia-cliente/servicios/{id}", activeServiceId)
                         .header("Authorization", basicAuthorization("client-grooming-a")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Baño B2B catálogo"));
+                .andExpect(jsonPath("$.name").value("Baño B2B catálogo"))
+                .andExpect(jsonPath("$.price").value(35.0));
         this.mockMvc.perform(get("/api/guarderia-cliente/servicios/{id}", inactiveServiceId)
                         .header("Authorization", basicAuthorization("client-grooming-a")))
                 .andExpect(status().isNotFound());
@@ -1013,14 +1015,21 @@ class ReceptionGroomingRequestControllerITTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].id").value(rejectedRequestId))
+                .andExpect(jsonPath("$[0].dogId").value(clientDogId))
                 .andExpect(jsonPath("$[0].dogName").value("Rizo solicitudes"))
                 .andExpect(jsonPath("$[0].serviceNames[0]").value("Baño solicitudes"))
+                .andExpect(jsonPath("$[0].servicePrices[0].serviceName").value("Baño solicitudes"))
+                .andExpect(jsonPath("$[0].servicePrices[0].price").value(35.0))
                 .andExpect(jsonPath("$[0].status").value("RECHAZADA"))
                 .andExpect(jsonPath("$[0].appointmentCreated").value(false))
+                .andExpect(jsonPath("$[0].location").value(nullValue()))
                 .andExpect(jsonPath("$[1].id").value(confirmedRequestId))
+                .andExpect(jsonPath("$[1].dogId").value(clientDogId))
                 .andExpect(jsonPath("$[1].status").value("CONFIRMADA"))
                 .andExpect(jsonPath("$[1].appointmentCreated").value(true))
+                .andExpect(jsonPath("$[1].location").value("EN_INSTALACIONES"))
                 .andExpect(jsonPath("$[2].id").value(pendingRequestId))
+                .andExpect(jsonPath("$[2].dogId").value(clientDogId))
                 .andExpect(jsonPath("$[2].status").value("SOLICITADA"));
 
         this.mockMvc.perform(get("/api/guarderia-cliente/solicitudes/{id}", confirmedRequestId)
@@ -1028,6 +1037,9 @@ class ReceptionGroomingRequestControllerITTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(confirmedRequestId))
                 .andExpect(jsonPath("$.createdAt").exists())
+                .andExpect(jsonPath("$.dogId").value(clientDogId))
+                .andExpect(jsonPath("$.servicePrices[0].price").value(35.0))
+                .andExpect(jsonPath("$.location").value("EN_INSTALACIONES"))
                 .andExpect(jsonPath("$.requestedDate").value(REQUEST_DATE.plusDays(1).toString()))
                 .andExpect(jsonPath("$.requestedTime").value("10:30:00"))
                 .andExpect(jsonPath("$.notes").value("Aceptada propia"))
@@ -1038,7 +1050,7 @@ class ReceptionGroomingRequestControllerITTest {
                 .andExpect(jsonPath("$.appointments[1].time").value("12:00:00"))
                 .andExpect(jsonPath("$.appointments[1].status").value("COMPLETADA"))
                 .andExpect(jsonPath("$.appointments[0].groomerName").doesNotExist())
-                .andExpect(jsonPath("$.appointments[0].location").doesNotExist())
+                .andExpect(jsonPath("$.appointments[0].location").value("EN_INSTALACIONES"))
                 .andExpect(jsonPath("$.customerCenterId").doesNotExist())
                 .andExpect(jsonPath("$.rejectionReason").doesNotExist());
 
@@ -2501,6 +2513,7 @@ class ReceptionGroomingRequestControllerITTest {
                 .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[0].id").value(nearerAppointmentId))
                 .andExpect(jsonPath("$[0].status").value("CONFIRMADA"))
+                .andExpect(jsonPath("$[0].dogId").value(nearerDogId))
                 .andExpect(jsonPath("$[0].dogName").value("Perro cita cercana"))
                 .andExpect(jsonPath("$[0].serviceNames[0]").value("Servicio seguimiento B2B"))
                 .andExpect(jsonPath("$[0].location").value("EN_INSTALACIONES"))
@@ -2692,8 +2705,12 @@ class ReceptionGroomingRequestControllerITTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].type").value("CONFIRMACION"))
+                .andExpect(jsonPath("$[0].dogId").value(firstDogId))
                 .andExpect(jsonPath("$[0].dogName").value("Perro confirmación aviso"))
                 .andExpect(jsonPath("$[0].serviceNames[0]").value("Servicio avisos B2B"))
+                .andExpect(jsonPath("$[0].servicePrices[0].serviceName").value("Servicio avisos B2B"))
+                .andExpect(jsonPath("$[0].servicePrices[0].price").value(35.0))
+                .andExpect(jsonPath("$[0].location").value(nullValue()))
                 .andExpect(jsonPath("$[0].read").value(false))
                 .andExpect(jsonPath("$[1].type").value("RECHAZO"))
                 .andExpect(jsonPath("$[1].dogName").value("Perro rechazo aviso"));

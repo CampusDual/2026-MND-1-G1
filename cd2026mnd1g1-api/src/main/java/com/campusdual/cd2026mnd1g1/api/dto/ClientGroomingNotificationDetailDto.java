@@ -11,10 +11,13 @@ public record ClientGroomingNotificationDetailDto(
         Long requestId,
         LocalDateTime occurredAt,
         ClientGroomingNotificationTypeDto type,
+        Long dogId,
         String dogName,
         List<String> serviceNames,
+        List<ClientGroomingServicePriceDto> servicePrices,
         GroomingRequestStatusDto resultStatus,
         boolean read,
+        GroomingAppointmentLocationDto location,
         List<ClientGroomingAppointmentDto> appointments
 ) {
 }

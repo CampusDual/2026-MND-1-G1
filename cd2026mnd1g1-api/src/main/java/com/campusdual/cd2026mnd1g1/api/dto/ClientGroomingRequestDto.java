@@ -9,9 +9,12 @@ import java.util.List;
 public record ClientGroomingRequestDto(
         Long id,
         LocalDateTime createdAt,
+        Long dogId,
         String dogName,
         List<String> serviceNames,
+        List<ClientGroomingServicePriceDto> servicePrices,
         GroomingRequestStatusDto status,
-        boolean appointmentCreated
+        boolean appointmentCreated,
+        GroomingAppointmentLocationDto location
 ) {
 }

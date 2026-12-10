@@ -35,7 +35,18 @@
         <p class="notice-date">{{ notification.occurredAt | date:'dd/MM/yyyy HH:mm' }}</p>
         <dl>
           <div><dt>Perro</dt><dd>{{ notification.dogName }}</dd></div>
-          <div><dt>Servicio</dt><dd>{{ notification.serviceNames.join(', ') }}</dd></div>
+          <div>
+            <dt>Servicio</dt>
+            <dd>
+              @for (service of notification.servicePrices; track service.serviceName; let last = $last) {
+                {{ service.serviceName }}
+                @if (service.price !== null) {
+                  · {{ service.price | currency:'EUR':'symbol':'1.0-2':'es' }}
+                }
+                @if (!last) {, }
+              }
+            </dd>
+          </div>
           <div><dt>Resultado de la solicitud</dt><dd>{{ notification.resultStatus }}</dd></div>
         </dl>
         @if (notification.type === 'CONFIRMACION') {
@@ -66,13 +77,18 @@
       <ul class="dog-card-list notice-list" aria-label="Avisos de peluquería">
         @for (item of notifications; track item.id) {
           <li [class.notice-unread]="!item.read" [class.notice-read]="item.read">
-            <app-dog-card [dogName]="item.dogName">
+            <app-dog-card [dogName]="item.dogName ?? 'Notificación'"
+              [photoUrl]="item.dogId === null ? null : dogPhotoUrl(item.dogId)"
+              [avatarIcon]="item.dogId === null ? notificationIcon : null">
               <span dog-card-subtitle [title]="occurredAtLabel(item.occurredAt)">
                 {{ occurredAtLabel(item.occurredAt) }}
               </span>
               <div dog-card-badges>
-                <span class="dog-card-badge">
-                  <svg [lucideIcon]="originIndicator.icon" aria-hidden="true"></svg>{{ originIndicator.label }}
+                @let location = locationIndicator(item.location);
+                <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned"
+                  [title]="location.label">
+                  @if (location.icon) {<svg [lucideIcon]="location.icon" aria-hidden="true"></svg>}
+                  <span class="dog-card-location-label">{{ location.label }}</span>
                 </span>
                 @let state = statusIndicator(item.type);
                 <span [class]="'dog-card-status ' + state.cssClass">
@@ -82,7 +98,15 @@
               <div dog-card-metadata>
                 <span class="dog-card-meta-item" [title]="item.serviceNames.join(', ')">
                   <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
-                  <span>{{ item.serviceNames.join(', ') }}</span>
+                  <span>
+                    @for (service of item.servicePrices; track service.serviceName; let last = $last) {
+                      {{ service.serviceName }}
+                      @if (service.price !== null) {
+                        · {{ service.price | currency:'EUR':'symbol':'1.0-2':'es' }}
+                      }
+                      @if (!last) {, }
+                    }
+                  </span>
                 </span>
                 <span class="dog-card-meta-item">
                   <span>{{ item.read ? 'Leído' : 'Sin leer' }}</span>

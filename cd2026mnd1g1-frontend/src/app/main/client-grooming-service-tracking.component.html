@@ -46,16 +46,14 @@
           <ul class="dog-card-list service-list">
             @for (service of confirmedServices; track service.id) {
               <li>
-                <app-dog-card [dogName]="service.dogName">
+                <app-dog-card [dogName]="service.dogName" [photoUrl]="dogPhotoUrl(service.dogId)">
                   <span dog-card-subtitle [title]="service.serviceNames.join(', ')">{{ service.serviceNames.join(', ') }}</span>
                   <div dog-card-badges>
-                    <span class="dog-card-badge">
-                      <svg [lucideIcon]="originIndicator.icon" aria-hidden="true"></svg>{{ originIndicator.label }}
-                    </span>
                     @let location = locationIndicator(service.location);
-                    <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned">
+                    <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned"
+                      [title]="location.label">
                       @if (location.icon) {<svg [lucideIcon]="location.icon" aria-hidden="true"></svg>}
-                      {{ service.location === null ? 'No indicada' : location.label }}
+                      <span class="dog-card-location-label">{{ location.label }}</span>
                     </span>
                     @let state = statusIndicator(service.status);
                     <span [class]="'dog-card-status ' + state.cssClass">
@@ -88,16 +86,14 @@
           <ul class="dog-card-list service-list">
             @for (service of completedServices; track service.id) {
               <li>
-                <app-dog-card [dogName]="service.dogName">
+                <app-dog-card [dogName]="service.dogName" [photoUrl]="dogPhotoUrl(service.dogId)">
                   <span dog-card-subtitle [title]="service.serviceNames.join(', ')">{{ service.serviceNames.join(', ') }}</span>
                   <div dog-card-badges>
-                    <span class="dog-card-badge">
-                      <svg [lucideIcon]="originIndicator.icon" aria-hidden="true"></svg>{{ originIndicator.label }}
-                    </span>
                     @let location = locationIndicator(service.location);
-                    <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned">
+                    <span class="dog-card-badge" [class.dog-card-unassigned]="location.unassigned"
+                      [title]="location.label">
                       @if (location.icon) {<svg [lucideIcon]="location.icon" aria-hidden="true"></svg>}
-                      {{ service.location === null ? 'No indicada' : location.label }}
+                      <span class="dog-card-location-label">{{ location.label }}</span>
                     </span>
                     @let state = statusIndicator(service.status);
                     <span [class]="'dog-card-status ' + state.cssClass">

@@ -1,4 +1,4 @@
-import { LucideHouse, LucideIconData, LucideTruck } from '@lucide/angular';
+import { LucideCircleHelp, LucideHouse, LucideIconData, LucideTruck } from '@lucide/angular';
 import { GroomingAppointmentLocation } from '../core/operational.models';
 
 export interface DogCardLocationIndicator {
@@ -20,10 +20,28 @@ const locationIndicators: Record<GroomingAppointmentLocation, DogCardLocationInd
   }
 };
 
+export interface DogCardLocationOptions {
+  clientCenterName: string | null;
+}
+
 export function getDogCardLocationIndicator(
-  location: GroomingAppointmentLocation | null
+  location: GroomingAppointmentLocation | null,
+  options?: DogCardLocationOptions
 ): DogCardLocationIndicator {
-  return location === null
-    ? { label: 'Sin asignar', icon: null, unassigned: true }
-    : locationIndicators[location];
+  if (location === null) {
+    return options === undefined
+      ? { label: 'Sin asignar', icon: null, unassigned: true }
+      : { label: 'Lugar por confirmar', icon: LucideCircleHelp.icon, unassigned: true };
+  }
+  const indicator: DogCardLocationIndicator = locationIndicators[location];
+  if (options === undefined) {
+    return indicator;
+  }
+  if (location === 'EN_INSTALACIONES') {
+    return { ...indicator, label: 'En PawCare' };
+  }
+  const centerName: string = options.clientCenterName?.trim() ?? '';
+  return centerName.length > 0
+    ? { ...indicator, label: `En ${centerName}` }
+    : { label: 'Lugar por confirmar', icon: LucideCircleHelp.icon, unassigned: true };
 }
