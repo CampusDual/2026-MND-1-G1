@@ -799,6 +799,7 @@ export interface CaregiverDogDetail {
   photoAvailable: boolean;
   arrivalAt: string | null;
   stayStatus: string;
+  modality: ReservationModality;
   groupName: string | null;
   feedingInstructions: string | null;
   temperament: string | null;

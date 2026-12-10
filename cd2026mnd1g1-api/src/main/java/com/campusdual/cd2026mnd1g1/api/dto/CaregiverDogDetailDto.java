@@ -18,6 +18,7 @@ public record CaregiverDogDetailDto(
         boolean photoAvailable,
         LocalDateTime arrivalAt,
         String stayStatus,
+        String modality,
         String groupName,
         String feedingInstructions,
         String temperament,

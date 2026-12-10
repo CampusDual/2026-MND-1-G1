@@ -3,13 +3,31 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideClock, LucideDynamicIcon, LucideLayoutGrid, LucidePawPrint } from '@lucide/angular';
+import {
+  LucideDynamicIcon,
+  LucideClock,
+  LucideIconData,
+  LucideLayoutGrid,
+  LucideNotebookText,
+  LucidePawPrint,
+  LucideTriangleAlert
+} from '@lucide/angular';
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { calculateDogAge, formatDogBirthDate, formatLocalTime } from '../core/dog-date.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import {
+  getDailyActivityStyle,
+  getNotificationSeverityStyle,
+  NotificationVisualStyle
+} from '../core/notification-style.config';
 import { DogCardComponent } from '../shared/dog-card.component';
-import { DogAvatarComponent } from '../shared/dog-avatar.component';
+import { ActivityFilterGroupComponent, ActivityFilterOption } from '../shared/activity-filter-group.component';
+import { ActivityItemComponent } from '../shared/activity-item.component';
+import { DogProfileHeaderComponent } from '../shared/dog-profile-header.component';
+import { ReservationCareCardComponent } from '../shared/reservation-care-card.component';
+import { getModalityIndicator, getPresenceIndicator } from './reservation-presentation.config';
 import {
   CaregiverDogDetail,
   CaregiverDogSummary,
@@ -21,13 +39,35 @@ import {
   DogSize
 } from '../core/operational.models';
 
+type CaregiverActivityFilter = 'ALL' | 'INCIDENTS' | 'CARE';
+
+interface CaregiverActivity {
+  id: string;
+  type: 'INCIDENT' | 'CARE';
+  title: string;
+  description: string | null;
+  dateTime: string;
+  visualStyle: NotificationVisualStyle;
+  badge: NotificationVisualStyle | null;
+}
+
 /**
  * Muestra los perros asignados al cuidador para hoy y sus fichas de consulta.
  */
 @Component({
   selector: 'app-caregiver-dogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogAvatarComponent, DogCardComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    LucideDynamicIcon,
+    DogCardComponent,
+    DogProfileHeaderComponent,
+    ActivityFilterGroupComponent,
+    ActivityItemComponent,
+    ReservationCareCardComponent
+  ],
   templateUrl: './caregiver-dogs.component.html',
   styleUrl: './caregiver-dogs.component.scss'
 })
@@ -62,6 +102,74 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
   incidentSeverity: IncidentSeverity | null = null;
   incidentDescription: string = '';
   isSavingIncident: boolean = false;
+  activityFilter: CaregiverActivityFilter = 'ALL';
+  readonly summaryIcon: LucideIconData = LucideNotebookText.icon;
+  readonly incidentIcon: LucideIconData = LucideTriangleAlert.icon;
+
+  get activities(): CaregiverActivity[] {
+    const careActivities: CaregiverActivity[] = this.records.map((record) => ({
+      id: `care-${record.id}`,
+      type: 'CARE',
+      title: this.recordTypeLabel(record.type),
+      description: record.notes,
+      dateTime: record.dateTime,
+      visualStyle: getDailyActivityStyle(record.type),
+      badge: null
+    }));
+    const incidentActivities: CaregiverActivity[] = this.incidents.map((incident) => ({
+      id: `incident-${incident.id}`,
+      type: 'INCIDENT',
+      title: 'Incidencia',
+      description: incident.description,
+      dateTime: incident.dateTime,
+      visualStyle: getNotificationSeverityStyle(incident.severity),
+      badge: getNotificationSeverityStyle(incident.severity)
+    }));
+    return [...careActivities, ...incidentActivities]
+      .sort((first, second) =>
+        second.dateTime.localeCompare(first.dateTime) || second.id.localeCompare(first.id));
+  }
+
+  get filteredActivities(): CaregiverActivity[] {
+    if (this.activityFilter === 'INCIDENTS') {
+      return this.activities.filter((item) => item.type === 'INCIDENT');
+    }
+    if (this.activityFilter === 'CARE') {
+      return this.activities.filter((item) => item.type === 'CARE');
+    }
+    return this.activities;
+  }
+
+  get activityEmptyMessage(): string {
+    if (this.activityFilter === 'INCIDENTS') {
+      return 'Todavía no hay incidencias hoy';
+    }
+    if (this.activityFilter === 'CARE') {
+      return 'Todavía no hay cuidados registrados hoy';
+    }
+    return 'Todavía no hay registros hoy';
+  }
+
+  get activityFilterOptions(): ActivityFilterOption[] {
+    return [
+      { id: 'ALL', label: 'Todo', count: this.activities.length },
+      {
+        id: 'INCIDENTS',
+        label: 'Incidencias',
+        count: this.incidents.length,
+        icon: this.incidentIcon
+      },
+      { id: 'CARE', label: 'Cuidados', count: this.records.length, icon: this.summaryIcon }
+    ];
+  }
+
+  get modalityIndicator(): ReturnType<typeof getModalityIndicator> | null {
+    return this.dog ? getModalityIndicator(this.dog.modality) : null;
+  }
+
+  get presenceIndicator(): ReturnType<typeof getPresenceIndicator> {
+    return getPresenceIndicator('EN_EL_CENTRO');
+  }
 
   readonly dailyRecordTypes: { value: DailyRecordType; label: string }[] = [
     { value: 'COMIDA', label: 'Comida' },
@@ -164,7 +272,55 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
   }
 
   sizeLabel(size: DogSize): string {
-    return this.sizes.find((option) => option.value === size)?.label ?? size;
+    const label: string = this.sizes.find((option) => option.value === size)?.label ?? size;
+    return `${label.charAt(0)}${label.slice(1).toLowerCase()}`;
+  }
+
+  dogAge(birthDate: string | null): string {
+    return birthDate === null ? 'Edad no indicada' : calculateDogAge(birthDate);
+  }
+
+  birthDateTitle(birthDate: string | null): string {
+    return birthDate === null ? 'Fecha de nacimiento no indicada' : formatDogBirthDate(birthDate);
+  }
+
+  formatTime(dateTime: string | null): string {
+    return formatLocalTime(dateTime);
+  }
+
+  formatArrival(dateTime: string | null): string {
+    if (dateTime === null) {
+      return 'Entrada no registrada';
+    }
+    return `Entrada: ${this.formatTime(dateTime)}`;
+  }
+
+  arrivalTitle(dateTime: string | null): string {
+    if (dateTime === null) {
+      return 'Entrada no registrada';
+    }
+    const date: string = dateTime.split('T')[0];
+    return `${this.formatDate(date)} · ${this.formatTime(dateTime)}`;
+  }
+
+  formatDate(date: string): string {
+    const [year, month, day] = date.split('-').map(Number);
+    if (!year || !month || !day) {
+      return 'Fecha no disponible';
+    }
+    return new Intl.DateTimeFormat('es-ES', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(new Date(Date.UTC(year, month - 1, day)));
+  }
+
+  setActivityFilter(filter: string): void {
+    if (filter === 'ALL' || filter === 'INCIDENTS' || filter === 'CARE') {
+      this.activityFilter = filter;
+    }
   }
 
   retry(): void {

@@ -3891,6 +3891,7 @@ components:
         - size
         - photoAvailable
         - stayStatus
+        - modality
         - allergies
         - medications
         - incompatibilities
@@ -3908,6 +3909,7 @@ components:
         photoAvailable: { type: boolean }
         arrivalAt: { type: string, format: date-time, nullable: true }
         stayStatus: { type: string, enum: [EN_EL_CENTRO] }
+        modality: { type: string, enum: [DIA_COMPLETO, MEDIA_JORNADA, MANANA, TARDE] }
         groupName: { type: string, maxLength: 120, nullable: true }
         feedingInstructions:
           type: string

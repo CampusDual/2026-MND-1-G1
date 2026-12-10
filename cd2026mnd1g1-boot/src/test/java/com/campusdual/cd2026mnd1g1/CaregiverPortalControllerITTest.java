@@ -61,6 +61,7 @@ class CaregiverPortalControllerITTest {
                         .header("Authorization", basicAuthorization(caregiver)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reservationId").value(reservationId))
+                .andExpect(jsonPath("$.modality").value("DIA_COMPLETO"))
                 .andExpect(jsonPath("$.temperament").value("Tranquila"))
                 .andExpect(jsonPath("$.feedingInstructions").value("Dos raciones"))
                 .andExpect(jsonPath("$.tutor.name").exists())

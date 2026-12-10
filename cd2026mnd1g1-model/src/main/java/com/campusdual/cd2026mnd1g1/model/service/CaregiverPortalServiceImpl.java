@@ -434,6 +434,7 @@ public class CaregiverPortalServiceImpl implements CaregiverPortalService {
                 dog.getPhotoUrl() != null && !dog.getPhotoUrl().isBlank(),
                 arrivalAt,
                 "EN_EL_CENTRO",
+                reservation.getModality().name(),
                 reservation.getGroup() == null ? null : reservation.getGroup().getName(),
                 dog.getFeedingInstructions(),
                 dog.getTemperament(),

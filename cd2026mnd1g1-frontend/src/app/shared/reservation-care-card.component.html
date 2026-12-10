@@ -1,6 +1,6 @@
 @if (careDog; as dog) {
 <section class="detail-card care-card" [class.embedded-care-card]="embedded">
-  <h2>Información de cuidados registrada</h2>
+  <h2>{{ title }}</h2>
   @if (allCareInformationFromTutor(dog)) {
     <p class="source-note">Información aportada por el tutor</p>
   }
@@ -70,4 +70,60 @@
     </p>
   </div>
 </section>
+} @else {
+@if (caregiverDog; as dog) {
+<section class="detail-card care-card" [class.embedded-care-card]="embedded">
+  <h2>{{ title }}</h2>
+  @if (dog.temperament) {
+  <div class="care-section">
+    <h3>Temperamento</h3>
+    <p>{{ dog.temperament }}</p>
+  </div>
+  } @else {
+    <p class="muted">Sin información de temperamento registrada</p>
+  }
+  @if (dog.feedingInstructions) {
+    <div class="care-section">
+      <h3>Pautas de alimentación</h3>
+      <p>{{ dog.feedingInstructions }}</p>
+    </div>
+  } @else {
+    <p class="muted">Sin pautas de alimentación registradas</p>
+  }
+  <div class="care-section">
+    <div class="allergy-section">
+      <h3><svg [lucideIcon]="allergyAlertIcon" aria-hidden="true"></svg>Alergias</h3>
+      @if (dog.allergies.length === 0) {
+        <p>Sin alergias registradas</p>
+      } @else {
+        <ul>
+          @for (allergy of dog.allergies; track allergy.description) {
+            <li>{{ allergy.description }}</li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+  <div class="care-section">
+    @if (dog.medications.length > 0) {
+      <h3>Medicación</h3>
+      <ul>
+        @for (medication of dog.medications; track medication.id) {
+          <li><strong>{{ medication.medication }}</strong>
+            @if (medication.dosage) { — {{ medication.dosage }} }
+            · Pauta registrada: {{ medication.instructions }}
+          </li>
+          <small>Pauta registrada{{ medication.declaredByTutor ? ' por el tutor' : ' por el centro' }}. No indica autorización clínica ni dosis administrada.</small>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Sin medicación registrada</p>
+    }
+    <p class="medication-note">
+      <svg [lucideIcon]="infoIcon" aria-hidden="true"></svg>
+      Información de consulta únicamente. No se administra ni modifica medicación desde la llegada.
+    </p>
+  </div>
+</section>
+}
 }

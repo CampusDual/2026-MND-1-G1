@@ -1,6 +1,10 @@
 import { Component, Input } from '@angular/core';
 import { LucideDynamicIcon, LucideInfo, LucideTriangleAlert } from '@lucide/angular';
-import { ReceptionDog, ReceptionReservationDetail } from '../core/operational.models';
+import {
+  CaregiverDogDetail,
+  ReceptionDog,
+  ReceptionReservationDetail
+} from '../core/operational.models';
 
 /**
  * Muestra los cuidados del perro y la procedencia de la información registrada.
@@ -15,7 +19,9 @@ import { ReceptionDog, ReceptionReservationDetail } from '../core/operational.mo
 export class ReservationCareCardComponent {
   @Input() reservation: ReceptionReservationDetail | null = null;
   @Input() dog: ReceptionDog | null = null;
+  @Input() caregiverDog: CaregiverDogDetail | null = null;
   @Input() embedded: boolean = false;
+  @Input() title: string = 'Información de cuidados registrada';
 
   readonly infoIcon = LucideInfo.icon;
   readonly allergyAlertIcon = LucideTriangleAlert.icon;

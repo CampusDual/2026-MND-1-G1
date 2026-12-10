@@ -36,25 +36,9 @@
       @if (notifications.length === 0) {
         <div class="state-card">No tienes notificaciones disponibles.</div>
       } @else {
-        <div class="notification-filters" role="group" aria-label="Filtrar notificaciones">
-          <button type="button" class="notification-filter"
-            [class.selected]="activeFilter === 'ALL'" [attr.aria-pressed]="activeFilter === 'ALL'"
-            (click)="setFilter('ALL')">
-            Todas ({{ notifications.length }})
-          </button>
-          <button type="button" class="notification-filter"
-            [class.selected]="activeFilter === 'INCIDENTS'"
-            [attr.aria-pressed]="activeFilter === 'INCIDENTS'" (click)="setFilter('INCIDENTS')">
-            <svg [lucideIcon]="incidentIcon" aria-hidden="true"></svg>
-            Incidencias ({{ incidentCount }})
-          </button>
-          <button type="button" class="notification-filter"
-            [class.selected]="activeFilter === 'SUMMARIES'"
-            [attr.aria-pressed]="activeFilter === 'SUMMARIES'" (click)="setFilter('SUMMARIES')">
-            <svg [lucideIcon]="summaryIcon" aria-hidden="true"></svg>
-            Resúmenes ({{ summaryCount }})
-          </button>
-        </div>
+        <app-activity-filter-group [options]="filterOptions" [selected]="activeFilter"
+          ariaLabel="Filtrar notificaciones" (selectedChange)="setFilter($event)">
+        </app-activity-filter-group>
         @if (filteredNotifications.length === 0) {
           <div class="state-card notification-empty" role="status">{{ filterEmptyMessage }}</div>
         } @else {
@@ -66,37 +50,15 @@
                   @for (item of group.notifications; track item.type + '-' + item.itemId) {
                     @let style = notificationStyle(item.type);
                     @let appearance = notificationAppearance(item);
-                    <a class="notification-item" [class.unread]="!item.read"
-                      [ngClass]="appearance.cssClass"
+                    <a class="notification-link"
                       [routerLink]="item.type === 'RESUMEN_DIARIO'
                         ? ['/mis-perros', item.dogId, 'resumenes', item.itemId]
                         : ['/notificaciones/incidencias', item.itemId]">
-                      <span class="notification-icon" [ngClass]="appearance.iconClass"
-                        [style.backgroundColor]="appearance.backgroundColor"
-                        [style.color]="appearance.foregroundColor" aria-hidden="true">
-                        <svg [lucideIcon]="appearance.icon" aria-hidden="true"></svg>
-                      </span>
-                      <span class="notification-copy">
-                        <span class="notification-heading">
-                          <strong class="notification-title">
-                            {{ style.label }} · {{ item.dogName }}
-                          </strong>
-                          @if (item.type === 'AVISO_INCIDENCIA') {
-                            @let severity = severityStyle(item.severity);
-                            <span class="severity-badge" [ngClass]="severity.cssClass"
-                              [style.backgroundColor]="severity.backgroundColor"
-                              [style.color]="severity.foregroundColor">
-                              {{ severity.label }}
-                            </span>
-                          }
-                        </span>
-                      </span>
-                      <span class="notification-time">
-                        {{ formatTime(item.occurredAt) }}
-                        @if (!item.read) {
-                          <span class="unread-indicator" role="img" aria-label="No leída"></span>
-                        }
-                      </span>
+                      <app-activity-item [visualStyle]="appearance"
+                        [title]="style.label + ' · ' + item.dogName"
+                        [badge]="item.type === 'AVISO_INCIDENCIA' ? severityStyle(item.severity) : null"
+                        [time]="formatTime(item.occurredAt)" [unread]="!item.read">
+                      </app-activity-item>
                     </a>
                   }
                 </div>

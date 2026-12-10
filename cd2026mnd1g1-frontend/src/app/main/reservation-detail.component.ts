@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
+import { calculateDogAge, formatDogBirthDate } from '../core/dog-date.util';
 import {
   ReceptionDepartureData,
   ReceptionDepartureRequest,
@@ -99,33 +100,11 @@ export class ReservationDetailComponent implements OnInit {
   }
 
   dogAge(birthDate: string): string {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
-      return 'Fecha no válida';
-    }
-    const birth: Date = new Date(`${birthDate}T00:00:00Z`);
-    if (Number.isNaN(birth.getTime()) || birth.toISOString().slice(0, 10) !== birthDate) {
-      return 'Fecha no válida';
-    }
-    const now: Date = new Date();
-    let months: number = (now.getUTCFullYear() - birth.getUTCFullYear()) * 12
-      + now.getUTCMonth() - birth.getUTCMonth();
-    if (now.getUTCDate() < birth.getUTCDate()) {
-      months -= 1;
-    }
-    if (months < 0) {
-      return 'Edad no disponible';
-    }
-    const years: number = Math.floor(months / 12);
-    if (years > 0) {
-      return `${years} ${years === 1 ? 'año' : 'años'}`;
-    }
-    return months === 0 ? 'Menos de un mes' : `${months} ${months === 1 ? 'mes' : 'meses'}`;
+    return calculateDogAge(birthDate);
   }
 
   birthDateTitle(birthDate: string): string {
-    return this.dogAge(birthDate) === 'Fecha no válida'
-      ? birthDate
-      : this.formatDate(birthDate);
+    return formatDogBirthDate(birthDate);
   }
 
   openArrivalForm(): void {

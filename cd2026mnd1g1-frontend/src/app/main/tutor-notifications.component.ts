@@ -4,7 +4,6 @@ import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
-  LucideDynamicIcon,
   LucideIconData
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
@@ -15,6 +14,11 @@ import {
   NotificationVisualStyle
 } from '../core/notification-style.config';
 import { NotificationRefreshService } from '../shared/notification-refresh.service';
+import {
+  ActivityFilterGroupComponent,
+  ActivityFilterOption
+} from '../shared/activity-filter-group.component';
+import { ActivityItemComponent } from '../shared/activity-item.component';
 import {
   IncidentSeverity,
   TutorNotificationType,
@@ -36,7 +40,7 @@ interface NotificationDayGroup {
 @Component({
   selector: 'app-tutor-notifications',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon],
+  imports: [CommonModule, RouterLink, ActivityFilterGroupComponent, ActivityItemComponent],
   templateUrl: './tutor-notifications.component.html',
   styleUrl: './tutor-notifications.component.scss'
 })
@@ -54,6 +58,13 @@ export class TutorNotificationsComponent implements OnDestroy {
   notFound: boolean = false;
   readonly summaryIcon: LucideIconData = getNotificationTypeStyle('RESUMEN_DIARIO').icon;
   readonly incidentIcon: LucideIconData = getNotificationTypeStyle('AVISO_INCIDENCIA').icon;
+  get filterOptions(): ActivityFilterOption[] {
+    return [
+      { id: 'ALL', label: 'Todas', count: this.notifications.length },
+      { id: 'INCIDENTS', label: 'Incidencias', count: this.incidentCount, icon: this.incidentIcon },
+      { id: 'SUMMARIES', label: 'Resúmenes', count: this.summaryCount, icon: this.summaryIcon }
+    ];
+  }
 
   get filteredNotifications(): TutorNotification[] {
     if (this.activeFilter === 'INCIDENTS') {
@@ -148,8 +159,10 @@ export class TutorNotificationsComponent implements OnDestroy {
     return getNotificationSeverityStyle(severity);
   }
 
-  setFilter(filter: NotificationFilter): void {
-    this.activeFilter = filter;
+  setFilter(filter: string): void {
+    if (filter === 'ALL' || filter === 'INCIDENTS' || filter === 'SUMMARIES') {
+      this.activeFilter = filter;
+    }
   }
 
   formatTime(value: string): string {

@@ -1,9 +1,18 @@
 import {
+  LucideBedDouble,
+  LucideClipboardCheck,
+  LucideFootprints,
+  LucideGamepad2,
   LucideIconData,
   LucideNotebookText,
-  LucideTriangleAlert
+  LucideTriangleAlert,
+  LucideUtensils
 } from '@lucide/angular';
-import { IncidentSeverity, TutorNotificationType } from './operational.models';
+import {
+  DailyRecordType,
+  IncidentSeverity,
+  TutorNotificationType
+} from './operational.models';
 
 export interface NotificationVisualStyle {
   icon: LucideIconData;
@@ -68,6 +77,53 @@ export const NOTIFICATION_STYLES: Record<TutorNotificationType, NotificationVisu
     }
   }
 };
+
+export const DAILY_ACTIVITY_STYLES: Record<DailyRecordType, NotificationVisualStyle> = {
+  COMIDA: {
+    icon: LucideUtensils.icon,
+    label: 'Comida',
+    cssClass: 'activity-record',
+    iconClass: 'activity-record-icon',
+    backgroundColor: 'var(--brand-light)',
+    foregroundColor: 'var(--teal)'
+  },
+  PASEO: {
+    icon: LucideFootprints.icon,
+    label: 'Paseo',
+    cssClass: 'activity-record',
+    iconClass: 'activity-record-icon',
+    backgroundColor: 'var(--brand-light)',
+    foregroundColor: 'var(--teal)'
+  },
+  JUEGO: {
+    icon: LucideGamepad2.icon,
+    label: 'Juego',
+    cssClass: 'activity-record',
+    iconClass: 'activity-record-icon',
+    backgroundColor: 'var(--brand-light)',
+    foregroundColor: 'var(--teal)'
+  },
+  DESCANSO: {
+    icon: LucideBedDouble.icon,
+    label: 'Descanso',
+    cssClass: 'activity-record',
+    iconClass: 'activity-record-icon',
+    backgroundColor: 'var(--brand-light)',
+    foregroundColor: 'var(--teal)'
+  },
+  OTRO: {
+    icon: LucideClipboardCheck.icon,
+    label: 'Otro cuidado',
+    cssClass: 'activity-record',
+    iconClass: 'activity-record-icon',
+    backgroundColor: 'var(--brand-light)',
+    foregroundColor: 'var(--teal)'
+  }
+};
+
+export function getDailyActivityStyle(type: DailyRecordType): NotificationVisualStyle {
+  return DAILY_ACTIVITY_STYLES[type];
+}
 
 export function getNotificationTypeStyle(type: TutorNotificationType): NotificationVisualStyle {
   return NOTIFICATION_STYLES[type];

@@ -1,0 +1,27 @@
+<article class="activity-item" [ngClass]="visualStyle.cssClass" [class.unread]="unread">
+  <span class="activity-item-icon" [ngClass]="visualStyle.iconClass"
+    [style.backgroundColor]="visualStyle.backgroundColor"
+    [style.color]="visualStyle.foregroundColor" aria-hidden="true">
+    <svg [lucideIcon]="visualStyle.icon" aria-hidden="true"></svg>
+  </span>
+  <span class="activity-item-copy">
+    <span class="activity-item-heading">
+      <strong class="activity-item-title">{{ title }}</strong>
+      @if (badge) {
+        <span class="activity-item-badge" [ngClass]="badge.cssClass"
+          [style.backgroundColor]="badge.backgroundColor" [style.color]="badge.foregroundColor">
+          {{ badge.label }}
+        </span>
+      }
+    </span>
+    @if (description) {
+      <span class="activity-item-description" [title]="description">{{ description }}</span>
+    }
+  </span>
+  <span class="activity-item-time">
+    {{ time }}
+    @if (unread) {
+      <span class="activity-item-unread" role="img" aria-label="No leída"></span>
+    }
+  </span>
+</article>

@@ -9,21 +9,21 @@
       </div>
     } @else if (isDetail && dog) {
       <button type="button" class="back-link app-page-back-link" (click)="backToList()">← Volver a Mis perros de hoy</button>
-      <div class="app-page-heading">
-        <div>
-          <p class="app-page-eyebrow">FICHA DEL PERRO</p>
-          <h1 class="app-page-title">{{ dog.name }}</h1>
-        </div>
-        <div class="app-heading-actions">
-          <button type="button" class="app-secondary-action" (click)="openRecordForm()">Registrar cuidados</button>
-          <button type="button" class="app-secondary-action" (click)="openIncidentForm()">Registrar incidencia</button>
-          @if (summary) {
-            <button type="button" class="app-primary-action" disabled>Resumen publicado</button>
-          } @else {
-            <button type="button" class="app-primary-action" (click)="openSummaryForm()">Preparar resumen</button>
-          }
-        </div>
-      </div>
+      <app-dog-profile-header
+        [dogName]="dog.name"
+        [photoUrl]="dogPhotoSource(dog.id, dog.reservationId, dog.photoAvailable)"
+        [tutorName]="dog.tutor?.name ?? null"
+        [groupName]="dog.groupName"
+        [arrivalTime]="dog.arrivalAt ? formatTime(dog.arrivalAt) : null"
+        [modality]="modalityIndicator"
+        [presence]="presenceIndicator"
+        (photoError)="onDogPhotoError(dog.id, dog.reservationId)">
+        <button type="button" class="app-primary-action" (click)="openRecordForm()">Registrar cuidados</button>
+        <button type="button" class="app-secondary-action" (click)="openIncidentForm()">Registrar incidencia</button>
+        @if (!summary) {
+          <button type="button" class="app-secondary-action" (click)="openSummaryForm()">Preparar resumen</button>
+        }
+      </app-dog-profile-header>
 
       @if (showSummaryForm) {
         <section class="detail-card">
@@ -102,117 +102,99 @@
         </section>
       }
 
-      <section class="detail-card">
-        <app-dog-avatar class="dog-photo dog-avatar" [dogName]="dog.name"
-          [photoUrl]="dogPhotoSource(dog.id, dog.reservationId, dog.photoAvailable)"
-          [fallbackText]="dog.name.charAt(0)"
-          (photoError)="onDogPhotoError(dog.id, dog.reservationId)">
-        </app-dog-avatar>
-        <dl>
-          <div><dt>Nombre</dt><dd>{{ dog.name }}</dd></div>
-          <div><dt>Identificación operativa</dt><dd>Ficha {{ dog.id }} · Reserva {{ dog.reservationId }}</dd></div>
-          <div><dt>Raza</dt><dd>{{ dog.breed || 'No indicada' }}</dd></div>
-          <div><dt>Tamaño</dt><dd>{{ sizeLabel(dog.size) }}</dd></div>
-          <div><dt>Fecha de nacimiento</dt><dd>{{ dog.birthDate || 'No indicada' }}</dd></div>
-          <div><dt>Grupo</dt><dd>{{ dog.groupName || 'No indicado' }}</dd></div>
-          <div><dt>Hora de llegada</dt><dd>{{ dog.arrivalAt || 'No disponible' }}</dd></div>
-          <div><dt>Estado de estancia</dt><dd>En el centro</dd></div>
-        </dl>
-      </section>
-
-      <section class="detail-card">
-        <h2>Tutor y contacto operativo</h2>
-        @if (dog.tutor) {
-          <dl>
-            <div><dt>Nombre</dt><dd>{{ dog.tutor.name }}</dd></div>
-            <div><dt>Teléfono</dt><dd>{{ dog.tutor.phone }}</dd></div>
-          </dl>
-        } @else {
-          <p>No hay un tutor asociado a esta ficha.</p>
-        }
-      </section>
-
-      <section class="detail-card">
-        <h2>Información de cuidados</h2>
-        <dl>
-          <div><dt>Pautas de alimentación</dt><dd>{{ dog.feedingInstructions || 'Sin pautas de alimentación registradas' }}</dd></div>
-          <div><dt>Temperamento</dt><dd>{{ dog.temperament || 'Sin información de temperamento registrada' }}</dd></div>
-        </dl>
-        <h3>Alergias</h3>
-        @if (dog.allergies.length === 0) {
-          <p>No hay alergias registradas</p>
-        } @else {
-          <ul>@for (allergy of dog.allergies; track allergy.description) { <li>{{ allergy.description }}</li> }</ul>
-        }
-        <h3>Pautas de medicación</h3>
-        @if (dog.medications.length === 0) {
-          <p>No hay pautas de medicación registradas</p>
-        } @else {
-          <ul>
-            @for (medication of dog.medications; track medication.id) {
-              <li><strong>{{ medication.medication }}</strong>
-                @if (medication.dosage) { — {{ medication.dosage }} }<br>{{ medication.instructions }}</li>
-              <small>Pauta registrada{{ medication.declaredByTutor ? ' por el tutor' : ' por el centro' }}. No indica autorización clínica ni dosis administrada.</small>
+      <div class="caregiver-detail-grid">
+        <section class="caregiver-today-column" aria-label="Actividad de hoy">
+          <section class="detail-card activity-card">
+            <h2>Actividad de hoy</h2>
+            <app-activity-filter-group [options]="activityFilterOptions" [selected]="activityFilter"
+              ariaLabel="Filtrar actividad de hoy" (selectedChange)="setActivityFilter($event)">
+            </app-activity-filter-group>
+            @if (filteredActivities.length === 0) {
+              <div class="activity-empty">
+                <p>{{ activityEmptyMessage }}</p>
+                @if (activities.length === 0) {
+                  <button type="button" class="app-secondary-action" (click)="openRecordForm()">
+                    Registrar cuidados
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="activity-list">
+                @for (activity of filteredActivities; track activity.id) {
+                  <app-activity-item
+                    [visualStyle]="activity.visualStyle"
+                    [title]="activity.title"
+                    [description]="activity.description"
+                    [badge]="activity.badge"
+                    [time]="formatTime(activity.dateTime)">
+                  </app-activity-item>
+                }
+              </div>
             }
-          </ul>
-        }
-      </section>
+          </section>
 
-      <section class="detail-card">
-        <h2>Información operativa interna</h2>
-        @if (dog.incompatibilities.length === 0) {
-          <p>No hay incompatibilidades registradas</p>
-        } @else {
-          <ul>
-            @for (item of dog.incompatibilities; track item.incompatibleDogName) {
-              <li><strong>{{ item.incompatibleDogName }}</strong>{{ item.reason ? ': ' + item.reason : '' }}</li>
+          <section class="detail-card summary-card">
+            <div class="summary-card-heading">
+              <h2>Resumen del día</h2>
+              @if (summary) {
+                <span class="summary-status published">Publicado · {{ formatTime(summary.publishedAt) }}</span>
+              } @else {
+                <span class="summary-status">Sin publicar</span>
+              }
+            </div>
+            @if (summary) {
+              <p class="summary-text">{{ summary.text }}</p>
+            } @else {
+              <p class="muted">Todavía no hay un resumen publicado</p>
+              <button type="button" class="app-secondary-action" (click)="openSummaryForm()">
+                Preparar resumen
+              </button>
             }
-          </ul>
-        }
-      </section>
+          </section>
+        </section>
 
-      <section class="detail-card">
-        <h2>Registros diarios</h2>
-        @if (records.length === 0) {
-          <p>No hay registros de cuidados guardados.</p>
-        } @else {
-          <ul>
-            @for (record of records; track record.id) {
-              <li>
-                <strong>{{ recordTypeLabel(record.type) }}</strong>
-                — {{ record.dateTime }}
-                @if (record.notes) {<p>{{ record.notes }}</p>}
-              </li>
+        <aside class="caregiver-profile-column" aria-label="Ficha del perro">
+          <section class="detail-card profile-card">
+            <h2>Perro</h2>
+            <dl>
+              <div><dt>Raza</dt><dd>{{ dog.breed || 'No indicada' }}</dd></div>
+              <div><dt>Tamaño</dt><dd>{{ sizeLabel(dog.size) }}</dd></div>
+              <div>
+                <dt>Edad</dt>
+                <dd [title]="birthDateTitle(dog.birthDate)">{{ dogAge(dog.birthDate) }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <app-reservation-care-card [caregiverDog]="dog" title="Cuidados"></app-reservation-care-card>
+
+          <section class="detail-card profile-card">
+            <h2>Tutor</h2>
+            @if (dog.tutor) {
+              <dl>
+                <div><dt>Nombre</dt><dd>{{ dog.tutor.name }}</dd></div>
+                <div><dt>Teléfono de contacto</dt><dd>{{ dog.tutor.phone }}</dd></div>
+              </dl>
+            } @else {
+              <p class="muted">No hay un tutor asociado a esta ficha.</p>
             }
-          </ul>
-        }
-      </section>
+          </section>
 
-      <section class="detail-card">
-        <h2>Incidencias internas</h2>
-        @if (incidents.length === 0) {
-          <p>No hay incidencias registradas.</p>
-        } @else {
-          <ul>
-            @for (incident of incidents; track incident.id) {
-              <li>
-                <strong>{{ incident.severity }}</strong> — {{ incident.dateTime }}
-                <p>{{ incident.description }}</p>
-              </li>
+          <section class="detail-card profile-card">
+            <h2>Información interna</h2>
+            @if (dog.incompatibilities.length === 0) {
+              <p class="muted">Sin incompatibilidades registradas</p>
+            } @else {
+              <ul>
+                @for (item of dog.incompatibilities; track item.incompatibleDogName) {
+                  <li><strong>{{ item.incompatibleDogName }}</strong>{{ item.reason ? ': ' + item.reason : '' }}</li>
+                }
+              </ul>
             }
-          </ul>
-        }
-      </section>
-
-      <section class="detail-card">
-        <h2>Resumen publicado</h2>
-        @if (summary) {
-          <p>{{ summary.text }}</p>
-          <small>Publicado el {{ summary.publishedAt }}</small>
-        } @else {
-          <p>Todavía no hay un resumen publicado.</p>
-        }
-      </section>
+          </section>
+          <p class="operational-reference">Ficha #{{ dog.id }} · Reserva #{{ dog.reservationId }}</p>
+        </aside>
+      </div>
     } @else {
       <div class="app-page-heading">
         <div>
@@ -246,9 +228,9 @@
                     <svg [lucideIcon]="groupIcon" aria-hidden="true"></svg>
                     <span>{{ dog.groupName || 'Grupo no indicado' }}</span>
                   </span>
-                  <span class="dog-card-meta-item" [title]="dog.arrivalAt || 'Entrada: No disponible'">
+                  <span class="dog-card-meta-item" [title]="arrivalTitle(dog.arrivalAt)">
                     <svg [lucideIcon]="arrivalIcon" aria-hidden="true"></svg>
-                    <span>Entrada: {{ dog.arrivalAt || 'No disponible' }}</span>
+                    <span>{{ formatArrival(dog.arrivalAt) }}</span>
                   </span>
                 </div>
                 <div dog-card-actions>
