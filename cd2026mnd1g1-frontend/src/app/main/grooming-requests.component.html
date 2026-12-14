@@ -24,7 +24,7 @@
         <select [(ngModel)]="origin">
           <option value="">Todos</option>
           <option value="INTERNA">Interna</option>
-          <option value="B2B">B2B · Guardería cliente</option>
+          <option value="B2B">{{ daycareClientOriginLabel() }}</option>
         </select>
       </label>
       <label class="app-form-label">

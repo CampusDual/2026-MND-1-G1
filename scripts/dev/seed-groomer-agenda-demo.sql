@@ -231,7 +231,7 @@ WHERE appointment_ref.fixture_key = 'grooming.agenda.appointment.internal.reques
 
 INSERT INTO cita_peluqueria (perro_id, peluquero_id, inicio, duracion_min, lugar, estado, observaciones)
 SELECT dog_ref.entity_id, groomer_ref.entity_id, TIMESTAMP(CURRENT_DATE + 1, TIME '12:00:00'),
-       75, 'DESPLAZADO', 'COMPLETADA', 'Fixture agenda demo B2B completada'
+       75, 'DESPLAZADO', 'COMPLETADA', 'Fixture agenda demo completada'
 FROM dev_fixture_registry dog_ref
 JOIN dev_fixture_registry groomer_ref ON groomer_ref.fixture_key = 'grooming.agenda.groomer.internal'
 WHERE dog_ref.fixture_key = 'grooming.dog.b2b'
@@ -252,7 +252,7 @@ JOIN dev_fixture_registry groomer_ref ON groomer_ref.fixture_key = 'grooming.age
 WHERE c.perro_id = dog_ref.entity_id
   AND c.peluquero_id = groomer_ref.entity_id
   AND c.inicio = TIMESTAMP(CURRENT_DATE + 1, TIME '12:00:00')
-  AND c.observaciones = 'Fixture agenda demo B2B completada'
+  AND c.observaciones = 'Fixture agenda demo completada'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry
       WHERE fixture_key = 'grooming.agenda.appointment.b2b.completed'
@@ -285,7 +285,7 @@ WHERE appointment_ref.fixture_key = 'grooming.agenda.appointment.b2b.completed'
 
 INSERT INTO cita_peluqueria (perro_id, peluquero_id, inicio, duracion_min, lugar, estado, observaciones)
 SELECT dog_ref.entity_id, groomer_ref.entity_id, TIMESTAMP(CURRENT_DATE + 1, TIME '15:30:00'),
-       60, 'DESPLAZADO', 'CONFIRMADA', 'Fixture agenda demo B2B confirmada para gestión'
+       60, 'DESPLAZADO', 'CONFIRMADA', 'Fixture agenda demo confirmada para gestión'
 FROM dev_fixture_registry dog_ref
 JOIN dev_fixture_registry groomer_ref ON groomer_ref.fixture_key = 'grooming.agenda.groomer.internal'
 WHERE dog_ref.fixture_key = 'grooming.dog.b2b'
@@ -307,7 +307,7 @@ JOIN dev_fixture_registry groomer_ref ON groomer_ref.fixture_key = 'grooming.age
 WHERE c.perro_id = dog_ref.entity_id
   AND c.peluquero_id = groomer_ref.entity_id
   AND c.inicio = TIMESTAMP(CURRENT_DATE + 1, TIME '15:30:00')
-  AND c.observaciones = 'Fixture agenda demo B2B confirmada para gestión'
+  AND c.observaciones = 'Fixture agenda demo confirmada para gestión'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry
       WHERE fixture_key = 'grooming.agenda.appointment.b2b.confirmed'
@@ -417,7 +417,7 @@ INSERT INTO cita_peluqueria (
 )
 SELECT dog_ref.entity_id, NULL, request_ref.entity_id, receptionist.id,
        TIMESTAMP(CURRENT_DATE + 1, TIME '17:00:00'),
-       60, NULL, 'PENDIENTE_ASIGNACION', 'Fixture asignación demo B2B pendiente'
+       60, NULL, 'PENDIENTE_ASIGNACION', 'Fixture asignación demo pendiente'
 FROM dev_fixture_registry dog_ref
 JOIN dev_fixture_registry request_ref ON request_ref.fixture_key = 'grooming.request.b2b.pending'
 JOIN usuarios receptionist ON receptionist.username = 'recepcionista'
@@ -442,7 +442,7 @@ WHERE c.perro_id = dog_ref.entity_id
   AND c.inicio = TIMESTAMP(CURRENT_DATE + 1, TIME '17:00:00')
   AND c.peluquero_id IS NULL
   AND c.estado = 'PENDIENTE_ASIGNACION'
-  AND c.observaciones = 'Fixture asignación demo B2B pendiente'
+  AND c.observaciones = 'Fixture asignación demo pendiente'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry
       WHERE fixture_key = 'grooming.assignment.appointment.b2b.pending'

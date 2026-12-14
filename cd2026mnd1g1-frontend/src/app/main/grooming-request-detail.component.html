@@ -20,7 +20,7 @@
           [photoUrl]="dogPhotoUrl(item.dogId)"></app-dog-avatar>
         <div class="appointment-identity">
           <h1 class="app-page-title">{{ item.dogName }}</h1>
-          <p>{{ item.customerName || (item.origin === 'B2B' ? 'Guardería cliente' : 'Tutor no indicado') }}
+          <p>{{ item.customerName || (item.origin === 'B2B' ? daycareClientOriginLabel() : 'Tutor no indicado') }}
             · {{ item.date | appDate:'long-first' }} · {{ appointmentRange }}</p>
         </div>
         <div class="appointment-meta">
@@ -234,7 +234,7 @@
       </section>
 
       <section class="detail-card customer-card">
-        <h2>{{ item.origin === 'B2B' ? 'Guardería cliente' : 'Tutor' }}</h2>
+        <h2>{{ item.origin === 'B2B' ? daycareClientOriginLabel() : 'Tutor' }}</h2>
         <p>{{ item.customerName || (item.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}</p>
       </section>
 

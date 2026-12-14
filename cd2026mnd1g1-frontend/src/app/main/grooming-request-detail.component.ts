@@ -23,6 +23,7 @@ import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { getGroomingServiceCategoryIcon } from '../core/grooming-service-category.config';
+import { getDaycareClientOriginLabel } from '../shared/dog-card-origin.config';
 import {
   AssignGroomingAppointmentRequest,
   CancelGroomingAppointmentRequest,
@@ -276,7 +277,11 @@ export class GroomingRequestDetailComponent implements OnInit, OnDestroy {
   }
 
   originLabel(origin: GroomingRequestOrigin): string {
-    return origin === 'B2B' ? 'Guardería cliente' : 'Cita interna';
+    return origin === 'B2B' ? getDaycareClientOriginLabel() : 'Cita interna';
+  }
+
+  daycareClientOriginLabel(): string {
+    return getDaycareClientOriginLabel();
   }
 
   formatLongDate(value: string, includeYear: boolean = true, capitalizeFirst: boolean = false): string {

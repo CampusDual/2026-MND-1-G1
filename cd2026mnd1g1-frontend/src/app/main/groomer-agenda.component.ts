@@ -12,7 +12,11 @@ import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GROOMING_HOURS } from '../core/grooming-config';
 import { DogCardComponent } from '../shared/dog-card.component';
 import { getDogCardLocationIndicator } from '../shared/dog-card-location.config';
-import { DogCardOriginIndicator, getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import {
+  DogCardOriginIndicator,
+  getDaycareClientOriginLabel,
+  getDogCardOriginIndicator
+} from '../shared/dog-card-origin.config';
 import { GroomingAppointmentStatusIndicator, getGroomingAppointmentStatusIndicator } from './grooming-appointment-presentation.config';
 import {
   GroomerAgenda,
@@ -265,7 +269,7 @@ export class GroomerAgendaComponent implements OnInit {
   }
 
   originLabel(origin: GroomingRequestOrigin): string {
-    return origin === 'B2B' ? 'B2B · Guardería cliente' : 'Guardería interna';
+    return origin === 'B2B' ? getDaycareClientOriginLabel() : 'Guardería interna';
   }
 
   locationLabel(location: GroomingAppointment['location']): string {

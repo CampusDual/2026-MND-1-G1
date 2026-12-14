@@ -39,7 +39,7 @@ WHERE c.cif = 'B00000000'
   AND NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'gerente');
 
 INSERT INTO usuarios (centro_id, rol_id, nombre, apellidos, dni, email, username, password_hash, activo)
-SELECT c.id, r.id, 'Cliente', 'B2B Demo', 'DEMO-B2B-001', 'cliente-b2b@guarderiademo.test',
+SELECT c.id, r.id, 'Cliente', 'Demo', 'DEMO-001', 'cliente.demo@guarderiademo.test',
        'cliente-b2b', tutor.password_hash, TRUE
 FROM centro c
 JOIN rol r ON r.nombre = 'TUTOR'
@@ -48,7 +48,7 @@ WHERE c.cif = 'B00000001'
   AND NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'cliente-b2b');
 
 INSERT INTO usuarios (centro_id, rol_id, nombre, apellidos, dni, email, username, password_hash, activo)
-SELECT c.id, r.id, 'Otro Cliente', 'B2B Demo', 'DEMO-B2B-003', 'cliente-b2b-otro@guarderiademo.test',
+SELECT c.id, r.id, 'Otro Cliente', 'Demo', 'DEMO-003', 'cliente.otro@guarderiademo.test',
        'cliente-b2b-otro', tutor.password_hash, TRUE
 FROM centro c
 JOIN rol r ON r.nombre = 'TUTOR'
@@ -57,7 +57,7 @@ WHERE c.cif = 'B00000003'
   AND NOT EXISTS (SELECT 1 FROM usuarios WHERE username = 'cliente-b2b-otro');
 
 INSERT INTO usuarios (centro_id, rol_id, nombre, apellidos, dni, email, username, password_hash, activo)
-SELECT c.id, r.id, 'Cliente Vacio', 'B2B Demo', 'DEMO-B2B-004', 'cliente-b2b-vacio@guarderiademo.test',
+SELECT c.id, r.id, 'Cliente Vacio', 'Demo', 'DEMO-004', 'cliente.vacio@guarderiademo.test',
        'cliente-b2b-vacio', tutor.password_hash, TRUE
 FROM centro c
 JOIN rol r ON r.nombre = 'TUTOR'

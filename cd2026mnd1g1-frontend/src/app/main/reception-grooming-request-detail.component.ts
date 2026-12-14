@@ -27,6 +27,7 @@ import {
   GroomingRequestStatus
 } from '../core/operational.models';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
+import { getDaycareClientOriginLabel } from '../shared/dog-card-origin.config';
 
 type GroomingRequestAction = 'CONFIRMAR' | 'RECHAZAR';
 
@@ -133,7 +134,11 @@ export class ReceptionGroomingRequestDetailComponent implements OnInit {
   }
 
   originLabel(origin: GroomingRequestOrigin): string {
-    return origin === 'B2B' ? 'Guardería cliente · B2B' : 'Guardería interna';
+    return origin === 'B2B' ? getDaycareClientOriginLabel() : 'Guardería interna';
+  }
+
+  daycareClientOriginLabel(): string {
+    return getDaycareClientOriginLabel();
   }
 
   originIcon(_origin: GroomingRequestOrigin): LucideIconData {

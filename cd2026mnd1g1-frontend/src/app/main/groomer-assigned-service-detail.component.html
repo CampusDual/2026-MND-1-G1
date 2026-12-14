@@ -43,7 +43,7 @@
           <dl>
             <div><dt>Tutor</dt><dd>{{ detail.tutorName || 'No asociado' }}</dd></div>
             @if (detail.origin === 'B2B') {
-              <div><dt>Guardería cliente</dt><dd>{{ detail.customerCenterName || 'No indicada' }}</dd></div>
+              <div><dt>{{ originLabel(detail.origin) }}</dt><dd>{{ detail.customerCenterName || 'No indicada' }}</dd></div>
             }
             <div><dt>Fecha</dt><dd>{{ detail.date | appDate:'short-current' }}</dd></div>
             <div><dt>Hora</dt><dd>{{ detail.time | appDate:'time' }}</dd></div>

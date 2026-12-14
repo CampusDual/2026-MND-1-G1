@@ -28,7 +28,7 @@
           <h2>{{ item.dogName }}</h2>
           <p class="service-summary">
             <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
-            {{ item.customerName || 'Guardería cliente' }} · {{ item.serviceNames.join(', ') }} ·
+            {{ item.customerName || daycareClientOriginLabel() }} · {{ item.serviceNames.join(', ') }} ·
             <span class="duration-badge"><svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>{{ formatDuration(requestDurationMinutes) }}</span>
           </p>
           <p class="proposed-date">

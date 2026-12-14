@@ -88,7 +88,7 @@
                   <div><dt>Peluquero</dt><dd>{{ grooming.groomerName ?? 'Sin asignar' }}</dd></div>
                   <div><dt>Servicio</dt><dd>{{ grooming.serviceNames.join(', ') }}</dd></div>
                   <div><dt>Modalidad</dt><dd>{{ grooming.location ?? 'Sin indicar' }}</dd></div>
-                  <div><dt>Origen</dt><dd>{{ grooming.origin === 'GUARDERIA_INTERNA' ? 'Guardería interna' : 'Guardería cliente B2B' }}</dd></div>
+                  <div><dt>Origen</dt><dd>{{ groomingOriginLabel(grooming.origin) }}</dd></div>
                   @if (grooming.completedAt) {
                     <div><dt>Finalizado</dt><dd>{{ grooming.completedAt | appDate:'datetime' }}</dd></div>
                   }
@@ -173,7 +173,7 @@
                           <td>{{ service.time | appDate:'time' }}</td><td>{{ service.dogName }}</td>
                           <td>{{ service.serviceNames.join(', ') }}</td><td>{{ service.location ?? 'Sin indicar' }}</td>
                           <td>{{ appointmentStatusLabel(service.status) }}</td>
-                          <td>{{ service.origin === 'GUARDERIA_INTERNA' ? 'Interna' : 'B2B' }}</td>
+                          <td>{{ groomingOriginLabel(service.origin, 'Interna') }}</td>
                           <td><button type="button" class="app-secondary-action" (click)="openGroomingDetail(service)">Ver detalle</button></td>
                         </tr>
                       }
@@ -247,7 +247,7 @@
                         <td>{{ service.time | appDate:'time' }}</td><td>{{ service.dogName }}</td><td>{{ service.groomerName ?? 'Sin asignar' }}</td>
                         <td>{{ service.serviceNames.join(', ') }}</td><td>{{ service.location ?? 'Sin indicar' }}</td>
                         <td>{{ appointmentStatusLabel(service.status) }}</td>
-                        <td>{{ service.origin === 'GUARDERIA_INTERNA' ? 'Interna' : 'B2B' }}</td>
+                        <td>{{ groomingOriginLabel(service.origin, 'Interna') }}</td>
                         <td><button type="button" class="app-secondary-action" (click)="openGroomingDetail(service)">Ver detalle</button></td>
                       </tr>
                     }

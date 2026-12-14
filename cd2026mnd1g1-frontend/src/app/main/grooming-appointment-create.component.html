@@ -27,7 +27,7 @@
       @if (requestId !== null && requestDraft; as sourceRequest) {
         <section class="state-card">
           <h2>Datos de la solicitud</h2>
-          <p><strong>Guardería:</strong> {{ sourceRequest.customerName || 'Guardería cliente' }}</p>
+          <p><strong>Guardería:</strong> {{ sourceRequest.customerName || daycareClientOriginLabel() }}</p>
           <p><strong>Perro:</strong> {{ sourceRequest.dogName }}</p>
           <p><strong>Servicios:</strong> {{ sourceRequest.serviceNames.join(', ') }}</p>
           <p><strong>Fecha propuesta:</strong> {{ sourceRequest.requestedDate | appDate:'long-first' }}</p>

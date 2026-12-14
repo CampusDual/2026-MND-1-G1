@@ -13,7 +13,11 @@ import { formatSpanishShortDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
 import { DogCardLocationIndicator, getDogCardLocationIndicator } from '../shared/dog-card-location.config';
-import { DogCardOriginIndicator, getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import {
+  DogCardOriginIndicator,
+  getDaycareClientOriginLabel,
+  getDogCardOriginIndicator
+} from '../shared/dog-card-origin.config';
 import {
   GroomingAppointmentStatusIndicator,
   getGroomingAppointmentStatusIndicator
@@ -133,6 +137,10 @@ export class GroomingRequestsComponent implements OnInit, OnDestroy {
 
   originIndicator(origin: GroomingRequestOrigin): DogCardOriginIndicator {
     return getDogCardOriginIndicator(origin);
+  }
+
+  daycareClientOriginLabel(): string {
+    return getDaycareClientOriginLabel();
   }
 
   locationIndicator(location: GroomingAppointment['location']): DogCardLocationIndicator {

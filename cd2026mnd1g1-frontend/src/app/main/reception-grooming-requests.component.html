@@ -17,7 +17,7 @@
         <select [(ngModel)]="origin" (ngModelChange)="onOriginChange()">
           <option value="">Todos</option>
           <option value="INTERNA">Guardería interna</option>
-          <option value="B2B">Guardería cliente · B2B</option>
+          <option value="B2B">{{ daycareClientOriginLabel() }}</option>
         </select>
       </label>
       <label class="filter-field">

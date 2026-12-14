@@ -22,7 +22,11 @@ import {
   GroomingRequestStatus
 } from '../core/operational.models';
 import { DogCardComponent } from '../shared/dog-card.component';
-import { DogCardOriginIndicator, getDogCardOriginIndicator } from '../shared/dog-card-origin.config';
+import {
+  DogCardOriginIndicator,
+  getDaycareClientOriginLabel,
+  getDogCardOriginIndicator
+} from '../shared/dog-card-origin.config';
 import {
   GroomingRequestStatusIndicator,
   getGroomingRequestStatusIndicator
@@ -213,6 +217,10 @@ export class ReceptionGroomingRequestsComponent implements OnInit, OnDestroy {
 
   originIndicator(origin: GroomingRequestOrigin): DogCardOriginIndicator {
     return getDogCardOriginIndicator(origin);
+  }
+
+  daycareClientOriginLabel(): string {
+    return getDaycareClientOriginLabel();
   }
 
   formatDate(date: string, time: string | null): string {

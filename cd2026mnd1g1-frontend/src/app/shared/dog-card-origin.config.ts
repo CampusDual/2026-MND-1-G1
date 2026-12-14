@@ -14,3 +14,7 @@ const originIndicators: Record<GroomingRequestOrigin, DogCardOriginIndicator> = 
 export function getDogCardOriginIndicator(origin: GroomingRequestOrigin): DogCardOriginIndicator {
   return originIndicators[origin];
 }
+
+export function getDaycareClientOriginLabel(): string {
+  return originIndicators.B2B.label;
+}

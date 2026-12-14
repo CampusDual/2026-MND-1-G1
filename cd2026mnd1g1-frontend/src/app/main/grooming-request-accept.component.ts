@@ -18,6 +18,7 @@ import { formatAppDate } from '../core/date-format.pipe';
 import { GROOMING_HOURS } from '../core/grooming-config';
 import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
+import { getDaycareClientOriginLabel } from '../shared/dog-card-origin.config';
 import {
   AssignGroomingAppointmentRequest,
   GroomerAgenda,
@@ -73,6 +74,10 @@ export class GroomingRequestAcceptComponent implements OnInit {
   assignmentWarning: string = '';
   requestId: number | null = null;
   private readonly unavailableSlots: Set<string> = new Set<string>();
+
+  daycareClientOriginLabel(): string {
+    return getDaycareClientOriginLabel();
+  }
 
   constructor(
     private readonly authService: AuthService,

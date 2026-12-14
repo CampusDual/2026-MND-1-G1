@@ -14,6 +14,7 @@ import {
   GroomingRequestDetail,
   GroomingServiceOption
 } from '../core/operational.models';
+import { getDaycareClientOriginLabel } from '../shared/dog-card-origin.config';
 
 /**
  * Formulario de recepción para crear citas directas o desde solicitudes B2B.
@@ -51,6 +52,10 @@ export class GroomingAppointmentCreateComponent implements OnInit {
   isLoadingRequest: boolean = false;
   invalidRequestParameter: boolean = false;
   requestId: number | null = null;
+
+  daycareClientOriginLabel(): string {
+    return getDaycareClientOriginLabel();
+  }
 
   constructor(
     private readonly authService: AuthService,

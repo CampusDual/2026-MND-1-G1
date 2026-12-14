@@ -8,6 +8,7 @@ import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { DateFormatPipe } from '../core/date-format.pipe';
 import { formatAppDate } from '../core/date-format.pipe';
+import { getDaycareClientOriginLabel } from '../shared/dog-card-origin.config';
 import {
   GroomerAssignedServiceDetail,
   GroomingAppointmentLocation,
@@ -173,7 +174,7 @@ export class GroomerAssignedServiceDetailComponent implements OnDestroy {
   }
 
   originLabel(origin: GroomerAssignedServiceDetail['origin']): string {
-    return origin === 'B2B' ? 'B2B · Guardería cliente' : 'Guardería interna';
+    return origin === 'B2B' ? getDaycareClientOriginLabel() : 'Guardería interna';
   }
 
   locationLabel(location: GroomingAppointmentLocation | null): string {

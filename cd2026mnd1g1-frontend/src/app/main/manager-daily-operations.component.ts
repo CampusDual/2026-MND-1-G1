@@ -7,6 +7,7 @@ import { Subscription, forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
 import { DateFormatPipe } from '../core/date-format.pipe';
+import { getDaycareClientOriginLabel } from '../shared/dog-card-origin.config';
 import {
   ManagerDayServices,
   ManagerDaycareService,
@@ -201,6 +202,13 @@ export class ManagerDailyOperationsComponent implements OnInit, OnDestroy {
       CANCELADA: 'Cancelada'
     };
     return labels[status] ?? status;
+  }
+
+  groomingOriginLabel(
+    origin: ManagerGroomingService['origin'],
+    internalLabel: 'Interna' | 'Guardería interna' = 'Guardería interna'
+  ): string {
+    return origin === 'GUARDERIA_CLIENTE_B2B' ? getDaycareClientOriginLabel() : internalLabel;
   }
 
   careEventLabel(type: string): string {

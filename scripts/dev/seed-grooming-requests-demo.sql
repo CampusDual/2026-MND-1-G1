@@ -27,17 +27,17 @@ WHERE c.cif = 'B00000000'
 GROUP BY c.id;
 
 INSERT INTO perro (centro_id, nombre, tamano, activo)
-SELECT c.id, 'Rizo B2B Demo', 'MEDIANO', TRUE
+SELECT c.id, 'Rizo Demo', 'MEDIANO', TRUE
 FROM centro c
 WHERE c.cif = 'B00000001'
   AND NOT EXISTS (
-      SELECT 1 FROM perro p WHERE p.centro_id = c.id AND p.nombre = 'Rizo B2B Demo'
+      SELECT 1 FROM perro p WHERE p.centro_id = c.id AND p.nombre = 'Rizo Demo'
   );
 
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
 SELECT 'grooming.dog.b2b', MIN(p.id)
 FROM centro c
-JOIN perro p ON p.centro_id = c.id AND p.nombre = 'Rizo B2B Demo'
+JOIN perro p ON p.centro_id = c.id AND p.nombre = 'Rizo Demo'
 WHERE c.cif = 'B00000001'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.dog.b2b'
@@ -45,17 +45,17 @@ WHERE c.cif = 'B00000001'
 GROUP BY c.id;
 
 INSERT INTO perro (centro_id, nombre, tamano, activo)
-SELECT c.id, 'Menta B2B Otra Demo', 'PEQUENO', TRUE
+SELECT c.id, 'Menta Otra Demo', 'PEQUENO', TRUE
 FROM centro c
 WHERE c.cif = 'B00000003'
   AND NOT EXISTS (
-      SELECT 1 FROM perro p WHERE p.centro_id = c.id AND p.nombre = 'Menta B2B Otra Demo'
+      SELECT 1 FROM perro p WHERE p.centro_id = c.id AND p.nombre = 'Menta Otra Demo'
   );
 
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
 SELECT 'grooming.dog.b2b.other-client', MIN(p.id)
 FROM centro c
-JOIN perro p ON p.centro_id = c.id AND p.nombre = 'Menta B2B Otra Demo'
+JOIN perro p ON p.centro_id = c.id AND p.nombre = 'Menta Otra Demo'
 WHERE c.cif = 'B00000003'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.dog.b2b.other-client'
@@ -143,7 +143,7 @@ WHERE request_ref.fixture_key = 'grooming.request.internal.confirmed'
 INSERT INTO solicitud_peluqueria
     (centro_cliente_id, perro_id, modalidad, fecha_solicitada, hora_solicitada, estado, notas)
 SELECT c.id, dog.entity_id, 'EN_INSTALACIONES', CURRENT_DATE + 3, '09:30:00',
-       'COMPLETADA', 'Solicitud B2B completada de demostración'
+       'COMPLETADA', 'Solicitud completada de demostración'
 FROM centro c
 JOIN dev_fixture_registry dog ON dog.fixture_key = 'grooming.dog.b2b'
 WHERE c.cif = 'B00000001'
@@ -153,7 +153,7 @@ WHERE c.cif = 'B00000001'
   AND NOT EXISTS (
       SELECT 1 FROM solicitud_peluqueria r
       WHERE r.perro_id = dog.entity_id AND r.estado = 'COMPLETADA'
-        AND r.notas = 'Solicitud B2B completada de demostración'
+        AND r.notas = 'Solicitud completada de demostración'
   );
 
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
@@ -163,7 +163,7 @@ JOIN perro p ON p.id = r.perro_id
 JOIN centro c ON c.id = p.centro_id
 WHERE c.cif = 'B00000001'
   AND r.estado = 'COMPLETADA'
-  AND r.notas = 'Solicitud B2B completada de demostración'
+  AND r.notas = 'Solicitud completada de demostración'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.request.b2b.completed'
   )
@@ -182,7 +182,7 @@ WHERE request_ref.fixture_key = 'grooming.request.b2b.completed'
 INSERT INTO solicitud_peluqueria
     (centro_cliente_id, perro_id, modalidad, fecha_solicitada, hora_solicitada, estado, notas)
 SELECT c.id, dog.entity_id, 'EN_INSTALACIONES', CURRENT_DATE + 4, '14:00:00',
-       'CANCELADA', 'Solicitud B2B cancelada de demostración'
+       'CANCELADA', 'Solicitud cancelada de demostración'
 FROM centro c
 JOIN dev_fixture_registry dog ON dog.fixture_key = 'grooming.dog.b2b'
 WHERE c.cif = 'B00000001'
@@ -192,7 +192,7 @@ WHERE c.cif = 'B00000001'
   AND NOT EXISTS (
       SELECT 1 FROM solicitud_peluqueria r
       WHERE r.perro_id = dog.entity_id AND r.estado = 'CANCELADA'
-        AND r.notas = 'Solicitud B2B cancelada de demostración'
+        AND r.notas = 'Solicitud cancelada de demostración'
   );
 
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
@@ -202,7 +202,7 @@ JOIN perro p ON p.id = r.perro_id
 JOIN centro c ON c.id = p.centro_id
 WHERE c.cif = 'B00000001'
   AND r.estado = 'CANCELADA'
-  AND r.notas = 'Solicitud B2B cancelada de demostración'
+  AND r.notas = 'Solicitud cancelada de demostración'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.request.b2b.cancelled'
   )
@@ -221,7 +221,7 @@ WHERE request_ref.fixture_key = 'grooming.request.b2b.cancelled'
 INSERT INTO solicitud_peluqueria
     (centro_cliente_id, perro_id, modalidad, fecha_solicitada, hora_solicitada, estado, notas)
 SELECT customer.id, dog.entity_id, 'EN_INSTALACIONES', CURRENT_DATE, '15:30:00',
-       'SOLICITADA', 'Solicitud B2B pendiente para probar decisión de recepción'
+       'SOLICITADA', 'Solicitud pendiente para probar decisión de recepción'
 FROM centro customer
 JOIN dev_fixture_registry dog ON dog.fixture_key = 'grooming.dog.b2b'
 WHERE customer.cif = 'B00000001'
@@ -231,7 +231,7 @@ WHERE customer.cif = 'B00000001'
   AND NOT EXISTS (
       SELECT 1 FROM solicitud_peluqueria r
       WHERE r.perro_id = dog.entity_id AND r.estado = 'SOLICITADA'
-        AND r.notas = 'Solicitud B2B pendiente para probar decisión de recepción'
+        AND r.notas = 'Solicitud pendiente para probar decisión de recepción'
   );
 
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
@@ -241,7 +241,7 @@ JOIN perro p ON p.id = r.perro_id
 JOIN centro customer ON customer.id = p.centro_id
 WHERE customer.cif = 'B00000001'
   AND r.estado = 'SOLICITADA'
-  AND r.notas = 'Solicitud B2B pendiente para probar decisión de recepción'
+  AND r.notas = 'Solicitud pendiente para probar decisión de recepción'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.request.b2b.pending'
   )
@@ -260,7 +260,7 @@ WHERE request_ref.fixture_key = 'grooming.request.b2b.pending'
 INSERT INTO solicitud_peluqueria
     (centro_cliente_id, perro_id, modalidad, fecha_solicitada, hora_solicitada, estado, notas)
 SELECT customer.id, dog.entity_id, 'EN_INSTALACIONES', CURRENT_DATE + 5, '10:00:00',
-       'CONFIRMADA', 'Solicitud B2B aceptada para consultar detalle'
+       'CONFIRMADA', 'Solicitud aceptada para consultar detalle'
 FROM centro customer
 JOIN dev_fixture_registry dog ON dog.fixture_key = 'grooming.dog.b2b'
 WHERE customer.cif = 'B00000001'
@@ -270,7 +270,7 @@ WHERE customer.cif = 'B00000001'
   AND NOT EXISTS (
       SELECT 1 FROM solicitud_peluqueria r
       WHERE r.perro_id = dog.entity_id AND r.estado = 'CONFIRMADA'
-        AND r.notas = 'Solicitud B2B aceptada para consultar detalle'
+        AND r.notas = 'Solicitud aceptada para consultar detalle'
   );
 
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
@@ -280,7 +280,7 @@ JOIN perro p ON p.id = r.perro_id
 JOIN centro customer ON customer.id = p.centro_id
 WHERE customer.cif = 'B00000001'
   AND r.estado = 'CONFIRMADA'
-  AND r.notas = 'Solicitud B2B aceptada para consultar detalle'
+  AND r.notas = 'Solicitud aceptada para consultar detalle'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.request.b2b.confirmed'
   )
@@ -300,7 +300,7 @@ INSERT INTO cita_peluqueria
     (perro_id, peluquero_id, solicitud_id, inicio, duracion_min, lugar, estado, observaciones)
 SELECT dog.entity_id, NULL, request_ref.entity_id,
        DATEADD('HOUR', 10, CAST(CURRENT_DATE + 5 AS TIMESTAMP)),
-       60, NULL, 'PENDIENTE_ASIGNACION', 'Fixture de cita enlazada a solicitud B2B'
+       60, NULL, 'PENDIENTE_ASIGNACION', 'Fixture de cita enlazada a solicitud'
 FROM dev_fixture_registry request_ref
 JOIN dev_fixture_registry dog ON dog.fixture_key = 'grooming.dog.b2b'
 WHERE request_ref.fixture_key = 'grooming.request.b2b.confirmed'
@@ -310,7 +310,7 @@ WHERE request_ref.fixture_key = 'grooming.request.b2b.confirmed'
   AND NOT EXISTS (
       SELECT 1 FROM cita_peluqueria appointment
       WHERE appointment.solicitud_id = request_ref.entity_id
-        AND appointment.observaciones = 'Fixture de cita enlazada a solicitud B2B'
+        AND appointment.observaciones = 'Fixture de cita enlazada a solicitud'
   );
 
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
@@ -318,7 +318,7 @@ SELECT 'grooming.appointment.b2b.confirmed', MIN(appointment.id)
 FROM cita_peluqueria appointment
 JOIN dev_fixture_registry request_ref ON request_ref.fixture_key = 'grooming.request.b2b.confirmed'
 WHERE appointment.solicitud_id = request_ref.entity_id
-  AND appointment.observaciones = 'Fixture de cita enlazada a solicitud B2B'
+  AND appointment.observaciones = 'Fixture de cita enlazada a solicitud'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.appointment.b2b.confirmed'
   )
@@ -337,7 +337,7 @@ WHERE appointment_ref.fixture_key = 'grooming.appointment.b2b.confirmed'
 INSERT INTO solicitud_peluqueria
     (centro_cliente_id, perro_id, modalidad, fecha_solicitada, hora_solicitada, estado, notas)
 SELECT customer.id, dog.entity_id, 'EN_INSTALACIONES', CURRENT_DATE + 6, '11:30:00',
-       'RECHAZADA', 'Solicitud B2B rechazada para consultar detalle'
+       'RECHAZADA', 'Solicitud rechazada para consultar detalle'
 FROM centro customer
 JOIN dev_fixture_registry dog ON dog.fixture_key = 'grooming.dog.b2b'
 WHERE customer.cif = 'B00000001'
@@ -347,7 +347,7 @@ WHERE customer.cif = 'B00000001'
   AND NOT EXISTS (
       SELECT 1 FROM solicitud_peluqueria r
       WHERE r.perro_id = dog.entity_id AND r.estado = 'RECHAZADA'
-        AND r.notas = 'Solicitud B2B rechazada para consultar detalle'
+        AND r.notas = 'Solicitud rechazada para consultar detalle'
   );
 
 INSERT INTO dev_fixture_registry (fixture_key, entity_id)
@@ -357,7 +357,7 @@ JOIN perro p ON p.id = r.perro_id
 JOIN centro customer ON customer.id = p.centro_id
 WHERE customer.cif = 'B00000001'
   AND r.estado = 'RECHAZADA'
-  AND r.notas = 'Solicitud B2B rechazada para consultar detalle'
+  AND r.notas = 'Solicitud rechazada para consultar detalle'
   AND NOT EXISTS (
       SELECT 1 FROM dev_fixture_registry WHERE fixture_key = 'grooming.request.b2b.rejected'
   )
