@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
 import {
@@ -38,7 +39,7 @@ interface DogForm {
 @Component({
   selector: 'app-dogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent, DateFormatPipe],
   templateUrl: './dogs.component.html',
   styleUrls: ['./dogs.component.scss']
 })

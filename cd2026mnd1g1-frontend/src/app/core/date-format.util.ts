@@ -1,35 +1,23 @@
+import { formatAppDate } from './date-format.pipe';
+
 /**
- * Formatea una fecha ISO en español y corrige la mayúscula inicial del idioma.
+ * Compatibilidad para llamadas existentes; la presentación se delega al formato compartido.
  */
 export function formatSpanishLongDate(
   value: string,
   includeYear: boolean = true,
   capitalizeFirst: boolean = true
 ): string {
-  const options: Intl.DateTimeFormatOptions = {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC'
-  };
-  if (includeYear) {
-    options.year = 'numeric';
-  }
-  const formatted: string = new Intl.DateTimeFormat('es-ES', options)
-    .format(new Date(`${value}T12:00:00Z`));
-  return capitalizeFirst
-    ? formatted.replace(/^./u, (character: string) => character.toLocaleUpperCase('es-ES'))
-    : formatted;
+  const format: 'long' | 'long-first' | 'long-no-year' | 'long-first-no-year' =
+    capitalizeFirst
+      ? includeYear ? 'long-first' : 'long-first-no-year'
+      : includeYear ? 'long' : 'long-no-year';
+  return formatAppDate(value, format);
 }
 
 /**
  * Formatea una fecha ISO con día, mes abreviado y año en español.
  */
 export function formatSpanishShortDate(value: string): string {
-  return new Intl.DateTimeFormat('es-ES', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC'
-  }).format(new Date(`${value}T12:00:00Z`));
+  return formatAppDate(value, 'short');
 }

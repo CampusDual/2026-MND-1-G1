@@ -13,6 +13,8 @@ import {
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { GROOMING_HOURS } from '../core/grooming-config';
 import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
@@ -40,7 +42,7 @@ interface GroomingSlotSelection {
 @Component({
   selector: 'app-grooming-request-accept',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogAvatarComponent, GroomingAgendaBoardComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogAvatarComponent, GroomingAgendaBoardComponent, DateFormatPipe],
   templateUrl: './grooming-request-accept.component.html',
   styleUrl: './grooming-request-accept.component.scss'
 })
@@ -468,14 +470,12 @@ export class GroomingRequestAcceptComponent implements OnInit {
   }
 
   private formatTime(totalMinutes: number): string {
-    const hours: string = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
-    const minutes: string = String(totalMinutes % 60).padStart(2, '0');
-    return `${hours}:${minutes}`;
+    return formatAppDate(totalMinutes, 'time');
   }
 
   formatTimeForDisplay(value: string | number): string {
     const totalMinutes: number = typeof value === 'string' ? this.timeToMinutes(value) : value;
-    return `${Math.floor(totalMinutes / 60)}:${String(totalMinutes % 60).padStart(2, '0')}`;
+    return formatAppDate(totalMinutes, 'time');
   }
 
   formatLongDate(value: string, includeYear: boolean): string {
@@ -483,13 +483,7 @@ export class GroomingRequestAcceptComponent implements OnInit {
   }
 
   formatShortDate(value: string): string {
-    const formatted: string = new Intl.DateTimeFormat('es-ES', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC'
-    }).format(new Date(`${value}T12:00:00Z`));
-    return formatted.replace(',', '');
+    return formatAppDate(value, 'short');
   }
 
   private localDate(date: Date): string {

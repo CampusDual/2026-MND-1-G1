@@ -655,6 +655,13 @@ export interface ManagerDayServices {
   groomingServices: ManagerGroomingService[];
 }
 
+export interface ManagerIncidentSummary {
+  total: number;
+  leves: number;
+  moderadas: number;
+  graves: number;
+}
+
 export interface ReceptionReservationCreateRequest {
   dogId: number;
   groupId: number;

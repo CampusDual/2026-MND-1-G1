@@ -105,7 +105,7 @@
                   </span>
                   <span class="dog-card-meta-item" [title]="formatDate(request.requestedDate, request.requestedTime)">
                     <svg [lucideIcon]="calendarIcon" aria-hidden="true"></svg>
-                    <span>{{ formatDate(request.requestedDate, request.requestedTime) }}</span>
+                    <span>{{ request.requestedDate | appDate:'short-current' }}@if (request.requestedTime) { · {{ request.requestedTime | appDate:'time' }} }</span>
                   </span>
                 </div>
                 <div dog-card-actions>

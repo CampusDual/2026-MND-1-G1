@@ -25,6 +25,7 @@ import {
   ReceptionReservationPage,
   ManagerGroupCapacity,
   ManagerGroupOccupancy,
+  ManagerIncidentSummary,
   ManagerCapacityChange,
   ManagerDaycareGroup,
   ManagerCaregiverOption,
@@ -853,6 +854,12 @@ export class DaycareOperationsService {
     return this.http.get<ManagerDayServices>('/api/gerente/servicios-del-dia', {
       headers: this.getAuthHeaders(),
       params: new HttpParams().set('date', date)
+    });
+  }
+
+  getManagerTodayIncidentSummary(): Observable<ManagerIncidentSummary> {
+    return this.http.get<ManagerIncidentSummary>('/api/gerente/incidencias/hoy', {
+      headers: this.getAuthHeaders()
     });
   }
 

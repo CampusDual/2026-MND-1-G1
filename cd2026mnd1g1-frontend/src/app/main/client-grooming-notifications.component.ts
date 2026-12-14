@@ -6,6 +6,8 @@ import { LucideBell, LucideCalendar, LucideDynamicIcon, LucideIconData, LucideSc
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishShortDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
@@ -25,7 +27,7 @@ import { GroomingRequestStatusIndicator, getGroomingRequestStatusIndicator } fro
 @Component({
   selector: 'app-client-grooming-notifications',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent, DateFormatPipe],
   templateUrl: './client-grooming-notifications.component.html',
   styleUrl: './client-grooming-notifications.component.scss'
 })
@@ -86,9 +88,7 @@ export class ClientGroomingNotificationsComponent implements OnDestroy {
   }
 
   occurredAtLabel(value: string): string {
-    const date: string = value.slice(0, 10);
-    const time: string = value.includes('T') ? value.split('T')[1].slice(0, 5) : '';
-    return `${formatSpanishShortDate(date)}${time ? ` · ${time}` : ''}`;
+    return formatAppDate(value, 'activity');
   }
 
   appointmentStatusLabel(status: GroomingAppointmentStatus): string {

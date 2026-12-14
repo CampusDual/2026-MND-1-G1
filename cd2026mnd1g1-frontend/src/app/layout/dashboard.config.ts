@@ -21,7 +21,7 @@ const managerCards: DashboardCard[] = [
   { key: 'occupancy', title: 'Ocupación hoy', icon: LucideChartNoAxesCombined.icon, colorClass: 'teal' },
   { key: 'dogs', title: 'Perros en el centro', icon: LucideDog.icon, colorClass: 'green' },
   { key: 'grooming', title: 'Citas de peluquería', icon: LucideScissors.icon, colorClass: 'blue' },
-  { key: 'incidents', title: 'Incidencias abiertas', icon: LucideClipboardList.icon, colorClass: 'amber' }
+  { key: 'incidents', title: 'Incidencias hoy', icon: LucideClipboardList.icon, colorClass: 'amber' }
 ];
 
 const dashboardCardsByRole: Readonly<Record<DashboardRole, readonly DashboardCard[]>> = {

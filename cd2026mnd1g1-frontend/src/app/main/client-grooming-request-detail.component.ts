@@ -4,6 +4,8 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import {
   ClientGroomingRequestDetail,
   GroomingAppointmentStatus,
@@ -16,7 +18,7 @@ import {
 @Component({
   selector: 'app-client-grooming-request-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, DateFormatPipe],
   templateUrl: './client-grooming-request-detail.component.html',
   styleUrl: './client-grooming-request-detail.component.scss'
 })
@@ -82,13 +84,7 @@ export class ClientGroomingRequestDetailComponent implements OnInit {
   }
 
   formatDate(value: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${value}T12:00:00Z`));
+    return formatAppDate(value, 'long-first');
   }
 
   retry(): void {

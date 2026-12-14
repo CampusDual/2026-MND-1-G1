@@ -26,6 +26,8 @@ import {
 } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
@@ -55,7 +57,7 @@ type ReservationLoadResult =
 @Component({
   selector: 'app-it-works',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideDynamicIcon, RouterLink, DogCardComponent],
+  imports: [CommonModule, FormsModule, LucideDynamicIcon, RouterLink, DogCardComponent, DateFormatPipe],
   templateUrl: './it-works.component.html',
   styleUrls: ['./it-works.component.scss']
 })
@@ -236,10 +238,7 @@ export class ItWorksComponent implements OnInit, OnDestroy {
   }
 
   displayDate(date: string): string {
-    if (!this.isValidDate(date)) {
-      return date;
-    }
-    return formatSpanishLongDate(date);
+    return formatAppDate(date, 'long-first');
   }
 
   logout(): void {

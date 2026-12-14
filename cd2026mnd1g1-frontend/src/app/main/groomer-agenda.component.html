@@ -55,7 +55,7 @@
           <header class="agenda-heading">
             <div>
               <h2>{{ day.groomerName }}</h2>
-              <p>{{ day.date }}</p>
+              <p>{{ day.date | appDate:'short-current' }}</p>
             </div>
             <span>{{ day.appointments.length }} {{ day.appointments.length === 1 ? 'cita' : 'citas' }}</span>
           </header>
@@ -94,7 +94,7 @@
                 <ol class="timeline-list">
                   @for (entry of timelineEntries; track entry.kind + '-' + entry.time + (entry.kind === 'appointment' ? '-' + entry.appointment.id : '')) {
                     <li class="timeline-row">
-                      <time class="timeline-time">{{ entry.time }}</time>
+                      <time class="timeline-time">{{ entry.time | appDate:'time' }}</time>
                       @if (entry.kind === 'appointment') {
                         <app-dog-card [dogName]="entry.appointment.dogName"
                           [photoUrl]="dogPhotoUrl(entry.appointment.dogId)">
@@ -128,7 +128,7 @@
                             <span class="dog-card-meta-item"
                               [title]="entry.time + '–' + endTime(entry.appointment)">
                               <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
-                              <span>{{ entry.time }}–{{ endTime(entry.appointment) }}</span>
+                              <span>{{ entry.time | appDate:'time' }}–{{ endTime(entry.appointment) | appDate:'time' }}</span>
                             </span>
                             <span class="dog-card-meta-item"
                               [title]="entry.appointment.customerName || (entry.appointment.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado')">
@@ -149,7 +149,7 @@
                                 (click)="selectTime(entry.time)">
                           <span class="slot-indicator" aria-hidden="true">+</span>
                           <span>{{ selectedTime === entry.time ? 'Hora seleccionada' : 'Añadir cita' }}</span>
-                          <span>{{ entry.time }} · {{ selectedDurationMinutes }} min</span>
+                          <span>{{ entry.time | appDate:'time' }} · {{ selectedDurationMinutes }} min</span>
                         </button>
                       }
                     </li>

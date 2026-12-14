@@ -21,8 +21,8 @@
             <h1>{{ item.dogName }}</h1>
             <p>
               {{ item.customerName || (item.origin === 'B2B' ? 'Guardería no indicada' : 'Tutor no asociado') }}
-              · {{ formatDate(item.requestedDate, null) }}
-              · {{ item.requestedTime ? item.requestedTime.slice(0, 5) : 'Sin hora preferida' }}
+              · {{ item.requestedDate | appDate:'long-first' }}
+              · {{ item.requestedTime ? (item.requestedTime | appDate:'time') : 'Sin hora preferida' }}
             </p>
           </div>
           <div class="request-actions">

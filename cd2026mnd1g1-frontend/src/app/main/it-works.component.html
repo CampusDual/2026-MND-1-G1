@@ -23,7 +23,7 @@
         <label for="reservation-date">Fecha consultada</label>
         <input id="reservation-date" type="date" [(ngModel)]="selectedDate" (change)="onDateChanged()">
       </div>
-      <span class="date-label">{{ displayDate(selectedDate) }}</span>
+      <span class="date-label">{{ selectedDate | appDate:'long-first' }}</span>
       <div class="reservation-search">
         <label class="visually-hidden" for="reservation-search">Buscar reservas por perro, tutor, grupo o cuidador</label>
         <div class="search-input-wrap">
@@ -48,7 +48,7 @@
     } @else if (isLoading) {
       <div class="loading-card" role="status">
         <span class="loader" aria-hidden="true"></span>
-        <span>Cargando las reservas de {{ displayDate(selectedDate) }}...</span>
+        <span>Cargando las reservas de {{ selectedDate | appDate:'long' }}...</span>
       </div>
     } @else if (errorMessage) {
       <div class="notice notice-error" role="alert">
@@ -59,7 +59,7 @@
       <section class="empty-state">
         <span class="empty-icon" aria-hidden="true">🐾</span>
         <h2>No hay reservas para esta fecha</h2>
-        <p>{{ displayDate(selectedDate) }}</p>
+        <p>{{ selectedDate | appDate:'long-first' }}</p>
       </section>
     } @else if (hasActiveSearch && filteredReservations.length === 0) {
       <section class="empty-state">

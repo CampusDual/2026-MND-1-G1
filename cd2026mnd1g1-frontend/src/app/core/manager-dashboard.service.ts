@@ -4,6 +4,7 @@ import {
   ManagerDayServices,
   ManagerGroupCapacity,
   ManagerGroupOccupancy,
+  ManagerIncidentSummary,
   GroomingAppointmentStatus
 } from './operational.models';
 import { DaycareOperationsService } from './daycare-operations.service';
@@ -16,19 +17,13 @@ export interface ManagerDashboardMetrics {
   dogsYesterday: number;
   groomingAppointments: number;
   pendingGroomingAppointments: number;
-  openIncidents: number;
-  urgentIncidents: number;
+  incidentsToday: ManagerIncidentSummary;
 }
 
 interface OccupancyTotals {
   occupiedPlaces: number;
   totalPlaces: number;
 }
-
-const demoIncidentMetrics = {
-  openIncidents: 3,
-  urgentIncidents: 1
-};
 
 @Injectable({ providedIn: 'root' })
 export class ManagerDashboardService {
@@ -55,9 +50,10 @@ export class ManagerDashboardService {
     return forkJoin({
       occupancy: occupancyRequest,
       todayServices: this.operationsService.getManagerDayServices(today),
-      yesterdayServices: this.operationsService.getManagerDayServices(yesterday)
+      yesterdayServices: this.operationsService.getManagerDayServices(yesterday),
+      incidentsToday: this.operationsService.getManagerTodayIncidentSummary()
     }).pipe(
-      map(({ occupancy, todayServices, yesterdayServices }) => {
+      map(({ occupancy, todayServices, yesterdayServices, incidentsToday }) => {
         const dogsInCenter: number = this.countUniqueDogs(
           todayServices.daycareServices.filter(
             (service) => service.arrivalAt !== null && service.departureAt === null
@@ -82,8 +78,7 @@ export class ManagerDashboardService {
           dogsYesterday,
           groomingAppointments: activeGroomingAppointments.length,
           pendingGroomingAppointments,
-          // TODO: Sustituir estos valores demo por el resumen de incidencias abiertas y graves de gerencia.
-          ...demoIncidentMetrics
+          incidentsToday
         };
       })
     );

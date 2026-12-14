@@ -18,6 +18,8 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
   GroomingRequestDetail,
@@ -64,7 +66,7 @@ const SERVICE_CATEGORY_ICONS: Readonly<Record<GroomingServiceCategory, LucideIco
 @Component({
   selector: 'app-reception-grooming-request-detail',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon, DogAvatarComponent],
+  imports: [CommonModule, LucideDynamicIcon, DogAvatarComponent, DateFormatPipe],
   templateUrl: './reception-grooming-request-detail.component.html',
   styleUrl: './reception-grooming-request-detail.component.scss'
 })
@@ -163,15 +165,8 @@ export class ReceptionGroomingRequestDetailComponent implements OnInit {
   }
 
   formatDate(date: string, time: string | null): string {
-    const formattedDate: string = new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
-    const sentenceDate: string = formattedDate.charAt(0).toLocaleUpperCase('es-ES') + formattedDate.slice(1);
-    return time ? `${sentenceDate} · ${time.slice(0, 5)}` : sentenceDate;
+    const formattedDate: string = formatAppDate(date, 'long-first');
+    return time ? `${formattedDate} · ${formatAppDate(time, 'time')}` : formattedDate;
   }
 
   askForDecision(action: GroomingRequestAction): void {

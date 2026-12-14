@@ -21,7 +21,7 @@
         <div class="appointment-identity">
           <h1 class="app-page-title">{{ item.dogName }}</h1>
           <p>{{ item.customerName || (item.origin === 'B2B' ? 'Guardería cliente' : 'Tutor no indicado') }}
-            · {{ formatLongDate(item.date) }} · {{ appointmentRange }}</p>
+            · {{ item.date | appDate:'long-first' }} · {{ appointmentRange }}</p>
         </div>
         <div class="appointment-meta">
           <div class="badge-row">
@@ -130,8 +130,8 @@
               <div class="selection-summary">
                 <h3 id="confirmation-title">{{ panel === 'ASSIGN' ? 'Cita seleccionada' : 'Nuevo horario' }}</h3>
                 @if (panel === 'RESCHEDULE') {
-                  <p>De {{ formatShortDate(item.date) }}, {{ formatTimeForDisplay(item.time) }} → a {{ formatShortDate(agendaDate) }},
-                    {{ formatTimeForDisplay(selectedSlot.time) }}–{{ formatTimeForDisplay(selectedSlotEnd) }}</p>
+                  <p>De {{ item.date | appDate:'short' }}, {{ item.time | appDate:'time' }} → a {{ agendaDate | appDate:'short' }},
+                    {{ selectedSlot.time | appDate:'time' }}–{{ selectedSlotEnd | appDate:'time' }}</p>
                 } @else {
                   <p>{{ selectedSlotSummary }}</p>
                 }
@@ -260,7 +260,7 @@
     <form method="dialog" (keydown.escape)="closeCancellationDialog()">
       <h2 id="cancellation-title">¿Cancelar la cita de {{ item.dogName }}?</h2>
       <p id="cancellation-summary" class="dialog-summary">{{ item.dogName }} · {{ item.serviceNames.join(', ') }} ·
-        {{ formatLongDate(item.date) }} · {{ appointmentRange }}</p>
+        {{ item.date | appDate:'long-first' }} · {{ appointmentRange }}</p>
       <label for="cancellation-reason">Motivo de cancelación</label>
       <textarea id="cancellation-reason" name="cancellationReason" rows="4" maxlength="2000"
         [(ngModel)]="cancellationReason" [disabled]="isCancelling"></textarea>

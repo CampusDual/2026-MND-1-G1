@@ -11,6 +11,8 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishShortDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
@@ -38,7 +40,7 @@ const REQUEST_STATUSES: ReadonlyArray<GroomingRequestStatus> = [
 @Component({
   selector: 'app-reception-grooming-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent, DateFormatPipe],
   templateUrl: './reception-grooming-requests.component.html',
   styleUrl: './reception-grooming-requests.component.scss'
 })
@@ -214,8 +216,9 @@ export class ReceptionGroomingRequestsComponent implements OnInit, OnDestroy {
   }
 
   formatDate(date: string, time: string | null): string {
-    const formattedDate: string = formatSpanishShortDate(date);
-    return time ? `${formattedDate} · ${time.slice(0, 5)}` : formattedDate;
+    return time
+      ? `${formatAppDate(date, 'short-current')} · ${formatAppDate(time, 'time')}`
+      : formatAppDate(date, 'short-current');
   }
 
   isDateExpired(request: GroomingRequest): boolean {

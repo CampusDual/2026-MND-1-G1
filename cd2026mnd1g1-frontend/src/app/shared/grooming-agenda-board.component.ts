@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideClock, LucideDynamicIcon, LucideIconData } from '@lucide/angular';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { GROOMING_HOURS } from '../core/grooming-config';
 import { GroomerAgenda, GroomerOption, GroomingAppointment } from '../core/operational.models';
 import { formatSpanishLongDate } from '../core/date-format.util';
@@ -17,7 +19,7 @@ export interface GroomingAgendaSelection {
 @Component({
   selector: 'app-grooming-agenda-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideDynamicIcon],
+  imports: [CommonModule, FormsModule, LucideDynamicIcon, DateFormatPipe],
   templateUrl: './grooming-agenda-board.component.html',
   styleUrl: './grooming-agenda-board.component.scss'
 })
@@ -77,7 +79,7 @@ export class GroomingAgendaBoardComponent implements OnChanges {
   }
 
   get selectedDateLabel(): string {
-    return this.date ? formatSpanishLongDate(this.date, true) : '';
+    return this.date ? formatAppDate(this.date, 'long-first') : '';
   }
 
   changeDay(offset: number): void {
@@ -153,7 +155,7 @@ export class GroomingAgendaBoardComponent implements OnChanges {
 
   formatSlotRange(time: string): string {
     const start: number = this.timeToMinutes(time);
-    return `${this.formatTimeForDisplay(start)}–${this.formatTimeForDisplay(start + this.durationMinutes)}`;
+    return formatAppDate(start, 'range', start + this.durationMinutes);
   }
 
   slotAriaLabel(groomer: GroomerOption, time: string): string {
@@ -179,7 +181,7 @@ export class GroomingAgendaBoardComponent implements OnChanges {
 
   formatTimeForDisplay(value: string | number): string {
     const minutes: number = typeof value === 'string' ? this.timeToMinutes(value) : value;
-    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+    return formatAppDate(minutes, 'time');
   }
 
   private trySelectPreferredSlot(): void {

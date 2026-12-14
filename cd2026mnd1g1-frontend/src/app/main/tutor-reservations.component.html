@@ -21,7 +21,7 @@
         <p class="app-page-eyebrow">DETALLE DE RESERVA</p>
         <h1 class="app-page-title">{{ reservation.dogName }}</h1>
         <dl class="reservation-details">
-          <div><dt>Fecha</dt><dd>{{ reservation.date | date:'dd/MM/yyyy' }}</dd></div>
+          <div><dt>Fecha</dt><dd>{{ reservation.date | appDate:'short-current' }}</dd></div>
           <div>
             <dt>Estado</dt>
             <dd><span class="status-badge" [ngClass]="'status-' + reservation.status.toLowerCase()">
@@ -48,7 +48,7 @@
               @for (item of upcomingReservations; track item.id) {
                 <a class="reservation-list-item" [routerLink]="['/mis-reservas', item.id]">
                   <span class="reservation-identity">
-                    <strong>{{ item.date | date:'dd/MM/yyyy' }}</strong>
+                    <strong>{{ item.date | appDate:'short-current' }}</strong>
                     <span>{{ item.dogName }}</span>
                   </span>
                   <span class="status-badge" [ngClass]="'status-' + item.status.toLowerCase()">
@@ -66,7 +66,7 @@
               @for (item of historicalReservations; track item.id) {
                 <a class="reservation-list-item" [routerLink]="['/mis-reservas', item.id]">
                   <span class="reservation-identity">
-                    <strong>{{ item.date | date:'dd/MM/yyyy' }}</strong>
+                    <strong>{{ item.date | appDate:'short-current' }}</strong>
                     <span>{{ item.dogName }}</span>
                   </span>
                   <span class="status-badge" [ngClass]="'status-' + item.status.toLowerCase()">

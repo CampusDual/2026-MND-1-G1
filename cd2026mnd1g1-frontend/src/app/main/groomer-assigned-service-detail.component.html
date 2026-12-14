@@ -45,8 +45,8 @@
             @if (detail.origin === 'B2B') {
               <div><dt>Guardería cliente</dt><dd>{{ detail.customerCenterName || 'No indicada' }}</dd></div>
             }
-            <div><dt>Fecha</dt><dd>{{ formatDate(detail.date) }}</dd></div>
-            <div><dt>Hora</dt><dd>{{ detail.time.slice(0, 5) }}</dd></div>
+            <div><dt>Fecha</dt><dd>{{ detail.date | appDate:'short-current' }}</dd></div>
+            <div><dt>Hora</dt><dd>{{ detail.time | appDate:'time' }}</dd></div>
             <div><dt>Duración</dt><dd>{{ detail.durationMinutes }} min</dd></div>
             <div><dt>Modalidad</dt><dd>{{ locationLabel(detail.location) }}</dd></div>
             <div><dt>Estado</dt><dd><span class="status-badge">{{ statusLabel(detail.status) }}</span></dd></div>
@@ -59,7 +59,7 @@
             <section class="completion-record" aria-label="Registro del servicio realizado">
               <h3>Servicio finalizado</h3>
               @if (detail.completedAt) {
-                <p>Finalizado el {{ formatCompletionDate(detail.completedAt) }}</p>
+                <p>Finalizado el {{ detail.completedAt | appDate:'datetime' }}</p>
               }
               <p><strong>Observaciones del trabajo realizado:</strong>
                 {{ detail.completionObservations || 'Sin observaciones' }}</p>
@@ -73,7 +73,7 @@
                 <h3>Observaciones de servicios anteriores</h3>
                 @for (previous of detail.previousObservations; track previous.appointmentId) {
                   <article>
-                    <strong>{{ formatDate(previous.date) }} · {{ previous.serviceNames.join(', ') }}</strong>
+                    <strong>{{ previous.date | appDate:'short-current' }} · {{ previous.serviceNames.join(', ') }}</strong>
                     <p>{{ previous.observations }}</p>
                   </article>
                 }
@@ -100,7 +100,7 @@
                 <h3>Confirma la finalización</h3>
                 <p><strong>Perro:</strong> {{ detail.dogName }}</p>
                 <p><strong>Servicio:</strong> {{ detail.serviceNames.join(', ') }}</p>
-                <p><strong>Fecha:</strong> {{ formatDate(detail.date) }} · {{ detail.time.slice(0, 5) }}</p>
+                <p><strong>Fecha:</strong> {{ detail.date | appDate:'short' }} · {{ detail.time | appDate:'time' }}</p>
                 <p><strong>Observaciones:</strong> {{ observations.trim() || 'Sin observaciones' }}</p>
                 <p><strong>Nuevo estado:</strong> Finalizada</p>
                 <button class="app-primary-action" type="button" [disabled]="completionInProgress" (click)="confirmCompletion()">

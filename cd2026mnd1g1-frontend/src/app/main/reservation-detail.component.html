@@ -12,7 +12,7 @@
       <div class="state-card error" role="alert">{{ errorMessage }}</div>
     } @else {
       @if (reservation; as item) {
-        <app-reception-reservation-header [reservation]="item">
+        <app-reception-reservation-header [reservation]="item" [showTutorPhone]="true">
           @if (canRegisterArrival(item)) {
             <button header-actions class="primary-action" type="button" (click)="openArrivalForm()">
               Registrar llegada
@@ -27,7 +27,7 @@
         @if (item.presence.lastEntryAt || item.presence.lastExitAt || item.presence.inconsistent) {
           <div class="presence-details">
             @if (item.presence.lastEntryAt) {
-              <span><strong>Entrada:</strong> {{ formatDateTime(item.presence.lastEntryAt) }}</span>
+              <span><strong>Entrada:</strong> {{ item.presence.lastEntryAt | appDate:'datetime' }}</span>
             }
             @if (item.presence.entryResponsible) {
               <span><strong>Recibió:</strong> {{ item.presence.entryResponsible }}</span>
@@ -39,7 +39,7 @@
               <span><strong>Estado en la entrada:</strong> {{ item.presence.entryPetCondition }}</span>
             }
             @if (item.presence.lastExitAt) {
-              <span><strong>Salida:</strong> {{ formatDateTime(item.presence.lastExitAt) }}</span>
+              <span><strong>Salida:</strong> {{ item.presence.lastExitAt | appDate:'datetime' }}</span>
             }
             @if (item.presence.exitResponsible) {
               <span><strong>Entregó:</strong> {{ item.presence.exitResponsible }}</span>
@@ -124,8 +124,6 @@
         <section class="detail-card">
           <h2>Reserva</h2>
           <dl>
-            <div><dt>Referencia</dt><dd class="reference">#{{ item.id }}</dd></div>
-            <div><dt>Fecha</dt><dd>{{ formatDate(item.date) }}</dd></div>
             <div><dt>Modalidad</dt><dd>{{ modalityIndicator(item.modality).label }}</dd></div>
             <div>
               <dt>Grupo</dt>
@@ -150,6 +148,7 @@
               </dd>
             </div>
           </dl>
+          <small class="reservation-reference">Referencia #{{ item.id }}</small>
         </section>
 
         <section class="detail-card">
@@ -165,19 +164,10 @@
           </dl>
         </section>
 
-        <section class="detail-card">
-          <h2>Tutor</h2>
-          @if (item.tutor) {
-            <dl>
-              <div><dt>Nombre</dt><dd>{{ item.tutor.name }}</dd></div>
-              <div><dt>Teléfono de contacto</dt><dd>{{ item.tutor.phone }}</dd></div>
-            </dl>
-          } @else {
-            <p>No hay tutor asociado a esta reserva.</p>
-          }
-        </section>
-
-        <app-reservation-care-card [reservation]="item"></app-reservation-care-card>
+        <details class="care-disclosure">
+          <summary>Información de cuidados</summary>
+          <app-reservation-care-card [reservation]="item" title=""></app-reservation-care-card>
+        </details>
       }
     }
   </section>

@@ -18,6 +18,8 @@ import {
 import { forkJoin, Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { getGroomingServiceCategoryIcon } from '../core/grooming-service-category.config';
@@ -52,6 +54,7 @@ type ActiveAppointmentPanel = 'ASSIGN' | 'RESCHEDULE' | null;
   imports: [
     CommonModule,
     FormsModule,
+    DateFormatPipe,
     LucideDynamicIcon,
     DogAvatarComponent,
     ReservationCareCardComponent,
@@ -282,7 +285,7 @@ export class GroomingRequestDetailComponent implements OnInit, OnDestroy {
 
   formatTimeForDisplay(value: string): string {
     const minutes: number = this.timeToMinutes(value);
-    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+    return formatAppDate(minutes, 'time');
   }
 
   formatDuration(durationMinutes: number): string {
@@ -295,13 +298,7 @@ export class GroomingRequestDetailComponent implements OnInit, OnDestroy {
   }
 
   formatShortDate(value: string): string {
-    const formatted: string = new Intl.DateTimeFormat('es-ES', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC'
-    }).format(new Date(`${value}T12:00:00Z`));
-    return formatted.replace(',', '');
+    return formatAppDate(value, 'short');
   }
 
   openAssignmentPanel(): void {
@@ -684,9 +681,7 @@ export class GroomingRequestDetailComponent implements OnInit, OnDestroy {
   }
 
   private formatTime(totalMinutes: number): string {
-    const hours: string = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
-    const minutes: string = String(totalMinutes % 60).padStart(2, '0');
-    return `${hours}:${minutes}`;
+    return formatAppDate(totalMinutes, 'time');
   }
 
   private isValidDate(value: string): boolean {

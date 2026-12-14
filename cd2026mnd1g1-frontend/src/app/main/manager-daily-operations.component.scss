@@ -157,6 +157,10 @@ dd {
   overflow-wrap: anywhere;
 }
 
+.pending-time {
+  color: var(--page-secondary-text);
+}
+
 .event-list {
   padding-left: 22px;
   line-height: 1.8;

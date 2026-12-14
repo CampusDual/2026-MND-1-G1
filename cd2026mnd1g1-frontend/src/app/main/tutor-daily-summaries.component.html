@@ -18,7 +18,7 @@
     } @else if (summary) {
       <button class="back-link app-page-back-link" type="button" (click)="returnToSummaries()">← Volver a resúmenes</button>
       <article class="summary-card">
-        <p class="app-page-eyebrow">RESUMEN DIARIO · {{ summary.date | date:'dd/MM/yyyy' }}</p>
+        <p class="app-page-eyebrow">RESUMEN DIARIO · {{ summary.date | appDate:'short-current' }}</p>
         <h1 class="app-page-title">{{ summary.dogName }}</h1>
         <p class="summary-status">Estado: {{ summary.status }} · {{ summary.viewed ? 'Visto' : 'No visto' }}</p>
         <div class="summary-content">{{ summary.text }}</div>
@@ -38,7 +38,7 @@
           @for (item of summaries; track item.id) {
             <a class="summary-list-item" [routerLink]="['/mis-perros', dogId, 'resumenes', item.id]">
               <span>
-                <strong>{{ item.date | date:'dd/MM/yyyy' }}</strong>
+                <strong>{{ item.date | appDate:'short-current' }}</strong>
                 <span>{{ item.dogName }} · {{ item.status }}</span>
               </span>
               <span class="summary-view-state">{{ item.viewed ? 'Visto' : 'Nuevo' }}</span>

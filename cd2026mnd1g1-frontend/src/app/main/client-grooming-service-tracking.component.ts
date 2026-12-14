@@ -6,6 +6,8 @@ import { LucideCalendar, LucideDynamicIcon, LucideScissors } from '@lucide/angul
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishShortDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
@@ -19,7 +21,7 @@ import { ClientGroomingTrackedService, GroomingAppointmentLocation } from '../co
 @Component({
   selector: 'app-client-grooming-service-tracking',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent, DateFormatPipe],
   templateUrl: './client-grooming-service-tracking.component.html',
   styleUrl: './client-grooming-service-tracking.component.scss'
 })
@@ -106,10 +108,7 @@ export class ClientGroomingServiceTrackingComponent implements OnDestroy {
   }
 
   formatServiceDateTime(service: ClientGroomingTrackedService): string {
-    const value: string = this.serviceDateTime(service);
-    const date: string = value.slice(0, 10);
-    const time: string = value.includes('T') ? value.split('T')[1].slice(0, 5) : '';
-    return `${formatSpanishShortDate(date)}${time ? ` · ${time}` : ''}`;
+    return formatAppDate(this.serviceDateTime(service), 'datetime');
   }
 
   private loadCurrentView(): void {

@@ -7,6 +7,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import {
   ReceptionDepartureData,
   ReceptionDepartureRequest,
@@ -27,6 +29,7 @@ import { ReservationCareCardComponent } from '../shared/reservation-care-card.co
     CommonModule,
     FormsModule,
     RouterLink,
+    DateFormatPipe,
     ReceptionActionHeadingComponent,
     ReceptionObservationsCardComponent,
     ReceptionReservationHeaderComponent,
@@ -89,10 +92,7 @@ export class ReceptionDepartureComponent implements OnInit {
     if (Number.isNaN(entryDate.getTime())) {
       return null;
     }
-    const entryTime: string = new Intl.DateTimeFormat('es-ES', {
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(entryDate);
+    const entryTime: string = formatAppDate(entryAt, 'time');
     const elapsedMinutes: number = Math.max(0, Math.floor((Date.now() - entryDate.getTime()) / 60000));
     const elapsedDays: number = Math.floor(elapsedMinutes / 1440);
     const elapsedHours: number = Math.floor((elapsedMinutes % 1440) / 60);
@@ -121,18 +121,11 @@ export class ReceptionDepartureComponent implements OnInit {
   }
 
   formatDate(date: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
+    return formatAppDate(date, 'long-first');
   }
 
   formatDateTime(dateTime: string): string {
-    const [date, time] = dateTime.split('T');
-    return `${this.formatDate(date)}, ${time?.slice(0, 5) ?? ''}`;
+    return formatAppDate(dateTime, 'datetime');
   }
 
   cancel(): void {

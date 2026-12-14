@@ -30,7 +30,7 @@
           <p><strong>Guardería:</strong> {{ sourceRequest.customerName || 'Guardería cliente' }}</p>
           <p><strong>Perro:</strong> {{ sourceRequest.dogName }}</p>
           <p><strong>Servicios:</strong> {{ sourceRequest.serviceNames.join(', ') }}</p>
-          <p><strong>Fecha propuesta:</strong> {{ sourceRequest.requestedDate }}</p>
+          <p><strong>Fecha propuesta:</strong> {{ sourceRequest.requestedDate | appDate:'long-first' }}</p>
           @if (sourceRequest.status !== 'SOLICITADA') {
             <p role="alert">La solicitud ya no está pendiente. Estado actual: {{ sourceRequest.status }}.</p>
           }
@@ -100,7 +100,7 @@
           </div>
           <div class="date-time-field">
             <label for="appointment-time">Hora <span aria-hidden="true">*</span></label>
-            <input id="appointment-time" name="time" type="time" required [(ngModel)]="time">
+            <input id="appointment-time" name="time" type="time" step="60" required [(ngModel)]="time">
           </div>
           <button class="app-secondary-action agenda-button" type="button" (click)="openAgenda()">
             Consultar agenda de peluqueros

@@ -7,6 +7,8 @@ import { LucideCalendar, LucideDynamicIcon, LucideIconData, LucideScissors } fro
 import { Observable, Subject, Subscription, catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishShortDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
@@ -33,7 +35,7 @@ type AppointmentLoadResult =
 @Component({
   selector: 'app-grooming-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent, DateFormatPipe],
   templateUrl: './grooming-requests.component.html',
   styleUrl: './grooming-requests.component.scss'
 })
@@ -138,17 +140,18 @@ export class GroomingRequestsComponent implements OnInit, OnDestroy {
   }
 
   appointmentDateRange(appointment: GroomingAppointment): string {
-    return `${formatSpanishShortDate(appointment.date)} · ${appointment.time.slice(0, 5)}–${this.endTime(appointment)}`;
+    return `${formatAppDate(appointment.date, 'short-current')} · ${
+      formatAppDate(appointment.time, 'range', this.endTime(appointment))}`;
   }
 
   endTime(appointment: GroomingAppointment): string {
     const [hours, minutes] = appointment.time.split(':').map(Number);
     if (!Number.isInteger(hours) || !Number.isInteger(minutes)
         || !Number.isSafeInteger(appointment.durationMinutes) || appointment.durationMinutes <= 0) {
-      return appointment.time.slice(0, 5);
+      return formatAppDate(appointment.time, 'time');
     }
     const totalMinutes: number = hours * 60 + minutes + appointment.durationMinutes;
-    return `${String(Math.floor(totalMinutes / 60) % 24).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`;
+    return formatAppDate(totalMinutes % 1440, 'time');
   }
 
   groomerInitials(name: string): string {

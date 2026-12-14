@@ -32,7 +32,7 @@
       <article class="notice-detail" [class.confirmation]="notification.type === 'CONFIRMACION'"
         [class.rejection]="notification.type === 'RECHAZO'">
         <p class="notice-type">{{ notificationTypeLabel(notification.type) }}</p>
-        <p class="notice-date">{{ notification.occurredAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p class="notice-date">{{ notification.occurredAt | appDate:'datetime' }}</p>
         <dl>
           <div><dt>Perro</dt><dd>{{ notification.dogName }}</dd></div>
           <div>
@@ -57,7 +57,7 @@
             } @else {
               @for (appointment of notification.appointments; track $index) {
                 <p>
-                  {{ appointment.date | date:'dd/MM/yyyy' }} a las {{ appointment.time }}
+                  {{ appointment.date | appDate:'short-current' }} a las {{ appointment.time | appDate:'time' }}
                   · {{ appointmentStatusLabel(appointment.status) }}
                 </p>
               }
@@ -80,8 +80,8 @@
             <app-dog-card [dogName]="item.dogName ?? 'Notificación'"
               [photoUrl]="item.dogId === null ? null : dogPhotoUrl(item.dogId)"
               [avatarIcon]="item.dogId === null ? notificationIcon : null">
-              <span dog-card-subtitle [title]="occurredAtLabel(item.occurredAt)">
-                {{ occurredAtLabel(item.occurredAt) }}
+              <span dog-card-subtitle [title]="item.occurredAt | appDate:'datetime'">
+                {{ item.occurredAt | appDate:'activity' }}
               </span>
               <div dog-card-badges>
                 @let location = locationIndicator(item.location);

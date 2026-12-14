@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
 import {
   BlockedCommonActivity,
   BlockedCommonActivityRequest,
@@ -21,7 +22,7 @@ import {
 @Component({
   selector: 'app-manager-groups',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateFormatPipe],
   templateUrl: './manager-groups.component.html',
   styleUrls: ['./manager-groups.component.scss']
 })

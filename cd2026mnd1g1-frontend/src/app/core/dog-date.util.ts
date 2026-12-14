@@ -27,14 +27,7 @@ export function formatDogBirthDate(birthDate: string): string {
   if (!isValidDateOnly(birthDate)) {
     return 'Fecha no disponible';
   }
-  const [year, month, day] = birthDate.split('-').map(Number);
-  return new Intl.DateTimeFormat('es-ES', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC'
-  }).format(new Date(Date.UTC(year, month - 1, day)));
+  return formatAppDate(birthDate, 'long');
 }
 
 /**
@@ -44,10 +37,7 @@ export function formatLocalTime(dateTime: string | null): string {
   if (dateTime === null) {
     return 'Hora no disponible';
   }
-  const time: string | undefined = dateTime.split('T')[1];
-  return time !== undefined && /^\d{2}:\d{2}/.test(time)
-    ? time.slice(0, 5)
-    : 'Hora no disponible';
+  return formatAppDate(dateTime, 'time');
 }
 
 function isValidDateOnly(value: string): boolean {
@@ -60,3 +50,4 @@ function isValidDateOnly(value: string): boolean {
     && date.getUTCMonth() === month - 1
     && date.getUTCDate() === day;
 }
+import { formatAppDate } from './date-format.pipe';

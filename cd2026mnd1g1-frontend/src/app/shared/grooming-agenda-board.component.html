@@ -5,7 +5,7 @@
         [disabled]="date <= todayDate || isDisabled || isLoading" (click)="changeDay(-1)">←</button>
       <div>
         <h2 id="agenda-title">{{ selectedDateLabel }}</h2>
-        <p>Horario de peluquería · {{ groomingHours.start }}–{{ groomingHours.end }}</p>
+        <p>Horario de peluquería · {{ groomingHours.start | appDate:'time' }}–{{ groomingHours.end | appDate:'time' }}</p>
       </div>
       <button class="day-button" type="button" aria-label="Día siguiente"
         [disabled]="isDisabled || isLoading" (click)="changeDay(1)">→</button>
@@ -39,7 +39,7 @@
       <div class="agenda-columns">
         <div class="time-axis" [style.height.px]="timelineHeight" aria-hidden="true">
           @for (minute of timeMarkers; track minute) {
-            <span [style.top.px]="minute - openingMinutes">{{ formatTimeForDisplay(minute) }}</span>
+            <span [style.top.px]="minute - openingMinutes">{{ formatTimeForDisplay(minute) | appDate:'time' }}</span>
           }
         </div>
         @for (groomer of visibleGroomers; track groomer.id) {
@@ -50,7 +50,7 @@
                 <article class="booked-slot" [class.current-appointment]="appointment.id === ignoredAppointmentId"
                   [style.top.px]="appointmentTop(appointment)" [style.height.px]="appointmentHeight(appointment)"
                   [title]="appointment.time.slice(0, 5) + ' · ' + appointment.dogName + ' · ' + appointment.serviceNames.join(', ')">
-                  <strong>{{ appointment.time.slice(0, 5) }}</strong>
+                  <strong>{{ appointment.time | appDate:'time' }}</strong>
                   @if (appointment.id === ignoredAppointmentId) {
                     <span>Cita actual · {{ appointment.dogName }}</span>
                   } @else {

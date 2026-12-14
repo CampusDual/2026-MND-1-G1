@@ -222,7 +222,7 @@
           <div><dt>Nombre</dt><dd>{{ dog.name }}</dd></div>
           <div><dt>Raza</dt><dd>{{ dog.breed || 'No indicada' }}</dd></div>
           <div><dt>Tamaño</dt><dd>{{ sizeLabel(dog.size) }}</dd></div>
-          <div><dt>Fecha de nacimiento</dt><dd>{{ dog.birthDate ? (dog.birthDate | date:'longDate') : 'No indicada' }}</dd></div>
+          <div><dt>Fecha de nacimiento</dt><dd>{{ dog.birthDate ? (dog.birthDate | appDate:'long') : 'No indicada' }}</dd></div>
         </dl>
       </section>
 

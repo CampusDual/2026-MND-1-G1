@@ -1,7 +1,7 @@
 <main class="booking-page">
   <section class="app-page-content">
     <a class="app-page-back-link back-link" [routerLink]="['/tablero-diario']">
-      ← Volver al tablero de {{ selectedDate }}
+      ← Volver al tablero de {{ selectedDate | appDate:'short-current' }}
     </a>
     <header class="app-page-heading">
       <div>

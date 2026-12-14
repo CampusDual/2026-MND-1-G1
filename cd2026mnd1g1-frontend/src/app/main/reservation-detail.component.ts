@@ -5,6 +5,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
 import { calculateDogAge, formatDogBirthDate } from '../core/dog-date.util';
 import {
@@ -24,7 +26,7 @@ import { ReservationCareCardComponent } from '../shared/reservation-care-card.co
 @Component({
   selector: 'app-reservation-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReceptionReservationHeaderComponent, ReservationCareCardComponent],
+  imports: [CommonModule, FormsModule, ReceptionReservationHeaderComponent, ReservationCareCardComponent, DateFormatPipe],
   templateUrl: './reservation-detail.component.html',
   styleUrl: './reservation-detail.component.scss'
 })
@@ -234,19 +236,11 @@ export class ReservationDetailComponent implements OnInit {
   }
 
   formatDate(date: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
+    return formatAppDate(date, 'long-first');
   }
 
   formatDateTime(dateTime: string): string {
-    const [date, time] = dateTime.split('T');
-    const displayTime: string = time?.slice(0, 5) ?? '';
-    return `${this.formatDate(date)}, ${displayTime}`;
+    return formatAppDate(dateTime, 'datetime');
   }
 
   backToList(): void {

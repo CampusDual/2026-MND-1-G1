@@ -118,7 +118,7 @@
           }
           <div><dt>Raza</dt><dd>{{ dog.breed || 'No indicada' }}</dd></div>
           <div><dt>Tamaño</dt><dd>{{ sizeLabel(dog.size) }}</dd></div>
-          <div><dt>Fecha de nacimiento</dt><dd>{{ dog.birthDate || 'No indicada' }}</dd></div>
+          <div><dt>Fecha de nacimiento</dt><dd>{{ dog.birthDate ? (dog.birthDate | appDate:'long') : 'No indicada' }}</dd></div>
           <div><dt>Pautas de alimentación</dt><dd>{{ dog.feedingInstructions || 'No indicadas' }}</dd></div>
           <div><dt>Comportamiento (interno)</dt><dd>{{ dog.temperament || 'No indicado' }}</dd></div>
         </dl>

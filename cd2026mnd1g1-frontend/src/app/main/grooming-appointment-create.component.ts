@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
 import {
   CreateGroomingAppointmentRequest,
   CreateGroomingAppointmentFromRequest,
@@ -20,7 +21,7 @@ import {
 @Component({
   selector: 'app-grooming-appointment-create',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateFormatPipe],
   templateUrl: './grooming-appointment-create.component.html',
   styleUrl: './grooming-appointment-create.component.scss'
 })

@@ -97,9 +97,11 @@
                   <svg [lucideIcon]="scissorsIcon" aria-hidden="true"></svg>
                   <span>{{ appointment.serviceNames.length ? appointment.serviceNames.join(', ') : 'Servicio no indicado' }}</span>
                 </span>
-                <span class="dog-card-meta-item" [title]="appointmentDateRange(appointment)">
+                <span class="dog-card-meta-item"
+                  [title]="(appointment.date | appDate:'short-current') + ' · ' + (appointment.time | appDate:'range':endTime(appointment))">
                   <svg [lucideIcon]="calendarIcon" aria-hidden="true"></svg>
-                  <span>{{ appointmentDateRange(appointment) }}</span>
+                  <span>{{ appointment.date | appDate:'short-current' }} ·
+                    {{ appointment.time | appDate:'range':endTime(appointment) }}</span>
                 </span>
                 <span class="dog-card-meta-item groomer-meta"
                   [class.groomer-unassigned]="!appointment.groomerName"

@@ -1,6 +1,7 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, HostListener, OnDestroy, OnInit } from '@angular/core';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { LucideChevronDown, LucideDynamicIcon, LucideLogOut } from '@lucide/angular';
 import { filter, Subscription } from 'rxjs';
 import { AuthService } from './core/auth.service';
@@ -11,11 +12,19 @@ import { SidebarComponent } from './layout/sidebar.component';
 
 @Component({
   selector: 'app-root',
-  imports: [LucideDynamicIcon, NotificationBellComponent, RouterOutlet, SidebarComponent],
+  imports: [LucideDynamicIcon, NgTemplateOutlet, NotificationBellComponent, RouterLink, RouterOutlet, SidebarComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
 export class AppComponent implements OnInit, OnDestroy {
+  readonly occupancyHelpText: string =
+    'Cada reserva de día completo ocupa una plaza por la mañana y otra por la tarde. '
+    + 'Consulta el detalle por grupo en Ocupación y aforo.';
+  private readonly occupancyPercentageFormatter: Intl.NumberFormat = new Intl.NumberFormat('es-ES', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  });
+
   private navigationSubscription: Subscription | null = null;
   private dashboardSubscription: Subscription | null = null;
   private managerDashboardRequested: boolean = false;
@@ -119,6 +128,22 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.authService.getCurrentUser()?.centerType === 'CLIENTE';
   }
 
+  get todayDate(): string {
+    const parts: Intl.DateTimeFormatPart[] = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Madrid',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+    const values: Map<string, string> = new Map(parts.map((part) => [part.type, part.value]));
+    return `${values.get('year') ?? ''}-${values.get('month') ?? ''}-${values.get('day') ?? ''}`;
+  }
+
+  get graveCountLabel(): string {
+    const count: number = this.dashboardMetrics?.incidentsToday.graves ?? 0;
+    return `${count} ${count === 1 ? 'grave' : 'graves'}`;
+  }
+
   cardValue(card: DashboardCard): string {
     if (!this.dashboardMetrics) {
       return '—';
@@ -131,7 +156,7 @@ export class AppComponent implements OnInit, OnDestroy {
       case 'grooming':
         return String(this.dashboardMetrics.groomingAppointments);
       case 'incidents':
-        return String(this.dashboardMetrics.openIncidents);
+        return String(this.dashboardMetrics.incidentsToday.total);
     }
   }
 
@@ -141,7 +166,7 @@ export class AppComponent implements OnInit, OnDestroy {
     }
     switch (card.key) {
       case 'occupancy':
-        return `${this.dashboardMetrics.occupancyPercentage}% del aforo diario`;
+        return `${this.occupancyPercentageFormatter.format(this.dashboardMetrics.occupancyPercentage)} % del aforo diario (mañana + tarde)`;
       case 'dogs': {
         const difference: number = this.dashboardMetrics.dogsInCenter - this.dashboardMetrics.dogsYesterday;
         const comparison: string = difference === 0
@@ -151,8 +176,14 @@ export class AppComponent implements OnInit, OnDestroy {
       }
       case 'grooming':
         return `${this.dashboardMetrics.pendingGroomingAppointments} pendientes`;
-      case 'incidents':
-        return `${this.dashboardMetrics.urgentIncidents} urgentes · datos demo`;
+      case 'incidents': {
+        const breakdown: string[] = [
+          this.incidentSeverityLabel(this.dashboardMetrics.incidentsToday.leves, 'leve', 'leves'),
+          this.incidentSeverityLabel(this.dashboardMetrics.incidentsToday.moderadas, 'moderada', 'moderadas'),
+          this.incidentSeverityLabel(this.dashboardMetrics.incidentsToday.graves, 'grave', 'graves')
+        ].filter((label: string) => label.length > 0);
+        return breakdown.length === 0 ? 'Sin incidencias hoy' : breakdown.join(' · ');
+      }
     }
   }
 
@@ -192,6 +223,10 @@ export class AppComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   closeUserMenuOnEscape(): void {
     this.closeUserMenu();
+  }
+
+  private incidentSeverityLabel(count: number, singular: string, plural: string): string {
+    return count === 0 ? '' : `${count} ${count === 1 ? singular : plural}`;
   }
 
   private loadManagerDashboard(): void {

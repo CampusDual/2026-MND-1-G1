@@ -41,7 +41,7 @@
     } @else {
       <header class="services-heading">
         <div>
-          <h2>{{ formatDate(date) }}</h2>
+          <h2>{{ date | appDate:'long-first' }}</h2>
           <p>Tu jornada de peluquería</p>
         </div>
         <span>{{ services.length }} {{ services.length === 1 ? 'servicio' : 'servicios' }}</span>
@@ -50,7 +50,7 @@
         <ol class="timeline-list">
           @for (service of timelineServices; track service.id) {
             <li class="timeline-row">
-              <time class="timeline-time">{{ service.time.slice(0, 5) }}</time>
+              <time class="timeline-time">{{ service.time | appDate:'time' }}</time>
               <app-dog-card [dogName]="service.dogName" [photoUrl]="dogPhotoUrl(service.dogId)">
                 <span dog-card-subtitle [title]="service.serviceNames.join(', ')">
                   {{ service.serviceNames.join(', ') }}
@@ -76,7 +76,7 @@
                   <span class="dog-card-meta-item"
                     [title]="service.time.slice(0, 5) + '–' + endTime(service)">
                     <svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>
-                    <span>{{ service.time.slice(0, 5) }}–{{ endTime(service) }}</span>
+                    <span>{{ service.time | appDate:'time' }}–{{ endTime(service) | appDate:'time' }}</span>
                   </span>
                   <span class="dog-card-meta-item"
                     [title]="service.origin === 'B2B' ? (service.customerCenterName || 'Guardería no indicada') : (service.tutorName || 'Tutor no asociado')">

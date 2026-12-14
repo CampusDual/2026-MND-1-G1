@@ -20,7 +20,7 @@
           <div class="state-card notice" role="status">
             {{ noticeMessage }}
             @if (item.presence.lastExitAt) {
-              <p><strong>Hora:</strong> {{ formatDateTime(item.presence.lastExitAt) }}</p>
+              <p><strong>Hora:</strong> {{ item.presence.lastExitAt | appDate:'datetime' }}</p>
             }
             @if (item.presence.exitResponsible) {
               <p><strong>Responsable:</strong> {{ item.presence.exitResponsible }}</p>

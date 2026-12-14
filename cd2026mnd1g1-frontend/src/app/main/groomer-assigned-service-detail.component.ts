@@ -6,6 +6,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import {
   GroomerAssignedServiceDetail,
   GroomingAppointmentLocation,
@@ -19,7 +21,7 @@ import {
 @Component({
   selector: 'app-groomer-assigned-service-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateFormatPipe],
   templateUrl: './groomer-assigned-service-detail.component.html',
   styleUrl: './groomer-assigned-service-detail.component.scss'
 })
@@ -167,10 +169,7 @@ export class GroomerAssignedServiceDetailComponent implements OnDestroy {
   }
 
   formatCompletionDate(value: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      dateStyle: 'medium',
-      timeStyle: 'short'
-    }).format(new Date(value));
+    return formatAppDate(value, 'datetime');
   }
 
   originLabel(origin: GroomerAssignedServiceDetail['origin']): string {
@@ -185,13 +184,7 @@ export class GroomerAssignedServiceDetailComponent implements OnDestroy {
   }
 
   formatDate(date: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
+    return formatAppDate(date, 'long-first');
   }
 
   logout(): void {

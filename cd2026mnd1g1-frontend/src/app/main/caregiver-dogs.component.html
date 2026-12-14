@@ -126,7 +126,7 @@
                     [title]="activity.title"
                     [description]="activity.description"
                     [badge]="activity.badge"
-                    [time]="formatTime(activity.dateTime)">
+                    [time]="activity.dateTime | appDate:'activity'">
                   </app-activity-item>
                 }
               </div>
@@ -137,7 +137,7 @@
             <div class="summary-card-heading">
               <h2>Resumen del día</h2>
               @if (summary) {
-                <span class="summary-status published">Publicado · {{ formatTime(summary.publishedAt) }}</span>
+                <span class="summary-status published">Publicado · {{ summary.publishedAt | appDate:'time' }}</span>
               } @else {
                 <span class="summary-status">Sin publicar</span>
               }
@@ -230,7 +230,7 @@
                   </span>
                   <span class="dog-card-meta-item" [title]="arrivalTitle(dog.arrivalAt)">
                     <svg [lucideIcon]="arrivalIcon" aria-hidden="true"></svg>
-                    <span>{{ formatArrival(dog.arrivalAt) }}</span>
+                    <span>{{ dog.arrivalAt ? ('Entrada: ' + (dog.arrivalAt | appDate:'time')) : 'Entrada no registrada' }}</span>
                   </span>
                 </div>
                 <div dog-card-actions>

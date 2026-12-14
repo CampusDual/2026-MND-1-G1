@@ -1238,6 +1238,37 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/gerente/incidencias/hoy:
+    get:
+      security:
+        - basicAuth: []
+      tags: [Gerencia]
+      summary: Cuenta las incidencias de hoy por gravedad
+      description: >
+        Devuelve únicamente incidencias de hoy en Europe/Madrid vinculadas al
+        centro propio del gerente autenticado. Las incidencias de guardería se
+        atribuyen mediante reserva y grupo; las de peluquería, mediante los
+        servicios prestados por el centro.
+      operationId: getManagerTodayIncidentSummary
+      responses:
+        '200':
+          description: Recuento total y desglose por gravedad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerIncidentSummaryDto'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La cuenta gerente no tiene vínculo con un centro propio activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/gerente/servicios-del-dia/guarderia/{reservationId}:
     get:
       security:
@@ -5339,6 +5370,15 @@ components:
         groomingServices:
           type: array
           items: { $ref: '#/components/schemas/ManagerGroomingServiceDto' }
+    ManagerIncidentSummaryDto:
+      type: object
+      required: [total, leves, moderadas, graves]
+      additionalProperties: false
+      properties:
+        total: { type: integer, format: int64, minimum: 0 }
+        leves: { type: integer, format: int64, minimum: 0 }
+        moderadas: { type: integer, format: int64, minimum: 0 }
+        graves: { type: integer, format: int64, minimum: 0 }
     ManagerCapacityChangeDto:
       type: object
       required: [id, groupId, groupName, previousCapacity, newCapacity, changedBy, changedAt]

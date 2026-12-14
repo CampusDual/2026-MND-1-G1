@@ -20,7 +20,7 @@
     } @else if (incident) {
       <button class="back-link app-page-back-link" type="button" (click)="returnToNotifications()">← Volver a notificaciones</button>
       <article class="incident-card" [ngClass]="'severity-' + incident.severity.toLowerCase()">
-        <p class="app-page-eyebrow">AVISO DE INCIDENCIA · {{ incident.occurredAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p class="app-page-eyebrow">AVISO DE INCIDENCIA · {{ incident.occurredAt | appDate:'datetime' }}</p>
         <h1 class="app-page-title">{{ incident.dogName }}</h1>
         <p class="severity-label">Gravedad: {{ severityLabel(incident.severity) }}</p>
         <div class="incident-description">{{ incident.description }}</div>
@@ -57,7 +57,7 @@
                       <app-activity-item [visualStyle]="appearance"
                         [title]="style.label + ' · ' + item.dogName"
                         [badge]="item.type === 'AVISO_INCIDENCIA' ? severityStyle(item.severity) : null"
-                        [time]="formatTime(item.occurredAt)" [unread]="!item.read">
+                        [time]="item.occurredAt | appDate:'activity'" [unread]="!item.read">
                       </app-activity-item>
                     </a>
                   }

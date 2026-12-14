@@ -29,10 +29,10 @@
         <h2>{{ selectedService.dogName }}</h2>
         <p><strong>Servicio:</strong> {{ selectedService.serviceNames.join(', ') }}</p>
         @if (selectedService.status === 'CONFIRMADA') {
-          <p><strong>Fecha y hora:</strong> {{ selectedService.scheduledAt | date:'dd/MM/yyyy HH:mm' }}</p>
+          <p><strong>Fecha y hora:</strong> {{ selectedService.scheduledAt | appDate:'datetime' }}</p>
         } @else {
           <p><strong>Fecha de realización:</strong>
-            {{ selectedService.completedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+            {{ selectedService.completedAt | appDate:'datetime' }}</p>
         }
         <p><strong>Modalidad:</strong> {{ locationLabel(selectedService.location) }}</p>
         <p><strong>Estado:</strong> {{ statusLabel(selectedService.status) }}</p>

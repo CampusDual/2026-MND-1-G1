@@ -32,9 +32,9 @@
             <span class="duration-badge"><svg [lucideIcon]="clockIcon" aria-hidden="true"></svg>{{ formatDuration(requestDurationMinutes) }}</span>
           </p>
           <p class="proposed-date">
-            Fecha propuesta: {{ formatLongDate(item.requestedDate, false) }}
+            Fecha propuesta: {{ item.requestedDate | appDate:'long-first' }}
             @if (item.requestedTime) {
-              · {{ item.requestedTime.slice(0, 5) }}
+              · {{ item.requestedTime | appDate:'time' }}
             } @else {
               · sin hora preferida
             }
@@ -49,7 +49,7 @@
         <section class="suggestion-card" aria-live="polite">
           <p>
             <strong>{{ suggestedGroomerName }}</strong> está libre el
-            {{ formatLongDate(date, false) }} a {{ formatTimeForDisplay(item.requestedTime) }}.
+            {{ date | appDate:'long' }} a {{ item.requestedTime | appDate:'time' }}.
           </p>
           <button class="app-primary-action" type="button" [disabled]="isSubmitting || isLoadingAgenda"
             (click)="selectSuggestedTime()">Elegir esta hora</button>
@@ -93,7 +93,7 @@
             <h2 id="confirmation-title">Cita seleccionada</h2>
             <p>
               {{ item.dogName }} · {{ item.serviceNames.join(', ') }} · {{ selectedGroomerName }} ·
-              {{ formatShortDate(date) }}, {{ formatTimeForDisplay(selectedSlot.time) }}–{{ formatTimeForDisplay(selectedSlotEnd) }}
+              {{ date | appDate:'short' }}, {{ selectedSlot.time | appDate:'time' }}–{{ selectedSlotEnd | appDate:'time' }}
             </p>
           </div>
           <fieldset class="location-fieldset">

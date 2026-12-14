@@ -61,13 +61,13 @@
             @if (selectedDaycareDetail; as daycare) {
               <dl class="details-grid">
                 <div><dt>Perro</dt><dd>{{ daycare.dogName }}</dd></div>
-                <div><dt>Fecha</dt><dd>{{ daycare.date }}</dd></div>
+                <div><dt>Fecha</dt><dd>{{ daycare.date | appDate:'short' }}</dd></div>
                 <div><dt>Estado</dt><dd>{{ reservationStatusLabel(daycare.status) }}</dd></div>
                 <div><dt>Modalidad</dt><dd>{{ daycare.modality }}</dd></div>
                 <div><dt>Grupo</dt><dd>{{ daycare.groupName ?? 'Sin grupo asignado' }}</dd></div>
                 <div><dt>Cuidador</dt><dd>{{ daycare.caregiverName ?? 'Sin cuidador asignado' }}</dd></div>
-                <div><dt>Entrada</dt><dd>{{ daycare.arrivalAt ?? 'Pendiente' }}</dd></div>
-                <div><dt>Salida</dt><dd>{{ daycare.departureAt ?? 'Pendiente' }}</dd></div>
+                <div><dt>Entrada</dt><dd>{{ daycare.arrivalAt ? (daycare.arrivalAt | appDate:'time') : 'Pendiente' }}</dd></div>
+                <div><dt>Salida</dt><dd>{{ daycare.departureAt ? (daycare.departureAt | appDate:'time') : 'Pendiente' }}</dd></div>
               </dl>
               <h3>Cuidados registrados</h3>
               @if (daycare.careEvents.length === 0) {
@@ -75,7 +75,7 @@
               } @else {
                 <ul class="event-list">
                   @for (event of daycare.careEvents; track event.occurredAt + event.type) {
-                    <li>{{ careEventLabel(event.type) }} · {{ event.occurredAt }}</li>
+                    <li>{{ careEventLabel(event.type) }} · {{ event.occurredAt | appDate:'datetime' }}</li>
                   }
                 </ul>
               }
@@ -83,14 +83,14 @@
               @if (selectedGroomingDetail; as grooming) {
                 <dl class="details-grid">
                   <div><dt>Perro</dt><dd>{{ grooming.dogName }}</dd></div>
-                  <div><dt>Fecha</dt><dd>{{ grooming.date }} · {{ grooming.time }}</dd></div>
+                  <div><dt>Fecha</dt><dd>{{ grooming.date | appDate:'short' }} · {{ grooming.time | appDate:'time' }}</dd></div>
                   <div><dt>Estado</dt><dd>{{ appointmentStatusLabel(grooming.status) }}</dd></div>
                   <div><dt>Peluquero</dt><dd>{{ grooming.groomerName ?? 'Sin asignar' }}</dd></div>
                   <div><dt>Servicio</dt><dd>{{ grooming.serviceNames.join(', ') }}</dd></div>
                   <div><dt>Modalidad</dt><dd>{{ grooming.location ?? 'Sin indicar' }}</dd></div>
                   <div><dt>Origen</dt><dd>{{ grooming.origin === 'GUARDERIA_INTERNA' ? 'Guardería interna' : 'Guardería cliente B2B' }}</dd></div>
                   @if (grooming.completedAt) {
-                    <div><dt>Finalizado</dt><dd>{{ grooming.completedAt }}</dd></div>
+                    <div><dt>Finalizado</dt><dd>{{ grooming.completedAt | appDate:'datetime' }}</dd></div>
                   }
                 </dl>
                 @if (grooming.observations) {
@@ -142,7 +142,16 @@
                           <td>{{ service.dogName }}</td>
                           <td>{{ reservationStatusLabel(service.status) }}</td>
                           <td>{{ service.modality }}</td>
-                          <td>{{ service.arrivalAt ?? 'Pendiente' }} / {{ service.departureAt ?? 'Pendiente' }}</td>
+                          <td>
+                            @if (!service.arrivalAt) {
+                              <span class="pending-time">Sin entrada</span>
+                            } @else if (service.departureAt) {
+                              {{ service.arrivalAt | appDate:'time' }}–{{ service.departureAt | appDate:'time' }}
+                            } @else {
+                              Entrada {{ service.arrivalAt | appDate:'time' }} ·
+                              <span class="pending-time">Salida pendiente</span>
+                            }
+                          </td>
                           <td><button type="button" class="app-secondary-action" (click)="openDaycareDetail(service)">Ver detalle</button></td>
                         </tr>
                       }
@@ -161,7 +170,7 @@
                     <tbody>
                       @for (service of agenda.groomingServices; track service.appointmentId) {
                         <tr>
-                          <td>{{ service.time }}</td><td>{{ service.dogName }}</td>
+                          <td>{{ service.time | appDate:'time' }}</td><td>{{ service.dogName }}</td>
                           <td>{{ service.serviceNames.join(', ') }}</td><td>{{ service.location ?? 'Sin indicar' }}</td>
                           <td>{{ appointmentStatusLabel(service.status) }}</td>
                           <td>{{ service.origin === 'GUARDERIA_INTERNA' ? 'Interna' : 'B2B' }}</td>
@@ -180,7 +189,7 @@
             } @else {
               <ul class="event-list">
                 @for (block of agenda.blockedActivities; track block.id) {
-                  <li>{{ block.startTime }}–{{ block.endTime }} · {{ block.reason }}</li>
+                  <li>{{ block.startTime | appDate:'time' }}–{{ block.endTime | appDate:'time' }} · {{ block.reason }}</li>
                 }
               </ul>
             }
@@ -207,7 +216,16 @@
                         <td>{{ service.dogName }}</td><td>{{ service.groupName ?? 'Sin grupo' }}</td>
                         <td>{{ service.caregiverName ?? 'Sin asignar' }}</td>
                         <td>{{ reservationStatusLabel(service.status) }}</td>
-                        <td>{{ service.arrivalAt ?? 'Pendiente' }} / {{ service.departureAt ?? 'Pendiente' }}</td>
+                        <td>
+                          @if (!service.arrivalAt) {
+                            <span class="pending-time">Sin entrada</span>
+                          } @else if (service.departureAt) {
+                            {{ service.arrivalAt | appDate:'time' }}–{{ service.departureAt | appDate:'time' }}
+                          } @else {
+                            Entrada {{ service.arrivalAt | appDate:'time' }} ·
+                            <span class="pending-time">Salida pendiente</span>
+                          }
+                        </td>
                         <td><button type="button" class="app-secondary-action" (click)="openDaycareDetail(service)">Ver detalle</button></td>
                       </tr>
                     }
@@ -226,7 +244,7 @@
                   <tbody>
                     @for (service of services.groomingServices; track service.appointmentId) {
                       <tr>
-                        <td>{{ service.time }}</td><td>{{ service.dogName }}</td><td>{{ service.groomerName ?? 'Sin asignar' }}</td>
+                        <td>{{ service.time | appDate:'time' }}</td><td>{{ service.dogName }}</td><td>{{ service.groomerName ?? 'Sin asignar' }}</td>
                         <td>{{ service.serviceNames.join(', ') }}</td><td>{{ service.location ?? 'Sin indicar' }}</td>
                         <td>{{ appointmentStatusLabel(service.status) }}</td>
                         <td>{{ service.origin === 'GUARDERIA_INTERNA' ? 'Interna' : 'B2B' }}</td>

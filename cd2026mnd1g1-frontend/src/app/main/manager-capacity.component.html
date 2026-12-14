@@ -149,7 +149,7 @@
               <tbody>
                 @for (change of changes; track change.id) {
                   <tr>
-                    <td>{{ change.changedAt | date:'medium' }}</td>
+                    <td>{{ change.changedAt | appDate:'datetime' }}</td>
                     <td>{{ change.groupName }}</td>
                     <td>{{ change.previousCapacity }}</td>
                     <td>{{ change.newCapacity }}</td>

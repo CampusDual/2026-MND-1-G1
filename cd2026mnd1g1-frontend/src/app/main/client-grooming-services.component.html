@@ -39,8 +39,8 @@
           <p>La solicitud queda pendiente de revisión por recepción.</p>
           <p><strong>Perro:</strong> {{ successRequest.dogName }}</p>
           <p><strong>Servicio:</strong> {{ successRequest.serviceNames.join(', ') }}</p>
-          <p><strong>Fecha propuesta:</strong> {{ successRequest.requestedDate }}
-            @if (successRequest.requestedTime) { · {{ successRequest.requestedTime.slice(0, 5) }} }</p>
+          <p><strong>Fecha propuesta:</strong> {{ successRequest.requestedDate | appDate:'long-first' }}
+            @if (successRequest.requestedTime) { · {{ successRequest.requestedTime | appDate:'time' }} }</p>
           <p><strong>Estado:</strong> SOLICITADA</p>
           <button class="app-secondary-action" type="button" (click)="closeDetail()">Volver al catálogo</button>
         </section>
@@ -123,7 +123,7 @@
                 @for (time of timeSlots; track time) {
                   <label class="time-option" [class.selected]="proposedTime === time">
                     <input type="radio" name="time" [value]="time" [(ngModel)]="proposedTime">
-                    <span>{{ time }}</span>
+                    <span>{{ time | appDate:'time' }}</span>
                   </label>
                 } @empty {
                   <p class="no-time-slots">No quedan franjas disponibles para esta fecha y duración.</p>
@@ -169,8 +169,8 @@
               <p><strong>Precio:</strong> {{ selectedService.price | currency:'EUR':'symbol':'1.0-2':'es' }}</p>
             }
             <p><strong>Perro:</strong> {{ dogName(selectedDogId) }}</p>
-            <p><strong>Fecha propuesta:</strong> {{ formatProposedDate(proposedDate) }}
-              @if (proposedTime) { · {{ proposedTime }} }</p>
+            <p><strong>Fecha propuesta:</strong> {{ proposedDate | appDate:'long-first' }}
+              @if (proposedTime) { · {{ proposedTime | appDate:'time' }} }</p>
             <p><strong>Observaciones:</strong> {{ notes.trim() || 'Sin observaciones' }}</p>
             <p><strong>Estado inicial:</strong> SOLICITADA</p>
             @if (errorMessage) {

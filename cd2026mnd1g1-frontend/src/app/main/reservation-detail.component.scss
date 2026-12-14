@@ -9,7 +9,13 @@
 .detail-card dl div{min-width:0}
 .detail-card dt{color:#55646f;font-size:.74rem}
 .detail-card dd{margin:.2rem 0 0;font-weight:600;overflow-wrap:anywhere}
-.detail-card dd.reference{color:#718384;font-size:.85rem;font-weight:600}
+.reservation-reference{display:block;margin-top:.85rem;color:#718384;font-size:.76rem}
+.care-disclosure{margin:.8rem 0}
+.care-disclosure summary{width:fit-content;color:var(--detail-link-text);font-size:.84rem;font-weight:650;cursor:pointer}
+.care-disclosure summary:hover{color:var(--navy)}
+.care-disclosure[open] summary{margin-bottom:.55rem}
+.care-disclosure summary:focus-visible{outline:2px solid #144144;outline-offset:2px}
+.care-disclosure app-reservation-care-card{display:block}
 .assignment-missing{color:#8a989d;font-weight:500}
 .assignment-missing-in-center{color:#8b671d}
 .app-page-back-link{margin-bottom:.5rem}

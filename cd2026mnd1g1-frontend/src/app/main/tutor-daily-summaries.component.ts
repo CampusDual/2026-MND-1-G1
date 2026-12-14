@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
 import { NotificationRefreshService } from '../shared/notification-refresh.service';
 import { TutorDailySummary, TutorDailySummaryDetail } from '../core/operational.models';
 
@@ -14,7 +15,7 @@ import { TutorDailySummary, TutorDailySummaryDetail } from '../core/operational.
 @Component({
   selector: 'app-tutor-daily-summaries',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, DateFormatPipe],
   templateUrl: './tutor-daily-summaries.component.html',
   styleUrl: './tutor-daily-summaries.component.scss'
 })

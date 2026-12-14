@@ -15,6 +15,8 @@ import {
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { calculateDogAge, formatDogBirthDate, formatLocalTime } from '../core/dog-date.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import {
@@ -60,6 +62,7 @@ interface CaregiverActivity {
   imports: [
     CommonModule,
     FormsModule,
+    DateFormatPipe,
     RouterLink,
     LucideDynamicIcon,
     DogCardComponent,
@@ -285,7 +288,7 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
   }
 
   formatTime(dateTime: string | null): string {
-    return formatLocalTime(dateTime);
+    return formatAppDate(dateTime, 'time');
   }
 
   formatArrival(dateTime: string | null): string {
@@ -299,22 +302,11 @@ export class CaregiverDogsComponent implements OnInit, OnDestroy {
     if (dateTime === null) {
       return 'Entrada no registrada';
     }
-    const date: string = dateTime.split('T')[0];
-    return `${this.formatDate(date)} · ${this.formatTime(dateTime)}`;
+    return formatAppDate(dateTime, 'datetime');
   }
 
   formatDate(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    if (!year || !month || !day) {
-      return 'Fecha no disponible';
-    }
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(Date.UTC(year, month - 1, day)));
+    return formatAppDate(date, 'long');
   }
 
   setActivityFilter(filter: string): void {

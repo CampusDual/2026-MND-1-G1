@@ -1,6 +1,8 @@
 @if (careDog; as dog) {
 <section class="detail-card care-card" [class.embedded-care-card]="embedded">
-  <h2>{{ title }}</h2>
+  @if (title) {
+    <h2>{{ title }}</h2>
+  }
   @if (allCareInformationFromTutor(dog)) {
     <p class="source-note">Información aportada por el tutor</p>
   }
@@ -73,7 +75,9 @@
 } @else {
 @if (caregiverDog; as dog) {
 <section class="detail-card care-card" [class.embedded-care-card]="embedded">
-  <h2>{{ title }}</h2>
+  @if (title) {
+    <h2>{{ title }}</h2>
+  }
   @if (dog.temperament) {
   <div class="care-section">
     <h3>Temperamento</h3>

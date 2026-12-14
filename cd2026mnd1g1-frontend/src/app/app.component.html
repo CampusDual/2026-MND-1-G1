@@ -49,32 +49,58 @@
         } @else if (dashboardMetrics) {
           <div class="dashboard-cards">
             @for (card of dashboardCards; track card.key) {
-              <article class="dashboard-card">
-                <div class="card-heading">
-                  <span>{{ card.title }}</span>
-                  <span [class]="'card-icon ' + card.colorClass">
-                    <svg [lucideIcon]="card.icon" aria-hidden="true"></svg>
-                  </span>
-                </div>
-                <strong class="card-value">{{ cardValue(card) }}</strong>
-                @if (card.key === 'occupancy') {
-                  <div
-                    class="progress-track"
-                    role="progressbar"
-                    [attr.aria-valuenow]="cardProgress(card)"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    aria-label="Porcentaje de ocupación">
-                    <span [style.width.%]="cardProgress(card)"></span>
-                  </div>
-                }
-                <p class="card-detail">{{ cardDetail(card) }}</p>
-              </article>
+              @if (card.key === 'occupancy') {
+                <a
+                  class="dashboard-card dashboard-card-link"
+                  [routerLink]="['/gerente/ocupacion-aforo']"
+                  [queryParams]="{ date: todayDate }"
+                  [attr.title]="occupancyHelpText">
+                  <ng-container
+                    [ngTemplateOutlet]="dashboardCardContent"
+                    [ngTemplateOutletContext]="{ $implicit: card }" />
+                </a>
+              } @else {
+                <article
+                  class="dashboard-card"
+                  [class.dashboard-card-alert]="card.key === 'incidents' && dashboardMetrics.incidentsToday.graves > 0">
+                  <ng-container
+                    [ngTemplateOutlet]="dashboardCardContent"
+                    [ngTemplateOutletContext]="{ $implicit: card }" />
+                </article>
+              }
             }
           </div>
         }
       </section>
     }
+
+    <ng-template #dashboardCardContent let-card>
+      <div class="card-heading">
+        <span>{{ card.title }}</span>
+        <span [class]="'card-icon ' + card.colorClass">
+          <svg [lucideIcon]="card.icon" aria-hidden="true"></svg>
+        </span>
+      </div>
+      <div class="card-value-row">
+        <strong class="card-value">{{ cardValue(card) }}</strong>
+        @if (card.key === 'incidents' && dashboardMetrics?.incidentsToday?.graves) {
+          <span class="incident-grave-badge">{{ graveCountLabel }}</span>
+        }
+      </div>
+      @if (card.key === 'occupancy') {
+        <span class="card-unit">plazas-franja</span>
+        <div
+          class="progress-track"
+          role="progressbar"
+          [attr.aria-valuenow]="cardProgress(card)"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-label="Porcentaje de ocupación">
+          <span [style.width.%]="cardProgress(card)"></span>
+        </div>
+      }
+      <p class="card-detail">{{ cardDetail(card) }}</p>
+    </ng-template>
 
     <div class="page-content">
       <router-outlet />

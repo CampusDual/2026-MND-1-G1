@@ -159,7 +159,7 @@
               <article class="blocked-card">
                 <div>
                   <h3>{{ slot.reason }}</h3>
-                  <p>{{ daysLabel(slot.daysOfWeek) }} · {{ slot.startTime }}–{{ slot.endTime }}</p>
+                  <p>{{ daysLabel(slot.daysOfWeek) }} · {{ slot.startTime | appDate:'time' }}–{{ slot.endTime | appDate:'time' }}</p>
                 </div>
                 <div class="actions">
                   <button type="button" class="app-secondary-action" (click)="beginEditBlockedActivity(slot)">Editar</button>
@@ -186,10 +186,10 @@
             </fieldset>
             <div class="form-grid">
               <label class="app-form-label">Hora de inicio
-                <input name="blockedStart" type="time" required [(ngModel)]="blockedForm.startTime">
+                <input name="blockedStart" type="time" step="60" required [(ngModel)]="blockedForm.startTime">
               </label>
               <label class="app-form-label">Hora de fin
-                <input name="blockedEnd" type="time" required [(ngModel)]="blockedForm.endTime">
+                <input name="blockedEnd" type="time" step="60" required [(ngModel)]="blockedForm.endTime">
               </label>
               <label class="app-form-label wide-field">Motivo
                 <input name="blockedReason" maxlength="300" required [(ngModel)]="blockedForm.reason">

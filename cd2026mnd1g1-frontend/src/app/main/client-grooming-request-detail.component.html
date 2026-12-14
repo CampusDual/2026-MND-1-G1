@@ -26,11 +26,11 @@
           {{ requestStatusLabel(item.status) }}
         </span></p>
         <dl>
-          <div><dt>Fecha de solicitud</dt><dd>{{ formatDate(item.createdAt.slice(0, 10)) }}</dd></div>
+          <div><dt>Fecha de solicitud</dt><dd>{{ item.createdAt | appDate:'short-current' }}</dd></div>
           <div>
             <dt>Fecha propuesta</dt>
-            <dd>{{ formatDate(item.requestedDate) }}
-              @if (item.requestedTime) { · {{ item.requestedTime.slice(0, 5) }} }
+            <dd>{{ item.requestedDate | appDate:'short-current' }}
+              @if (item.requestedTime) { · {{ item.requestedTime | appDate:'time' }} }
             </dd>
           </div>
         </dl>
@@ -65,7 +65,7 @@
           <h2>Citas enlazadas</h2>
           @for (appointment of item.appointments; track $index) {
             <article class="appointment-card">
-              <p><strong>Fecha y hora:</strong> {{ formatDate(appointment.date) }} · {{ appointment.time.slice(0, 5) }}</p>
+              <p><strong>Fecha y hora:</strong> {{ appointment.date | appDate:'short' }} · {{ appointment.time | appDate:'time' }}</p>
               <p><strong>Estado de la cita:</strong> {{ appointmentStatusLabel(appointment.status) }}</p>
             </article>
           }

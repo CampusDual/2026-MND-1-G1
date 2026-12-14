@@ -6,6 +6,8 @@ import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { LucideBuilding2, LucideCalendar, LucideClock, LucideDynamicIcon, LucideScissors, LucideUserRound } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GROOMING_HOURS } from '../core/grooming-config';
 import { DogCardComponent } from '../shared/dog-card.component';
@@ -26,7 +28,7 @@ import {
 @Component({
   selector: 'app-groomer-agenda',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent, DateFormatPipe],
   templateUrl: './groomer-agenda.component.html',
   styleUrl: './groomer-agenda.component.scss'
 })
@@ -223,7 +225,7 @@ export class GroomerAgendaComponent implements OnInit {
     const startMinutes: number | null = this.parseTimeMinutes(appointment.time);
     if (startMinutes === null || !Number.isSafeInteger(appointment.durationMinutes)
         || appointment.durationMinutes <= 0) {
-      return appointment.time.slice(0, 5);
+      return formatAppDate(appointment.time, 'time');
     }
     return this.formatTime(startMinutes + appointment.durationMinutes);
   }
@@ -274,14 +276,7 @@ export class GroomerAgendaComponent implements OnInit {
   }
 
   formatDate(date: string, time: string): string {
-    const formattedDate: string = new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
-    return `${formattedDate} · ${time.slice(0, 5)}`;
+    return `${formatAppDate(date, 'long-first')} · ${formatAppDate(time, 'time')}`;
   }
 
   logout(): void {
@@ -436,9 +431,7 @@ export class GroomerAgendaComponent implements OnInit {
   }
 
   private formatTime(totalMinutes: number): string {
-    const hours: string = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
-    const minutes: string = String(totalMinutes % 60).padStart(2, '0');
-    return `${hours}:${minutes}`;
+    return formatAppDate(totalMinutes, 'time');
   }
 
   private timeToMinutes(time: string): number {

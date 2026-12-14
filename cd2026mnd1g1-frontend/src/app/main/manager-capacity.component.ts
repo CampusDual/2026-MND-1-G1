@@ -2,10 +2,11 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
 import {
   ManagerCapacityChange,
   ManagerGroupCapacity,
@@ -18,7 +19,7 @@ import {
 @Component({
   selector: 'app-manager-capacity',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateFormatPipe],
   templateUrl: './manager-capacity.component.html',
   styleUrls: ['./manager-capacity.component.scss']
 })
@@ -46,13 +47,17 @@ export class ManagerCapacityComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly authService: AuthService,
+    private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly operationsService: DaycareOperationsService
   ) {}
 
   ngOnInit(): void {
     this.minimumDate = this.getTodayDate();
-    this.selectedDate = this.getDefaultDate();
+    const queryDate: string | null = this.route.snapshot.queryParamMap.get('date');
+    this.selectedDate = queryDate !== null && this.isAllowedDate(queryDate)
+      ? queryDate
+      : this.getDefaultDate();
     this.loadDashboard();
   }
 

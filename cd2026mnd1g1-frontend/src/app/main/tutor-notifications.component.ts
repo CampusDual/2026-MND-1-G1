@@ -8,6 +8,8 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import {
   getNotificationSeverityStyle,
   getNotificationTypeStyle,
@@ -40,7 +42,7 @@ interface NotificationDayGroup {
 @Component({
   selector: 'app-tutor-notifications',
   standalone: true,
-  imports: [CommonModule, RouterLink, ActivityFilterGroupComponent, ActivityItemComponent],
+  imports: [CommonModule, RouterLink, ActivityFilterGroupComponent, ActivityItemComponent, DateFormatPipe],
   templateUrl: './tutor-notifications.component.html',
   styleUrl: './tutor-notifications.component.scss'
 })
@@ -78,12 +80,11 @@ export class TutorNotificationsComponent implements OnDestroy {
 
   get notificationGroups(): NotificationDayGroup[] {
     const sortedNotifications: TutorNotification[] = [...this.filteredNotifications]
-      .sort((first, second) =>
-        new Date(second.occurredAt).getTime() - new Date(first.occurredAt).getTime());
+      .sort((first, second) => second.occurredAt.localeCompare(first.occurredAt));
     const groupedNotifications: Map<string, TutorNotification[]> = new Map();
 
     for (const notification of sortedNotifications) {
-      const key: string = this.dateKey(new Date(notification.occurredAt));
+      const key: string = formatAppDate(notification.occurredAt, 'short');
       const group: TutorNotification[] = groupedNotifications.get(key) ?? [];
       group.push(notification);
       groupedNotifications.set(key, group);
@@ -91,7 +92,7 @@ export class TutorNotificationsComponent implements OnDestroy {
 
     return Array.from(groupedNotifications, ([key, notifications]) => ({
       key,
-      label: this.dayGroupLabel(new Date(notifications[0].occurredAt)),
+      label: this.dayGroupLabel(notifications[0].occurredAt),
       notifications
     }));
   }
@@ -166,42 +167,18 @@ export class TutorNotificationsComponent implements OnDestroy {
   }
 
   formatTime(value: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(new Date(value));
+    return formatAppDate(value, 'time');
   }
 
-  private dayGroupLabel(date: Date): string {
-    const today: Date = new Date();
-    const todayStart: Date = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const dateStart: Date = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    const yesterdayStart: Date = new Date(todayStart);
-    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
-    const isCurrentYear: boolean = date.getFullYear() === today.getFullYear();
-    const dateLabel: string = new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      ...(!isCurrentYear ? { year: 'numeric' as const } : {})
-    }).format(date);
-    const capitalizedDateLabel: string = dateLabel.charAt(0).toLocaleUpperCase('es-ES')
-      + dateLabel.slice(1);
-
-    if (dateStart.getTime() === todayStart.getTime()) {
-      return `Hoy · ${capitalizedDateLabel}`;
-    }
-    if (dateStart.getTime() === yesterdayStart.getTime()) {
-      return `Ayer · ${capitalizedDateLabel}`;
-    }
-    return capitalizedDateLabel;
-  }
-
-  private dateKey(date: Date): string {
-    const year: number = date.getFullYear();
-    const month: string = String(date.getMonth() + 1).padStart(2, '0');
-    const day: string = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+  private dayGroupLabel(value: string): string {
+    const activityLabel: string = formatAppDate(value, 'activity');
+    const relativeDay: string = activityLabel.startsWith('Hoy · ')
+      ? 'Hoy'
+      : activityLabel.startsWith('Ayer · ')
+        ? 'Ayer'
+        : '';
+    const dateLabel: string = formatAppDate(value, 'long-first');
+    return relativeDay ? `${relativeDay} · ${dateLabel}` : dateLabel;
   }
 
   private loadCurrentView(): void {

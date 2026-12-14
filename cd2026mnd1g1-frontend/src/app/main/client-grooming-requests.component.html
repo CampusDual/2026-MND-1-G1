@@ -36,7 +36,7 @@
           <li>
             <app-dog-card [dogName]="request.dogName" [photoUrl]="dogPhotoUrl(request.dogId)">
               <span dog-card-subtitle [title]="formatDateTime(request.createdAt)">
-                {{ formatDateTime(request.createdAt) }}
+                {{ request.createdAt | appDate:'activity' }}
               </span>
               <div dog-card-badges>
                 @let location = locationIndicator(request.location);

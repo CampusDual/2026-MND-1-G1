@@ -7,7 +7,16 @@
     } @else {
       <h1>{{ reservation.dog.name }}</h1>
     }
-    <p>{{ reservation.tutor?.name || 'Tutor no asignado' }} · {{ formatDate(reservation.date) }}</p>
+    <p class="reservation-subtitle" [class.reservation-subtitle-with-phone]="showTutorPhone">
+      <span class="tutor-details">
+        {{ reservation.tutor?.name || 'Tutor no asignado' }}
+        @if (showTutorPhone && reservation.tutor?.phone?.trim(); as phone) {
+          ({{ formatPhone(phone) }})
+        }
+      </span>
+      <span class="subtitle-separator"> · </span>
+      <span class="reservation-date">{{ reservation.date | appDate:'long-first' }}</span>
+    </p>
     @if (staySummary) {
       <p class="stay-summary">{{ staySummary }}</p>
     }

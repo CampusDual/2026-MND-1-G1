@@ -15,6 +15,8 @@ import {
 } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { ReceptionNavigationStateService } from '../core/reception-navigation-state.service';
 import {
   Dog,
@@ -36,7 +38,7 @@ type AvailabilityResult =
 @Component({
   selector: 'app-reservation-create',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DateFormatPipe],
   templateUrl: './reservation-create.component.html',
   styleUrl: './reservation-create.component.scss'
 })
@@ -215,13 +217,7 @@ export class ReservationCreateComponent implements OnInit, OnDestroy {
   }
 
   displayDate(date: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }).format(new Date(`${date}T12:00:00Z`));
+    return formatAppDate(date, 'long-first');
   }
 
   private loadGroups(): void {

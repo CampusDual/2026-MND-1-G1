@@ -14,6 +14,8 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GROOMING_HOURS } from '../core/grooming-config';
 import {
@@ -42,7 +44,7 @@ interface ClientServiceCategory {
 @Component({
   selector: 'app-client-grooming-services',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideDynamicIcon, DogAvatarComponent],
+  imports: [CommonModule, FormsModule, LucideDynamicIcon, DogAvatarComponent, DateFormatPipe],
   templateUrl: './client-grooming-services.component.html',
   styleUrl: './client-grooming-services.component.scss'
 })
@@ -250,10 +252,7 @@ export class ClientGroomingServicesComponent implements OnInit {
     if (!date) {
       return '';
     }
-    const parsedDate: Date = new Date(`${date}T00:00:00`);
-    return new Intl.DateTimeFormat('es', {
-      dateStyle: 'long'
-    }).format(parsedDate);
+    return formatAppDate(date, 'long-first');
   }
 
   requestSummary(): string {
@@ -273,7 +272,7 @@ export class ClientGroomingServicesComponent implements OnInit {
     return [
       `${this.selectedService.name} para ${this.dogName(this.selectedDogId)}`,
       this.formatProposedDate(this.proposedDate),
-      this.proposedTime || 'sin hora preferida',
+      this.proposedTime ? formatAppDate(this.proposedTime, 'time') : 'sin hora preferida',
       `${this.selectedService.durationMinutes} min`
     ].join(' · ');
   }
@@ -321,9 +320,7 @@ export class ClientGroomingServicesComponent implements OnInit {
   }
 
   private formatTime(minutes: number): string {
-    const hours: string = String(Math.floor(minutes / 60)).padStart(2, '0');
-    const remainder: string = String(minutes % 60).padStart(2, '0');
-    return `${hours}:${remainder}`;
+    return formatAppDate(minutes, 'time');
   }
 
   private categoryFor(service: ClientGroomingService): GroomingServiceCategoryId {

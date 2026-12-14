@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
 import { DogAvatarComponent } from '../shared/dog-avatar.component';
@@ -25,7 +26,7 @@ import {
 @Component({
   selector: 'app-tutor-dogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent, DogCardComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DogAvatarComponent, DogCardComponent, DateFormatPipe],
   templateUrl: './tutor-dogs.component.html',
   styleUrl: './tutor-dogs.component.scss'
 })

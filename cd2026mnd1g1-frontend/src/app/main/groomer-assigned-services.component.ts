@@ -6,6 +6,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideBuilding2, LucideClock, LucideDynamicIcon, LucideIconData, LucideUserRound } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishLongDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { GroomerAssignedService, GroomingAppointmentLocation } from '../core/operational.models';
@@ -23,7 +25,7 @@ import {
 @Component({
   selector: 'app-groomer-assigned-services',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent],
+  imports: [CommonModule, FormsModule, RouterLink, LucideDynamicIcon, DogCardComponent, DateFormatPipe],
   templateUrl: './groomer-assigned-services.component.html',
   styleUrl: './groomer-assigned-services.component.scss'
 })
@@ -83,14 +85,12 @@ export class GroomerAssignedServicesComponent implements OnInit {
       /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/.exec(service.time);
     if (timeParts === null || !Number.isSafeInteger(service.durationMinutes)
         || service.durationMinutes <= 0) {
-      return service.time.slice(0, 5);
+      return formatAppDate(service.time, 'time');
     }
     const endMinutes: number = Number(timeParts[1]) * 60
       + Number(timeParts[2])
       + service.durationMinutes;
-    const hours: string = String(Math.floor(endMinutes / 60) % 24).padStart(2, '0');
-    const minutes: string = String(endMinutes % 60).padStart(2, '0');
-    return `${hours}:${minutes}`;
+    return formatAppDate(endMinutes % 1440, 'time');
   }
 
   originIndicator(origin: GroomerAssignedService['origin']): DogCardOriginIndicator {
@@ -114,7 +114,7 @@ export class GroomerAssignedServicesComponent implements OnInit {
   }
 
   formatDate(date: string): string {
-    return formatSpanishLongDate(date);
+    return formatAppDate(date, 'long-first');
   }
 
   logout(): void {

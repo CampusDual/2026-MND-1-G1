@@ -5,6 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideCalendar, LucideCircleCheck, LucideDynamicIcon, LucideIconData, LucideScissors } from '@lucide/angular';
 import { AuthService } from '../core/auth.service';
 import { DaycareOperationsService } from '../core/daycare-operations.service';
+import { DateFormatPipe } from '../core/date-format.pipe';
+import { formatAppDate } from '../core/date-format.pipe';
 import { formatSpanishShortDate } from '../core/date-format.util';
 import { getSharedDogPhotoUrl } from '../core/dog-photo.util';
 import { DogCardComponent } from '../shared/dog-card.component';
@@ -18,7 +20,7 @@ import { GroomingRequestStatusIndicator, getGroomingRequestStatusIndicator } fro
 @Component({
   selector: 'app-client-grooming-requests',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent],
+  imports: [CommonModule, RouterLink, LucideDynamicIcon, DogCardComponent, DateFormatPipe],
   templateUrl: './client-grooming-requests.component.html',
   styleUrl: './client-grooming-requests.component.scss'
 })
@@ -82,12 +84,11 @@ export class ClientGroomingRequestsComponent implements OnInit {
   }
 
   formatDateTime(value: string): string {
-    const [date, time] = value.split('T');
-    return `${this.formatDate(date)}${time ? ` · ${time.slice(0, 5)}` : ''}`;
+    return formatAppDate(value, 'activity');
   }
 
   formatDate(value: string): string {
-    return formatSpanishShortDate(value);
+    return formatAppDate(value, 'short-current');
   }
 
   retry(): void {
