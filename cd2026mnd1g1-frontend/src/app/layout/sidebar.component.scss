@@ -1,5 +1,7 @@
 :host {
   --sidebar-width: var(--app-sidebar-width, 288px);
+  --sidebar-logo-width: 230px;
+  --sidebar-logo-opacity: 55%;
 }
 
 .sidebar {
@@ -75,6 +77,8 @@
   display: grid;
   align-content: start;
   gap: 0.3rem;
+  min-height: 0;
+  flex: 0 1 auto;
   overflow-y: auto;
 }
 
@@ -122,21 +126,34 @@
 
 .sidebar-logo {
   display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  container-type: size;
+  align-items: flex-end;
   justify-content: center;
-  margin-top: auto;
-  padding: 1rem 0.5rem;
+  padding: 0 0.25rem 1rem;
+  pointer-events: none;
 }
 
 .sidebar-logo-image {
-  width: 15rem;
-  height: 15rem;
-  border-radius: 0.6rem;
-  background: #fff;
+  width: min(100%, var(--sidebar-logo-width));
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
   object-fit: contain;
+  opacity: var(--sidebar-logo-opacity);
+  pointer-events: none;
+}
+
+@container (max-height: 79px) {
+  .sidebar-logo-image {
+    display: none;
+  }
 }
 
 .sidebar-footer {
   display: grid;
+  flex: 0 0 auto;
   gap: 0.6rem;
   padding: 1rem 0.25rem 0;
   border-top: 1px solid rgb(255 255 255 / 20%);
