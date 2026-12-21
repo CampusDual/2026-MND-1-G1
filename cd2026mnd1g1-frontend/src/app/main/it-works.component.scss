@@ -20,6 +20,10 @@ h1{margin:0;font-size:clamp(1.8rem,3vw,2.4rem);letter-spacing:-.04em}
 .subtitle{margin:.5rem 0 0;color:#55646F}
 .date-filter{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin-bottom:1.2rem;padding:1rem;border:1px solid #e4ecef;border-radius:12px;background:white}
 .results-count{margin:0 0 .7rem;color:#55646F;font-size:.82rem}
+.tutor-line{display:inline-flex;max-width:100%;align-items:center;gap:.3rem}
+.tutor-line>svg{width:.95rem;height:.95rem;flex:none}
+.tutor-label{flex:none;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase}
+.tutor-name{overflow:hidden;text-overflow:ellipsis}
 
 /* Acción secundaria: enlace discreto */
 .detail-link{

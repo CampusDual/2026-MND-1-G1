@@ -9,6 +9,7 @@ import {
   LucideRefreshCw,
   LucideLayoutGrid,
   LucideSearch,
+  LucideHouse,
   LucideUserRound,
   LucideX,
 } from '@lucide/angular';
@@ -71,6 +72,7 @@ export class ItWorksComponent implements OnInit, OnDestroy {
   readonly newReservationIcon = LucideCalendarPlus.icon;
   readonly groupIcon = LucideLayoutGrid.icon;
   readonly caregiverIcon = LucideUserRound.icon;
+  readonly tutorIcon = LucideHouse.icon;
   readonly searchIcon = LucideSearch.icon;
   readonly clearSearchIcon = LucideX.icon;
 

@@ -11,6 +11,7 @@ import {
 } from '../core/operational.models';
 import { ItWorksComponent } from './it-works.component';
 
+
 describe('ItWorksComponent', () => {
   let fixture: ComponentFixture<ItWorksComponent>;
   let daycareService: jasmine.SpyObj<DaycareOperationsService>;
@@ -193,3 +194,4 @@ function reservation(
     caregiverName: null
   };
 }
+

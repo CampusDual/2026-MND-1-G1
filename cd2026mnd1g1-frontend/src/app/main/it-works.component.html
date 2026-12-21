@@ -81,7 +81,12 @@
             <app-dog-card [dogName]="reservation.dogName" [photoUrl]="dogPhotoUrl(reservation.dogId)"
               fallbackBackground="#fff4e8" fallbackFontSize="1.6rem"
               [cancelled]="reservation.status === 'CANCELADA'">
-              <span dog-card-subtitle>{{ reservation.tutorName || 'Tutor no asignado' }}</span>
+              <span dog-card-subtitle class="tutor-line"
+                [title]="'Tutor: ' + (reservation.tutorName || 'Tutor no asignado')">
+                <svg [lucideIcon]="tutorIcon" aria-hidden="true"></svg>
+                <span class="tutor-label">Tutor</span>
+                <span class="tutor-name">{{ reservation.tutorName || 'Tutor no asignado' }}</span>
+              </span>
               <div dog-card-badges>
                 @let modality = modalityIndicator(reservation.modality);
                 <span class="dog-card-badge">
@@ -109,9 +114,11 @@
                   <span>{{ reservation.groupName || 'Sin grupo asignado' }}</span>
                 </span>
                 <span class="dog-card-meta-separator" aria-hidden="true"></span>
+
                 <span class="dog-card-meta-item" [title]="reservation.caregiverName || 'Sin cuidador asignado'"
                   [class]="!reservation.caregiverName ? missingAssignmentClass(reservation) : ''">
                   <svg [lucideIcon]="caregiverIcon" aria-hidden="true"></svg>
+                  <span class="tutor-label">Cuidador</span>
                   <span>{{ reservation.caregiverName || 'Sin cuidador asignado' }}</span>
                 </span>
               </div>
