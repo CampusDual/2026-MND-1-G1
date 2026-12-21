@@ -113,13 +113,20 @@ Notas útiles:
 
 
 En el arranque se crea un usuario admin:
+
 - usuario: `admin`
 - contraseña: `admin1234`
 
-Usuarios de demostración disponibles tras ejecutar las migraciones:
-- `admin` o `admin@guarderiademo.test` / `admin1234`
-- `recepcionista` o `recepcionista@guarderiademo.test` / `admin1234`
-- `tutor` o `tutor@guarderiademo.test` / `admin1234`
+Usuarios de demostración disponibles tras ejecutar las migraciones. La contraseña de estas cuentas es `admin1234`. Se puede iniciar sesión con el correo indicado:
+
+| Correo de acceso | Perfil / uso en la demo |
+|---|---|
+| `vanessa.pallas@pawcare.es` | Recepcionista |
+| `antia.lopez@pawcare.es` | Cuidadora |
+| `alex.alonso@pawcare.es` | Gerente (el username sembrado es `alex.alonso`) |
+| `marta.lopez@example.com` | Tutora de Luna |
+| `hola@patasfelices.com` | Usuario de acceso para la guardería cliente Patas Felices |
+| `lucia.fernandez@pawcare.es` | Peluquera |
 
 La autenticación usa las tablas canónicas `USUARIOS` y `ROL`. Los permisos se asocian a los roles mediante `rol_permiso`; las migraciones Flyway consolidan las tablas históricas de usuarios y roles.
 
